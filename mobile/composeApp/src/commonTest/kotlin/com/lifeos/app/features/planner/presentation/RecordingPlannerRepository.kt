@@ -16,7 +16,10 @@ import com.lifeos.app.features.planner.domain.usecase.ToggleSubtaskCompletionUse
 import com.lifeos.app.features.planner.domain.usecase.ToggleTaskCompletionUseCase
 import com.lifeos.app.features.planner.domain.usecase.UpdateTaskUseCase
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.datetime.Clock
+import kotlinx.datetime.Instant
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
 
 /**
  * The Create/Edit Task form's and Task Detail's repository in tests: records
@@ -90,12 +93,28 @@ fun detailOf(task: Task) = TaskDetail(
 )
 
 /** The Create Task form; with a [taskId], the Edit Task form for that task. */
-fun createTaskViewModel(repository: PlannerRepository, taskId: String? = null) = CreateTaskViewModel(
+/**
+ * [clock] defaults to 1 January 2025, before every date these tests use, so
+ * no reminder counts as past unless a test sets the clock on purpose
+ * (see CreateTaskViewModelPastReminderTest).
+ */
+fun createTaskViewModel(
+    repository: PlannerRepository,
+    taskId: String? = null,
+    clock: Clock = fixedClock("2025-01-01T00:00:00Z"),
+    timeZone: TimeZone = TimeZone.UTC,
+) = CreateTaskViewModel(
     createTask = CreateTaskUseCase(repository),
     updateTask = UpdateTaskUseCase(repository),
     getTaskDetail = GetTaskDetailUseCase(repository),
     taskId = taskId,
+    clock = clock,
+    timeZone = { timeZone },
 )
+
+fun fixedClock(isoInstant: String): Clock = object : Clock {
+    override fun now(): Instant = Instant.parse(isoInstant)
+}
 
 fun taskDetailViewModel(repository: PlannerRepository, taskId: String) = TaskDetailViewModel(
     taskId = taskId,

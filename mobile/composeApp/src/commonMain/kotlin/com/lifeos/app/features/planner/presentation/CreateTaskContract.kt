@@ -67,6 +67,8 @@ data class CreateTaskUiState(
     val durationOptions: List<Int?> = DURATION_OPTIONS,
     /** The reminder chips; when editing, also the task's own value if it is not a standard one. */
     val reminderOptions: List<Int?> = REMINDER_OPTIONS,
+    /** Save found a reminder whose moment has passed; the user confirms or goes back to the form. */
+    val isPastReminderWarningVisible: Boolean = false,
 )
 
 /** The duration choices on the form, in minutes (null = not set). */
@@ -104,6 +106,8 @@ sealed interface CreateTaskEvent {
     data class NotesChanged(val value: String) : CreateTaskEvent
     data object SaveClicked : CreateTaskEvent
     data object RetryLoadClicked : CreateTaskEvent
+    data object PastReminderSaveConfirmed : CreateTaskEvent
+    data object PastReminderWarningDismissed : CreateTaskEvent
 }
 
 sealed interface CreateTaskAction {

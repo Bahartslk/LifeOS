@@ -18,6 +18,11 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
+import kotlinx.datetime.Clock
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlin.time.Duration.Companion.minutes
 
 /**
  * "Create Task"'s own ViewModel, alongside [PlannerViewModel] and
@@ -44,6 +49,11 @@ import kotlinx.coroutines.launch
  * with only the changed fields ([TaskChanges.between]). Nothing changed
  * means no request at all. The form cannot be saved before the task has
  * loaded, so an empty form never overwrites it.
+ *
+ * A reminder whose moment has already passed (on [clock], in the device's
+ * [timeZone]) is saved too, but only after the user confirms a warning:
+ * the backend skips reminders that are too late, so it might never arrive.
+ * An edit warns only when it changes the date, time or reminder.
  */
 class CreateTaskViewModel(
     private val createTask: CreateTaskUseCase,
@@ -51,6 +61,8 @@ class CreateTaskViewModel(
     private val getTaskDetail: GetTaskDetailUseCase,
     /** Null creates a new task; otherwise the id of the task to edit. */
     private val taskId: String? = null,
+    private val clock: Clock = Clock.System,
+    private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(CreateTaskUiState(isEditing = taskId != null))
@@ -92,6 +104,11 @@ class CreateTaskViewModel(
             is CreateTaskEvent.RepeatOptionSelected -> update { it.copy(repeatOption = event.option) }
             is CreateTaskEvent.NotesChanged -> update { it.copy(notes = event.value) }
             CreateTaskEvent.SaveClicked -> save()
+            CreateTaskEvent.PastReminderSaveConfirmed -> {
+                update { it.copy(isPastReminderWarningVisible = false) }
+                save(pastReminderConfirmed = true)
+            }
+            CreateTaskEvent.PastReminderWarningDismissed -> update { it.copy(isPastReminderWarningVisible = false) }
             CreateTaskEvent.RetryLoadClicked -> taskId?.let(::loadTask)
         }
     }
@@ -139,7 +156,7 @@ class CreateTaskViewModel(
         update { it.copy(tags = it.tags + tag, tagInput = "") }
     }
 
-    private fun save() {
+    private fun save(pastReminderConfirmed: Boolean = false) {
         val state = _uiState.value
         if (state.isSaving || (state.isEditing && originalTask == null)) return
         val titleError = if (state.title.isBlank()) PlannerStrings.TITLE_REQUIRED_ERROR else null
@@ -164,13 +181,18 @@ class CreateTaskViewModel(
 
         val request = state.toRequest(TaskDueDate(date = parsedDueDate.first, time = time))
         val original = originalTask
-        if (original == null) {
-            submit(PlannerStrings.CREATE_TASK_SAVE_ERROR_MESSAGE) { createTask(request) }
+        val changes = original?.let { TaskChanges.between(it, request) }
+        if (changes?.isEmpty == true) {
+            sendAction(CreateTaskAction.NavigateBack)
             return
         }
-        val changes = TaskChanges.between(original, request)
-        if (changes.isEmpty) {
-            sendAction(CreateTaskAction.NavigateBack)
+        val reminderChanged = changes == null || changes.affectsReminder
+        if (!pastReminderConfirmed && reminderChanged && request.reminderIsInThePast()) {
+            update { it.copy(isPastReminderWarningVisible = true) }
+            return
+        }
+        if (original == null || changes == null) {
+            submit(PlannerStrings.CREATE_TASK_SAVE_ERROR_MESSAGE) { createTask(request) }
             return
         }
         submit(PlannerStrings.EDIT_TASK_SAVE_ERROR_MESSAGE) {
@@ -192,6 +214,14 @@ class CreateTaskViewModel(
                     sendAction(CreateTaskAction.ShowMessage(errorMessage))
                 }
         }
+    }
+
+    /** True when this request has a reminder whose moment (start minus the lead) is already past. */
+    private fun CreateTaskRequest.reminderIsInThePast(): Boolean {
+        val time = dueDate.time ?: return false
+        val leadMinutes = reminderMinutesBefore ?: return false
+        val startsAt = LocalDateTime(dueDate.date, time).toInstant(timeZone())
+        return startsAt - leadMinutes.minutes < clock.now()
     }
 
     private fun update(transform: (CreateTaskUiState) -> CreateTaskUiState) {

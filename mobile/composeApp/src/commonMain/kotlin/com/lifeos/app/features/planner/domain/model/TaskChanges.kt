@@ -28,6 +28,9 @@ data class TaskChanges(
 ) {
     val isEmpty: Boolean get() = this == NONE
 
+    /** Whether the reminder's moment can move: the date, the time or the reminder itself changes. */
+    val affectsReminder: Boolean get() = dueDate != null || dueTime != null || reminderMinutesBefore != null
+
     companion object {
         private val NONE = TaskChanges()
 
