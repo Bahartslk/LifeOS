@@ -2,11 +2,16 @@ package com.lifeos.app.features.planner.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lifeos.app.core.date.AppDateFormatter
 import com.lifeos.app.core.date.AppDateParser
 import com.lifeos.app.features.planner.domain.model.CreateTaskRequest
+import com.lifeos.app.features.planner.domain.model.Task
+import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskDueDate
 import com.lifeos.app.features.planner.domain.model.TaskType
 import com.lifeos.app.features.planner.domain.usecase.CreateTaskUseCase
+import com.lifeos.app.features.planner.domain.usecase.GetTaskDetailUseCase
+import com.lifeos.app.features.planner.domain.usecase.UpdateTaskUseCase
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,29 +38,47 @@ import kotlinx.coroutines.launch
  * ViewModel (the domain, `data`, or a future backend) ever sees a
  * formatted date string again. An unparseable value surfaces as the same
  * field-level `dueDateError` a blank value already did.
+ *
+ * Also edits an existing task when given a [taskId] (issue #39): the same
+ * form is filled from the task, validated with the same rules, and saved
+ * with only the changed fields ([TaskChanges.between]). Nothing changed
+ * means no request at all. The form cannot be saved before the task has
+ * loaded, so an empty form never overwrites it.
  */
 class CreateTaskViewModel(
     private val createTask: CreateTaskUseCase,
+    private val updateTask: UpdateTaskUseCase,
+    private val getTaskDetail: GetTaskDetailUseCase,
+    /** Null creates a new task; otherwise the id of the task to edit. */
+    private val taskId: String? = null,
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(CreateTaskUiState())
+    private val _uiState = MutableStateFlow(CreateTaskUiState(isEditing = taskId != null))
     val uiState: StateFlow<CreateTaskUiState> = _uiState.asStateFlow()
 
     private val _actions = Channel<CreateTaskAction>(Channel.BUFFERED)
     val actions = _actions.receiveAsFlow()
+
+    /** The task as loaded (editing only); changes are measured against it. */
+    private var originalTask: Task? = null
+
+    init {
+        taskId?.let(::loadTask)
+    }
 
     fun onEvent(event: CreateTaskEvent) {
         when (event) {
             CreateTaskEvent.BackClicked -> sendAction(CreateTaskAction.NavigateBack)
             is CreateTaskEvent.TitleChanged -> update { it.copy(title = event.value, titleError = null) }
             is CreateTaskEvent.DescriptionChanged -> update { it.copy(description = event.value) }
-            is CreateTaskEvent.DueDateChanged ->
-                update { it.copy(dueDate = event.value, dueDateError = null, timeError = null) }
+            is CreateTaskEvent.DueDateChanged -> changeDueDate(event.value)
             is CreateTaskEvent.TypeSelected -> selectType(event.type)
             CreateTaskEvent.TimeFieldClicked -> update { it.copy(isTimePickerVisible = true) }
             is CreateTaskEvent.TimeSelected ->
                 update { it.copy(time = event.time, isTimePickerVisible = false, timeError = null) }
-            CreateTaskEvent.TimeCleared -> update { it.copy(time = null, isTimePickerVisible = false) }
+            CreateTaskEvent.TimeCleared -> update {
+                it.copy(time = if (it.canClearTime) null else it.time, isTimePickerVisible = false)
+            }
             CreateTaskEvent.TimePickerDismissed -> update { it.copy(isTimePickerVisible = false) }
             is CreateTaskEvent.DurationSelected -> update { it.copy(durationMinutes = event.minutes) }
             is CreateTaskEvent.LocationChanged -> update { it.copy(location = event.value) }
@@ -69,7 +92,32 @@ class CreateTaskViewModel(
             is CreateTaskEvent.RepeatOptionSelected -> update { it.copy(repeatOption = event.option) }
             is CreateTaskEvent.NotesChanged -> update { it.copy(notes = event.value) }
             CreateTaskEvent.SaveClicked -> save()
+            CreateTaskEvent.RetryLoadClicked -> taskId?.let(::loadTask)
         }
+    }
+
+    private fun loadTask(id: String) {
+        viewModelScope.launch {
+            update { it.copy(isLoadingTask = true, loadError = null) }
+            getTaskDetail(id)
+                .onSuccess { detail ->
+                    originalTask = detail.task
+                    _uiState.value = detail.task.toFormState()
+                }
+                .onFailure {
+                    update { it.copy(isLoadingTask = false, loadError = PlannerStrings.EDIT_TASK_LOAD_ERROR_MESSAGE) }
+                }
+        }
+    }
+
+    /**
+     * A time typed into the date field ("Yarın, 14:00") also becomes the
+     * picked time, so the two can never disagree: whichever was entered
+     * last wins, and the time field shows it.
+     */
+    private fun changeDueDate(value: String) = update {
+        val typedTime = AppDateParser.parse(value)?.second
+        it.copy(dueDate = value, time = typedTime ?: it.time, dueDateError = null, timeError = null)
     }
 
     /** A meeting starts with the default reminder unless one was already chosen. */
@@ -93,6 +141,7 @@ class CreateTaskViewModel(
 
     private fun save() {
         val state = _uiState.value
+        if (state.isSaving || (state.isEditing && originalTask == null)) return
         val titleError = if (state.title.isBlank()) PlannerStrings.TITLE_REQUIRED_ERROR else null
         val parsedDueDate = if (state.dueDate.isBlank()) null else AppDateParser.parse(state.dueDate)
         val dueDateError = when {
@@ -113,17 +162,34 @@ class CreateTaskViewModel(
             return
         }
 
+        val request = state.toRequest(TaskDueDate(date = parsedDueDate.first, time = time))
+        val original = originalTask
+        if (original == null) {
+            submit(PlannerStrings.CREATE_TASK_SAVE_ERROR_MESSAGE) { createTask(request) }
+            return
+        }
+        val changes = TaskChanges.between(original, request)
+        if (changes.isEmpty) {
+            sendAction(CreateTaskAction.NavigateBack)
+            return
+        }
+        submit(PlannerStrings.EDIT_TASK_SAVE_ERROR_MESSAGE) {
+            updateTask(original.id, changes).onSuccess { originalTask = it }
+        }
+    }
+
+    /** Saves, then leaves the screen; on failure the form stays exactly as typed and a snackbar says so. */
+    private fun submit(errorMessage: String, request: suspend () -> Result<Task>) {
         viewModelScope.launch {
             update { it.copy(isSaving = true) }
-            val dueDate = TaskDueDate(date = parsedDueDate.first, time = time)
-            createTask(state.toRequest(dueDate))
+            request()
                 .onSuccess {
                     update { it.copy(isSaving = false) }
                     sendAction(CreateTaskAction.NavigateBack)
                 }
                 .onFailure {
                     update { it.copy(isSaving = false) }
-                    sendAction(CreateTaskAction.ShowMessage(PlannerStrings.CREATE_TASK_SAVE_ERROR_MESSAGE))
+                    sendAction(CreateTaskAction.ShowMessage(errorMessage))
                 }
         }
     }
@@ -136,6 +202,29 @@ class CreateTaskViewModel(
         viewModelScope.launch { _actions.send(action) }
     }
 }
+
+/**
+ * The edit form, filled from the task. The date is written with its year
+ * ("3 Aralık 2025") so it parses back to the very same day — a past date
+ * included — and is not sent unless the user changes it. The time goes to
+ * the time field only, never into the date text.
+ */
+private fun Task.toFormState(): CreateTaskUiState = CreateTaskUiState(
+    title = title,
+    description = description.orEmpty(),
+    dueDate = AppDateFormatter.toFullLabel(dueDate.date),
+    type = type,
+    time = dueDate.time,
+    durationMinutes = durationMinutes,
+    location = location.orEmpty(),
+    reminderMinutesBefore = reminderMinutesBefore,
+    priority = priority,
+    category = category,
+    isEditing = true,
+    canClearTime = dueDate.time == null,
+    durationOptions = optionsIncluding(DURATION_OPTIONS, durationMinutes),
+    reminderOptions = optionsIncluding(REMINDER_OPTIONS, reminderMinutesBefore),
+)
 
 private fun CreateTaskUiState.toRequest(dueDate: TaskDueDate): CreateTaskRequest = CreateTaskRequest(
     title = title.trim(),

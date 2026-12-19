@@ -82,6 +82,13 @@ sealed interface Destination {
         override val route: String = "planner/create"
     }
 
+    /** "Edit Task" — the Create Task form filled from an existing task, opened from Task Detail (issue #39). */
+    data object EditTask : Destination {
+        override val route: String = "planner/edit/{taskId}"
+        const val ARG_TASK_ID = "taskId"
+        fun createRoute(taskId: String): String = "planner/edit/$taskId"
+    }
+
     /** Planner Calendar — pushed onto the Planner tab's back stack, same as [CreateTask]. */
     data object Calendar : Destination {
         override val route: String = "planner/calendar"

@@ -31,6 +31,7 @@ fun ReminderSection(
     reminderMinutesBefore: Int?,
     onReminderSelected: (Int?) -> Unit,
     modifier: Modifier = Modifier,
+    options: List<Int?> = REMINDER_OPTIONS,
 ) {
     AppCard(modifier = modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -45,7 +46,7 @@ fun ReminderSection(
         )
         Spacer(modifier = Modifier.height(LifeOSSpacing.md))
         OptionChipRow(
-            options = REMINDER_OPTIONS,
+            options = options,
             selectedOption = reminderMinutesBefore,
             labelFor = { minutes -> minutes?.let(PlannerStrings::reminderOptionLabel) ?: PlannerStrings.REMINDER_NONE },
             onOptionSelected = onReminderSelected,

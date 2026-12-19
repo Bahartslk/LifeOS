@@ -4,8 +4,10 @@ import com.lifeos.app.core.network.ApiException
 import com.lifeos.app.core.network.AuthTokenProvider
 import com.lifeos.app.core.network.HttpClientFactory
 import com.lifeos.app.features.planner.data.remote.PlannerRemoteDataSource
+import com.lifeos.app.features.planner.domain.model.Change
 import com.lifeos.app.features.planner.domain.model.CreateTaskRequest
 import com.lifeos.app.features.planner.domain.model.TaskCategory
+import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskDueDate
 import com.lifeos.app.features.planner.domain.model.TaskNotFoundException
 import com.lifeos.app.features.planner.domain.model.TaskPriority
@@ -605,6 +607,78 @@ class PlannerRepositoryImplTest {
         routes["GET planner/tasks"] = { error("offline") }
 
         assertTrue(repository.getTasksForDay(LocalDate(2026, 10, 2)).isFailure)
+    }
+
+    @Test
+    fun updateTask_withOnlyATitle_sendsOnlyTheTitle() = runTest {
+        routes["PATCH planner/tasks/$TASK_ID"] = {
+            respondJson("""{"data":${taskJson(id = TASK_ID, title = "Yeni başlık", dueTime = "\"10:00\"", extra = MEETING_FIELDS)}}""")
+        }
+
+        val task = repository.updateTask(TASK_ID, TaskChanges(title = "Yeni başlık")).getOrThrow()
+
+        val request = recordedRequests.single()
+        assertEquals(HttpMethod.Patch, request.method)
+        val body = Json.parseToJsonElement(request.bodyText()).jsonObject
+        assertEquals(setOf("title"), body.keys)
+        assertEquals("Yeni başlık", body.getValue("title").jsonPrimitive.content)
+        // The response is mapped back with every field the server kept.
+        assertEquals("Yeni başlık", task.title)
+        assertEquals(TaskType.MEETING, task.type)
+        assertEquals("Ofis", task.location)
+        assertEquals(10, task.reminderMinutesBefore)
+    }
+
+    @Test
+    fun updateTask_sendsClearedFieldsAsExplicitNulls_andChangedValuesInWireFormat() = runTest {
+        routes["PATCH planner/tasks/$TASK_ID"] = { respondJson("""{"data":${taskJson(id = TASK_ID)}}""") }
+
+        repository.updateTask(
+            TASK_ID,
+            TaskChanges(
+                description = Change(null),
+                dueDate = LocalDate(2026, 12, 24),
+                dueTime = LocalTime(9, 5),
+                type = TaskType.TASK,
+                durationMinutes = Change(null),
+                location = Change(null),
+                reminderMinutesBefore = Change(25),
+                priority = TaskPriority.HIGH,
+                category = TaskCategory.WORK,
+            ),
+        ).getOrThrow()
+
+        val body = Json.parseToJsonElement(recordedRequests.single().bodyText()).jsonObject
+        assertEquals(
+            setOf(
+                "description", "dueDate", "dueTime", "type", "durationMinutes", "location",
+                "reminderMinutesBefore", "priority", "category",
+            ),
+            body.keys,
+        )
+        assertIs<JsonNull>(body.getValue("description"))
+        assertIs<JsonNull>(body.getValue("durationMinutes"))
+        assertIs<JsonNull>(body.getValue("location"))
+        assertEquals("25", body.getValue("reminderMinutesBefore").jsonPrimitive.content)
+        assertEquals("2026-12-24", body.getValue("dueDate").jsonPrimitive.content)
+        assertEquals("09:05", body.getValue("dueTime").jsonPrimitive.content)
+        assertEquals("TASK", body.getValue("type").jsonPrimitive.content)
+        assertEquals("HIGH", body.getValue("priority").jsonPrimitive.content)
+        assertEquals("WORK", body.getValue("category").jsonPrimitive.content)
+    }
+
+    @Test
+    fun updateTask_missingTask_returnsTaskNotFound() = runTest {
+        routes["PATCH planner/tasks/$TASK_ID"] = {
+            respondJson(
+                """{"statusCode":404,"error":"NOT_FOUND","message":"Task not found.","path":"/x","timestamp":"t"}""",
+                HttpStatusCode.NotFound,
+            )
+        }
+
+        val result = repository.updateTask(TASK_ID, TaskChanges(title = "x"))
+
+        assertIs<TaskNotFoundException>(result.exceptionOrNull())
     }
 
     @Test

@@ -6,6 +6,7 @@ import com.lifeos.app.features.planner.domain.model.CreateTaskRequest
 import com.lifeos.app.features.planner.domain.model.PlannerCalendarMonth
 import com.lifeos.app.features.planner.domain.model.PlannerDashboard
 import com.lifeos.app.features.planner.domain.model.Task
+import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskCategory
 import com.lifeos.app.features.planner.domain.model.TaskDetail
 import com.lifeos.app.features.planner.domain.model.TaskPriority
@@ -78,6 +79,7 @@ class AddReminderToAgendaUseCaseTest {
     private class RecordingPlannerRepository : PlannerRepository {
         lateinit var request: CreateTaskRequest
 
+        override suspend fun updateTask(taskId: String, changes: TaskChanges): Result<Task> = error("unused")
         override suspend fun createTask(request: CreateTaskRequest): Result<Task> {
             this.request = request
             return Result.failure(UnsupportedOperationException("not needed"))

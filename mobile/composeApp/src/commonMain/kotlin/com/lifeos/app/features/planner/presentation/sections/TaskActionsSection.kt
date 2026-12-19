@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Delete
+import androidx.compose.material.icons.filled.Edit
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.lifeos.app.core.designsystem.components.AppOutlinedButton
@@ -27,6 +28,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 fun TaskActionsSection(
     isCompleted: Boolean,
     onCompleteToggleClick: () -> Unit,
+    onEditClick: () -> Unit,
     onDeleteClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -34,6 +36,11 @@ fun TaskActionsSection(
         AppPrimaryButton(
             text = if (isCompleted) PlannerStrings.ACTION_MARK_INCOMPLETE else PlannerStrings.ACTION_MARK_COMPLETE,
             onClick = onCompleteToggleClick,
+        )
+        AppOutlinedButton(
+            text = PlannerStrings.ACTION_EDIT,
+            onClick = onEditClick,
+            leadingIcon = Icons.Filled.Edit,
         )
         AppOutlinedButton(
             text = PlannerStrings.ACTION_DELETE,
@@ -47,7 +54,7 @@ fun TaskActionsSection(
 @Composable
 private fun TaskActionsSectionIncompletePreview() {
     LifeOSTheme {
-        TaskActionsSection(isCompleted = false, onCompleteToggleClick = {}, onDeleteClick = {})
+        TaskActionsSection(isCompleted = false, onCompleteToggleClick = {}, onEditClick = {}, onDeleteClick = {})
     }
 }
 
@@ -55,6 +62,6 @@ private fun TaskActionsSectionIncompletePreview() {
 @Composable
 private fun TaskActionsSectionCompletedPreview() {
     LifeOSTheme {
-        TaskActionsSection(isCompleted = true, onCompleteToggleClick = {}, onDeleteClick = {})
+        TaskActionsSection(isCompleted = true, onCompleteToggleClick = {}, onEditClick = {}, onDeleteClick = {})
     }
 }

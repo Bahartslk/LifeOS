@@ -5,11 +5,13 @@ import com.lifeos.app.core.network.ApiException
 import com.lifeos.app.features.planner.data.dto.TaskDto
 import com.lifeos.app.features.planner.data.mapper.toDomain
 import com.lifeos.app.features.planner.data.mapper.toDto
+import com.lifeos.app.features.planner.data.mapper.toPatchBody
 import com.lifeos.app.features.planner.data.remote.PlannerRemoteDataSource
 import com.lifeos.app.features.planner.domain.model.CreateTaskRequest
 import com.lifeos.app.features.planner.domain.model.PlannerCalendarMonth
 import com.lifeos.app.features.planner.domain.model.PlannerDashboard
 import com.lifeos.app.features.planner.domain.model.Task
+import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskDetail
 import com.lifeos.app.features.planner.domain.model.TaskNotFoundException
 import com.lifeos.app.features.planner.domain.model.TaskStatus
@@ -131,6 +133,16 @@ class PlannerRepositoryImpl(
     override suspend fun createTask(request: CreateTaskRequest): Result<Task> = try {
         val dto = remoteDataSource.createTask(request.toDto())
         Result.success(dto.toDomain(request))
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
+    override suspend fun updateTask(taskId: String, changes: TaskChanges): Result<Task> = try {
+        Result.success(remoteDataSource.updateTask(taskId, changes.toPatchBody()).toDomain())
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ApiException) {
+        Result.failure(e.toDomainOrSelf(taskId))
     } catch (e: Exception) {
         Result.failure(e)
     }

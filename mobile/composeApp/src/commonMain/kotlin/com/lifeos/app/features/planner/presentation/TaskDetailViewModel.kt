@@ -7,6 +7,7 @@ import com.lifeos.app.features.planner.domain.usecase.DeleteTaskUseCase
 import com.lifeos.app.features.planner.domain.usecase.GetTaskDetailUseCase
 import com.lifeos.app.features.planner.domain.usecase.ToggleSubtaskCompletionUseCase
 import com.lifeos.app.features.planner.domain.usecase.ToggleTaskCompletionUseCase
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -40,6 +41,11 @@ class TaskDetailViewModel(
     private val _actions = Channel<TaskDetailAction>(Channel.BUFFERED)
     val actions = _actions.receiveAsFlow()
 
+    private var loadJob: Job? = null
+
+    /** The first ON_RESUME comes right after [init]'s own load; refreshing on it would fetch twice. */
+    private var hasSeenFirstResume = false
+
     init {
         loadDetail()
     }
@@ -63,6 +69,8 @@ class TaskDetailViewModel(
                 _uiState.value = _uiState.value.copy(isDeleteConfirmationVisible = false)
             }
             TaskDetailEvent.DeleteConfirmed -> confirmDelete()
+            TaskDetailEvent.EditClicked -> sendAction(TaskDetailAction.NavigateToEdit(taskId))
+            TaskDetailEvent.ScreenResumed -> refreshOnResume()
         }
     }
 
@@ -99,8 +107,23 @@ class TaskDetailViewModel(
         }
     }
 
-    private fun loadDetail(showLoading: Boolean = true) {
-        viewModelScope.launch {
+    /**
+     * Picks up changes made elsewhere (Edit Task) without a skeleton: the
+     * loaded task stays on screen, the notes being typed are kept, and a
+     * failed refresh leaves the screen as it was. Skipped on the first
+     * resume, while a load is running, and before anything has loaded.
+     */
+    private fun refreshOnResume() {
+        if (!hasSeenFirstResume) {
+            hasSeenFirstResume = true
+            return
+        }
+        if (_uiState.value.detail == null || loadJob?.isActive == true) return
+        loadDetail(showLoading = false, keepContentOnFailure = true)
+    }
+
+    private fun loadDetail(showLoading: Boolean = true, keepContentOnFailure: Boolean = false) {
+        loadJob = viewModelScope.launch {
             if (showLoading) {
                 _uiState.value = _uiState.value.copy(isLoading = true, errorMessage = null, isNotFound = false)
             }
@@ -116,6 +139,7 @@ class TaskDetailViewModel(
                     )
                 }
                 .onFailure { throwable ->
+                    if (keepContentOnFailure && throwable !is TaskNotFoundException) return@onFailure
                     _uiState.value = if (throwable is TaskNotFoundException) {
                         _uiState.value.copy(isLoading = false, isNotFound = true)
                     } else {

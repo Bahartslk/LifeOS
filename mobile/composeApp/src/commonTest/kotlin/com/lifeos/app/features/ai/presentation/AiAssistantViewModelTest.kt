@@ -13,6 +13,7 @@ import com.lifeos.app.features.planner.domain.model.PlannerCalendarMonth
 import com.lifeos.app.features.planner.domain.model.PlannerDashboard
 import com.lifeos.app.features.planner.domain.model.PlannerOverview
 import com.lifeos.app.features.planner.domain.model.Task
+import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskDetail
 import com.lifeos.app.features.planner.domain.model.TaskSource
 import com.lifeos.app.features.planner.domain.model.TaskStatus
@@ -236,6 +237,7 @@ class AiAssistantViewModelTest {
         val createResults = ArrayDeque<Result<Task>>()
         var createGate: CompletableDeferred<Unit>? = null
 
+        override suspend fun updateTask(taskId: String, changes: TaskChanges): Result<Task> = error("unused")
         override suspend fun createTask(request: CreateTaskRequest): Result<Task> {
             createdRequests += request
             createGate?.await()

@@ -37,8 +37,8 @@ import kotlinx.datetime.LocalTime
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
- * "Saat": tap to pick a time with Material 3's 24-hour time picker. The
- * picked time wins over a time typed into the due-date field. [errorMessage]
+ * "Saat": tap to pick a time with Material 3's 24-hour time picker. A time
+ * typed into the due-date field fills it too; the last one entered wins. [errorMessage]
  * shows when a meeting or a reminder has no time.
  */
 @Composable
@@ -47,6 +47,7 @@ fun TaskTimeSection(
     errorMessage: String?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    hint: String = PlannerStrings.TIME_OPTIONAL_HINT,
 ) {
     val valueLabel = time?.let(AppDateFormatter::toTimeLabel)
     AppCard(
@@ -79,7 +80,7 @@ fun TaskTimeSection(
         }
         Spacer(modifier = Modifier.height(LifeOSSpacing.xs))
         Text(
-            text = errorMessage ?: PlannerStrings.TIME_OPTIONAL_HINT,
+            text = errorMessage ?: hint,
             style = MaterialTheme.typography.bodySmall,
             color = if (errorMessage != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
@@ -87,7 +88,7 @@ fun TaskTimeSection(
     }
 }
 
-/** The time picker dialog; [onClear] is offered only when a time is already set. */
+/** The time picker dialog; [onClear] is offered only when a time is already set and [canClear] allows it. */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun TaskTimePickerDialog(
@@ -95,6 +96,7 @@ fun TaskTimePickerDialog(
     onConfirm: (LocalTime) -> Unit,
     onClear: () -> Unit,
     onDismiss: () -> Unit,
+    canClear: Boolean = true,
 ) {
     val state = rememberTimePickerState(
         initialHour = initialTime?.hour ?: DEFAULT_HOUR,
@@ -110,7 +112,7 @@ fun TaskTimePickerDialog(
                 text = PlannerStrings.TIME_PICKER_CONFIRM,
                 onClick = { onConfirm(LocalTime(state.hour, state.minute)) },
             )
-            if (initialTime != null) {
+            if (initialTime != null && canClear) {
                 AppOutlinedButton(text = PlannerStrings.TIME_CLEAR, onClick = onClear)
             }
             AppOutlinedButton(text = PlannerStrings.TIME_PICKER_DISMISS, onClick = onDismiss)

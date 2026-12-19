@@ -22,6 +22,7 @@ import io.ktor.http.contentType
 import io.ktor.http.isSuccess
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDate
+import kotlinx.serialization.json.JsonObject
 
 /**
  * Calls the real `/api/v1/planner` endpoints, per docs/15-api-design.md.
@@ -80,6 +81,15 @@ class PlannerRemoteDataSource(private val httpClient: HttpClient) {
         val response = httpClient.post(endpoint("planner/tasks")) {
             contentType(ContentType.Application.Json)
             setBody(request)
+        }
+        return response.dataOrThrow()
+    }
+
+    /** [body] holds only the changed fields — see `TaskChanges.toPatchBody`. */
+    suspend fun updateTask(taskId: String, body: JsonObject): TaskDto {
+        val response = httpClient.patch(endpoint("planner/tasks/$taskId")) {
+            contentType(ContentType.Application.Json)
+            setBody(body)
         }
         return response.dataOrThrow()
     }

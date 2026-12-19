@@ -1,15 +1,6 @@
 package com.lifeos.app.features.planner.presentation
 
-import com.lifeos.app.features.planner.domain.model.CreateTaskRequest
-import com.lifeos.app.features.planner.domain.model.PlannerCalendarMonth
-import com.lifeos.app.features.planner.domain.model.PlannerDashboard
-import com.lifeos.app.features.planner.domain.model.Task
-import com.lifeos.app.features.planner.domain.model.TaskDetail
-import com.lifeos.app.features.planner.domain.model.TaskSource
-import com.lifeos.app.features.planner.domain.model.TaskStatus
 import com.lifeos.app.features.planner.domain.model.TaskType
-import com.lifeos.app.features.planner.domain.repository.PlannerRepository
-import com.lifeos.app.features.planner.domain.usecase.CreateTaskUseCase
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.first
@@ -17,7 +8,6 @@ import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
-import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
@@ -31,7 +21,7 @@ import kotlin.test.assertTrue
 class CreateTaskViewModelMeetingTest {
 
     private val repository = RecordingPlannerRepository()
-    private val viewModel by lazy { CreateTaskViewModel(CreateTaskUseCase(repository)) }
+    private val viewModel by lazy { createTaskViewModel(repository) }
 
     @BeforeTest
     fun setUp() {
@@ -110,7 +100,7 @@ class CreateTaskViewModelMeetingTest {
         viewModel.onEvent(CreateTaskEvent.SaveClicked)
         assertEquals(LocalTime(14, 0), repository.requests.single().dueDate.time)
 
-        val second = CreateTaskViewModel(CreateTaskUseCase(repository))
+        val second = createTaskViewModel(repository)
         second.onEvent(CreateTaskEvent.TitleChanged("Başka"))
         second.onEvent(CreateTaskEvent.DueDateChanged("Yarın, 14:00"))
         second.onEvent(CreateTaskEvent.TimeSelected(LocalTime(9, 30)))
@@ -143,39 +133,4 @@ class CreateTaskViewModelMeetingTest {
 
         assertNull(viewModel.uiState.value.time)
     }
-}
-
-/** Records create requests; every other call is unused by the form. */
-private class RecordingPlannerRepository : PlannerRepository {
-    val requests = mutableListOf<CreateTaskRequest>()
-
-    override suspend fun createTask(request: CreateTaskRequest): Result<Task> {
-        requests += request
-        return Result.success(
-            Task(
-                id = "task-${requests.size}",
-                title = request.title,
-                description = request.description,
-                dueDate = request.dueDate,
-                priority = request.priority,
-                category = request.category,
-                status = TaskStatus.TODO,
-                source = TaskSource.PLANNER,
-                tags = request.tags,
-                createdAt = LocalDate(2026, 11, 1),
-                type = request.type,
-                durationMinutes = request.durationMinutes,
-                location = request.location,
-                reminderMinutesBefore = request.reminderMinutesBefore,
-            ),
-        )
-    }
-
-    override suspend fun getDashboard(): Result<PlannerDashboard> = error("unused")
-    override suspend fun toggleTaskCompletion(taskId: String): Result<Unit> = error("unused")
-    override suspend fun getTaskDetail(taskId: String): Result<TaskDetail> = error("unused")
-    override suspend fun toggleSubtaskCompletion(taskId: String, subtaskId: String): Result<Unit> = error("unused")
-    override suspend fun deleteTask(taskId: String): Result<Unit> = error("unused")
-    override suspend fun getCalendarMonth(year: Int, month: Int): Result<PlannerCalendarMonth> = error("unused")
-    override suspend fun getTasksForDay(date: LocalDate): Result<List<Task>> = error("unused")
 }

@@ -55,6 +55,18 @@ data class CreateTaskUiState(
     val dueDateError: String? = null,
     val timeError: String? = null,
     val isSaving: Boolean = false,
+    /** Editing an existing task (filled from it, saved with PATCH) instead of creating one. */
+    val isEditing: Boolean = false,
+    /** Editing only: the task is still loading, so the form is not shown and cannot be saved. */
+    val isLoadingTask: Boolean = false,
+    /** Editing only: loading the task failed; the screen offers "Tekrar dene" instead of an empty form. */
+    val loadError: String? = null,
+    /** False when editing a task that already has a time: the backend cannot make it all-day again. */
+    val canClearTime: Boolean = true,
+    /** The duration chips; when editing, also the task's own value if it is not a standard one (e.g. 25 dk). */
+    val durationOptions: List<Int?> = DURATION_OPTIONS,
+    /** The reminder chips; when editing, also the task's own value if it is not a standard one. */
+    val reminderOptions: List<Int?> = REMINDER_OPTIONS,
 )
 
 /** The duration choices on the form, in minutes (null = not set). */
@@ -62,6 +74,10 @@ val DURATION_OPTIONS: List<Int?> = listOf(null, 15, 30, 45, 60, 90, 120)
 
 /** The reminder choices on the form, in minutes before (null = none, 0 = at the time). */
 val REMINDER_OPTIONS: List<Int?> = listOf(null, 0, 5, 10, 15, 30, 60)
+
+/** [options] plus [value] (in order) when the chips do not already offer it, so an existing value stays visible and selectable. */
+fun optionsIncluding(options: List<Int?>, value: Int?): List<Int?> =
+    if (value in options) options else (options + value).sortedWith(nullsFirst(naturalOrder()))
 
 /** A new meeting's reminder (product decision; the backend uses the same default). */
 const val DEFAULT_MEETING_REMINDER_MINUTES = 10
@@ -87,6 +103,7 @@ sealed interface CreateTaskEvent {
     data class RepeatOptionSelected(val option: RepeatOption) : CreateTaskEvent
     data class NotesChanged(val value: String) : CreateTaskEvent
     data object SaveClicked : CreateTaskEvent
+    data object RetryLoadClicked : CreateTaskEvent
 }
 
 sealed interface CreateTaskAction {
