@@ -1,0 +1,106 @@
+package com.lifeos.app.features.planner.presentation
+
+import com.lifeos.app.features.planner.domain.model.CreateTaskRequest
+import com.lifeos.app.features.planner.domain.model.PlannerCalendarMonth
+import com.lifeos.app.features.planner.domain.model.PlannerDashboard
+import com.lifeos.app.features.planner.domain.model.Task
+import com.lifeos.app.features.planner.domain.model.TaskChanges
+import com.lifeos.app.features.planner.domain.model.TaskDetail
+import com.lifeos.app.features.planner.domain.model.TaskSource
+import com.lifeos.app.features.planner.domain.model.TaskStatus
+import com.lifeos.app.features.planner.domain.repository.PlannerRepository
+import com.lifeos.app.features.planner.domain.usecase.CreateTaskUseCase
+import com.lifeos.app.features.planner.domain.usecase.DeleteTaskUseCase
+import com.lifeos.app.features.planner.domain.usecase.GetTaskDetailUseCase
+import com.lifeos.app.features.planner.domain.usecase.ToggleSubtaskCompletionUseCase
+import com.lifeos.app.features.planner.domain.usecase.ToggleTaskCompletionUseCase
+import com.lifeos.app.features.planner.domain.usecase.UpdateTaskUseCase
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.datetime.LocalDate
+
+/**
+ * The Create/Edit Task form's and Task Detail's repository in tests: records
+ * creates and updates, and serves [task] as the task detail. Set
+ * [nextDetail] to make the next detail load wait or fail, and
+ * [updateFailure] to make updates fail.
+ */
+class RecordingPlannerRepository(var task: Task? = null) : PlannerRepository {
+    val requests = mutableListOf<CreateTaskRequest>()
+    val updates = mutableListOf<Pair<String, TaskChanges>>()
+    var detailLoads = 0
+        private set
+
+    /** When set, the next detail load waits for (and returns) this instead of [task]. */
+    var nextDetail: CompletableDeferred<Result<TaskDetail>>? = null
+    var updateFailure: Throwable? = null
+
+    override suspend fun createTask(request: CreateTaskRequest): Result<Task> {
+        requests += request
+        return Result.success(
+            Task(
+                id = "task-${requests.size}",
+                title = request.title,
+                description = request.description,
+                dueDate = request.dueDate,
+                priority = request.priority,
+                category = request.category,
+                status = TaskStatus.TODO,
+                source = TaskSource.PLANNER,
+                tags = request.tags,
+                createdAt = LocalDate(2026, 11, 1),
+                type = request.type,
+                durationMinutes = request.durationMinutes,
+                location = request.location,
+                reminderMinutesBefore = request.reminderMinutesBefore,
+            ),
+        )
+    }
+
+    override suspend fun updateTask(taskId: String, changes: TaskChanges): Result<Task> {
+        updates += taskId to changes
+        updateFailure?.let { return Result.failure(it) }
+        val current = task ?: error("no task to update")
+        return Result.success(current.copy(title = changes.title ?: current.title)).onSuccess { task = it }
+    }
+
+    override suspend fun getTaskDetail(taskId: String): Result<TaskDetail> {
+        detailLoads++
+        nextDetail?.let { pending ->
+            nextDetail = null
+            return pending.await()
+        }
+        val current = task ?: return Result.failure(IllegalStateException("no task"))
+        return Result.success(detailOf(current))
+    }
+
+    override suspend fun getDashboard(): Result<PlannerDashboard> = error("unused")
+    override suspend fun toggleTaskCompletion(taskId: String): Result<Unit> = error("unused")
+    override suspend fun toggleSubtaskCompletion(taskId: String, subtaskId: String): Result<Unit> = error("unused")
+    override suspend fun deleteTask(taskId: String): Result<Unit> = error("unused")
+    override suspend fun getCalendarMonth(year: Int, month: Int): Result<PlannerCalendarMonth> = error("unused")
+    override suspend fun getTasksForDay(date: LocalDate): Result<List<Task>> = error("unused")
+}
+
+fun detailOf(task: Task) = TaskDetail(
+    task = task,
+    notes = "",
+    subtasks = emptyList(),
+    attachments = emptyList(),
+    activity = emptyList(),
+)
+
+/** The Create Task form; with a [taskId], the Edit Task form for that task. */
+fun createTaskViewModel(repository: PlannerRepository, taskId: String? = null) = CreateTaskViewModel(
+    createTask = CreateTaskUseCase(repository),
+    updateTask = UpdateTaskUseCase(repository),
+    getTaskDetail = GetTaskDetailUseCase(repository),
+    taskId = taskId,
+)
+
+fun taskDetailViewModel(repository: PlannerRepository, taskId: String) = TaskDetailViewModel(
+    taskId = taskId,
+    getTaskDetail = GetTaskDetailUseCase(repository),
+    toggleTaskCompletion = ToggleTaskCompletionUseCase(repository),
+    toggleSubtaskCompletion = ToggleSubtaskCompletionUseCase(repository),
+    deleteTask = DeleteTaskUseCase(repository),
+)

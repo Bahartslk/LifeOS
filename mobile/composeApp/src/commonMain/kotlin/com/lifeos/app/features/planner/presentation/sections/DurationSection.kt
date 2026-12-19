@@ -21,12 +21,13 @@ fun DurationSection(
     durationMinutes: Int?,
     onDurationSelected: (Int?) -> Unit,
     modifier: Modifier = Modifier,
+    options: List<Int?> = DURATION_OPTIONS,
 ) {
     AppCard(modifier = modifier.fillMaxWidth()) {
         Text(text = PlannerStrings.DURATION_LABEL, style = MaterialTheme.typography.titleMedium)
         Spacer(modifier = Modifier.height(LifeOSSpacing.md))
         OptionChipRow(
-            options = DURATION_OPTIONS,
+            options = options,
             selectedOption = durationMinutes,
             labelFor = { minutes -> minutes?.let(PlannerStrings::durationLabel) ?: PlannerStrings.DURATION_NONE },
             onOptionSelected = onDurationSelected,

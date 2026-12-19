@@ -147,6 +147,7 @@ internal object PlannerStrings {
     const val ACTION_MARK_COMPLETE = "Tamamlandı Olarak İşaretle"
     const val ACTION_MARK_INCOMPLETE = "Tamamlanmadı Olarak İşaretle"
     const val ACTION_DELETE = "Görevi Sil"
+    const val ACTION_EDIT = "Düzenle"
     const val DELETE_CONFIRMATION_TITLE = "Görevi Sil"
     const val DELETE_CONFIRMATION_MESSAGE = "Bu görevi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz."
     const val DELETE_CONFIRMATION_CONFIRM = "Sil"
@@ -161,6 +162,9 @@ internal object PlannerStrings {
 
     const val CREATE_TASK_TITLE = "Yeni Görev"
     const val CREATE_TASK_SUBTITLE = "Yeni görevinizin ayrıntılarını girin."
+    const val EDIT_TASK_TITLE = "Görevi Düzenle"
+    const val EDIT_TASK_SUBTITLE = "Değiştirmek istediğiniz alanları güncelleyin."
+    const val EDIT_TIME_HINT = "Saat değiştirilebilir ama kaldırılamaz."
 
     // Task Title Field
     const val TITLE_FIELD_LABEL = "Görev Başlığı"
@@ -240,6 +244,8 @@ internal object PlannerStrings {
     const val SAVE_ACTION = "Kaydet"
     const val CANCEL_ACTION = "İptal"
     const val CREATE_TASK_SAVE_ERROR_MESSAGE = "Görev kaydedilemedi. Lütfen tekrar deneyin."
+    const val EDIT_TASK_SAVE_ERROR_MESSAGE = "Değişiklikler kaydedilemedi. Lütfen tekrar deneyin."
+    const val EDIT_TASK_LOAD_ERROR_MESSAGE = "Görev düzenleme için yüklenemedi."
 
     // --- Planner Calendar ---
 

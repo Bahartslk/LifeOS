@@ -106,11 +106,21 @@ fun NavGraphBuilder.mainGraph(
         TaskDetailRoute(
             taskId = taskId,
             onNavigateBack = { navController.popBackStack() },
+            onNavigateToEdit = { id -> navController.navigate(Destination.EditTask.createRoute(id)) },
         )
     }
     composable(Destination.CreateTask.route) {
         CreateTaskRoute(
             onNavigateBack = { navController.popBackStack() },
+        )
+    }
+    composable(
+        route = Destination.EditTask.route,
+        arguments = listOf(navArgument(Destination.EditTask.ARG_TASK_ID) { type = NavType.StringType }),
+    ) { backStackEntry ->
+        CreateTaskRoute(
+            onNavigateBack = { navController.popBackStack() },
+            taskId = backStackEntry.arguments?.getString(Destination.EditTask.ARG_TASK_ID).orEmpty(),
         )
     }
     composable(Destination.Calendar.route) {

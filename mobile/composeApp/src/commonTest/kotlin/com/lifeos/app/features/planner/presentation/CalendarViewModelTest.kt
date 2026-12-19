@@ -5,6 +5,7 @@ import com.lifeos.app.features.planner.domain.model.CreateTaskRequest
 import com.lifeos.app.features.planner.domain.model.PlannerCalendarMonth
 import com.lifeos.app.features.planner.domain.model.PlannerDashboard
 import com.lifeos.app.features.planner.domain.model.Task
+import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskCategory
 import com.lifeos.app.features.planner.domain.model.TaskDetail
 import com.lifeos.app.features.planner.domain.model.TaskDueDate
@@ -297,6 +298,7 @@ class CalendarViewModelTest {
         override suspend fun getTaskDetail(taskId: String): Result<TaskDetail> = error("unused")
         override suspend fun toggleSubtaskCompletion(taskId: String, subtaskId: String): Result<Unit> = error("unused")
         override suspend fun deleteTask(taskId: String): Result<Unit> = error("unused")
+        override suspend fun updateTask(taskId: String, changes: TaskChanges): Result<Task> = error("unused")
         override suspend fun createTask(request: CreateTaskRequest): Result<Task> = error("unused")
     }
 }

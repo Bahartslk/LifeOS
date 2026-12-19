@@ -4,6 +4,7 @@ import com.lifeos.app.features.planner.domain.model.CreateTaskRequest
 import com.lifeos.app.features.planner.domain.model.PlannerCalendarMonth
 import com.lifeos.app.features.planner.domain.model.PlannerDashboard
 import com.lifeos.app.features.planner.domain.model.Task
+import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskDetail
 import kotlinx.datetime.LocalDate
 
@@ -45,6 +46,9 @@ interface PlannerRepository {
     suspend fun deleteTask(taskId: String): Result<Unit>
 
     suspend fun createTask(request: CreateTaskRequest): Result<Task>
+
+    /** Sends only the fields in [changes]; a missing task fails with [com.lifeos.app.features.planner.domain.model.TaskNotFoundException]. */
+    suspend fun updateTask(taskId: String, changes: TaskChanges): Result<Task>
 
     suspend fun getCalendarMonth(year: Int, month: Int): Result<PlannerCalendarMonth>
 

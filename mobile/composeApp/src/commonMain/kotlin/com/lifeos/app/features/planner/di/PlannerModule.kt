@@ -4,6 +4,7 @@ import com.lifeos.app.features.planner.data.remote.PlannerRemoteDataSource
 import com.lifeos.app.features.planner.data.repository.PlannerRepositoryImpl
 import com.lifeos.app.features.planner.domain.repository.PlannerRepository
 import com.lifeos.app.features.planner.domain.usecase.CreateTaskUseCase
+import com.lifeos.app.features.planner.domain.usecase.UpdateTaskUseCase
 import com.lifeos.app.features.planner.domain.usecase.DeleteTaskUseCase
 import com.lifeos.app.features.planner.domain.usecase.GetCalendarMonthUseCase
 import com.lifeos.app.features.planner.domain.usecase.GetPlannerDashboardUseCase
@@ -38,6 +39,7 @@ val plannerModule: Module = module {
     factory { ToggleSubtaskCompletionUseCase(plannerRepository = get()) }
     factory { DeleteTaskUseCase(plannerRepository = get()) }
     factory { CreateTaskUseCase(plannerRepository = get()) }
+    factory { UpdateTaskUseCase(plannerRepository = get()) }
     factory { GetCalendarMonthUseCase(plannerRepository = get()) }
     factory { GetTasksForDayUseCase(plannerRepository = get()) }
     viewModel { PlannerViewModel(getPlannerDashboard = get(), toggleTaskCompletion = get()) }
@@ -50,6 +52,14 @@ val plannerModule: Module = module {
             deleteTask = get(),
         )
     }
-    viewModel { CreateTaskViewModel(createTask = get()) }
+    // No parameter: Create Task. A task id (`parametersOf(taskId)`): Edit Task.
+    viewModel { params ->
+        CreateTaskViewModel(
+            createTask = get(),
+            updateTask = get(),
+            getTaskDetail = get(),
+            taskId = params.getOrNull<String>(),
+        )
+    }
     viewModel { CalendarViewModel(getCalendarMonth = get(), getTasksForDay = get()) }
 }

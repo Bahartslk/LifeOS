@@ -5,6 +5,7 @@ import com.lifeos.app.features.planner.domain.model.PlannerCalendarMonth
 import com.lifeos.app.features.planner.domain.model.PlannerDashboard
 import com.lifeos.app.features.planner.domain.model.PlannerOverview
 import com.lifeos.app.features.planner.domain.model.Task
+import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskDetail
 import com.lifeos.app.features.planner.domain.repository.PlannerRepository
 import com.lifeos.app.features.planner.domain.usecase.GetPlannerDashboardUseCase
@@ -175,6 +176,7 @@ class PlannerViewModelTest {
         override suspend fun getTaskDetail(taskId: String): Result<TaskDetail> = error("unused")
         override suspend fun toggleSubtaskCompletion(taskId: String, subtaskId: String): Result<Unit> = error("unused")
         override suspend fun deleteTask(taskId: String): Result<Unit> = error("unused")
+        override suspend fun updateTask(taskId: String, changes: TaskChanges): Result<Task> = error("unused")
         override suspend fun createTask(request: CreateTaskRequest): Result<Task> = error("unused")
         override suspend fun getCalendarMonth(year: Int, month: Int): Result<PlannerCalendarMonth> = error("unused")
         override suspend fun getTasksForDay(date: LocalDate): Result<List<Task>> = error("unused")

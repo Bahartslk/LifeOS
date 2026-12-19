@@ -4,11 +4,13 @@ import com.lifeos.app.core.date.AppDateFormatter
 import com.lifeos.app.features.planner.data.dto.CreateTaskRequestDto
 import com.lifeos.app.features.planner.data.dto.PlannerDashboardDto
 import com.lifeos.app.features.planner.data.dto.TaskDto
+import com.lifeos.app.features.planner.domain.model.Change
 import com.lifeos.app.features.planner.domain.model.CreateTaskRequest
 import com.lifeos.app.features.planner.domain.model.PlannerCalendarMonth
 import com.lifeos.app.features.planner.domain.model.PlannerDashboard
 import com.lifeos.app.features.planner.domain.model.PlannerOverview
 import com.lifeos.app.features.planner.domain.model.Task
+import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskCategory
 import com.lifeos.app.features.planner.domain.model.TaskDueDate
 import com.lifeos.app.features.planner.domain.model.TaskPriority
@@ -17,6 +19,11 @@ import com.lifeos.app.features.planner.domain.model.TaskStatus
 import com.lifeos.app.features.planner.domain.model.TaskType
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
+import kotlinx.serialization.json.JsonNull
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonObjectBuilder
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
 
 /**
  * Data-layer DTO <-> domain-model mapping, per docs/12-project-architecture.md#repository-pattern
@@ -77,6 +84,37 @@ fun CreateTaskRequest.toDto(): CreateTaskRequestDto = CreateTaskRequestDto(
     location = location?.trim()?.ifBlank { null },
     reminderMinutesBefore = reminderMinutesBefore,
 )
+
+/**
+ * `PATCH /planner/tasks/:id`'s body: only the changed fields, so an unchanged
+ * field is absent rather than `null` (the shared JSON config encodes defaults
+ * and explicit nulls, so a `@Serializable` class would send — and clear —
+ * every field). A cleared [Change] is sent as an explicit `null`, which the
+ * backend reads as "clear" for `description`, `durationMinutes`, `location`
+ * and `reminderMinutesBefore`. Same approach as Travel's `updateTrip`.
+ */
+fun TaskChanges.toPatchBody(): JsonObject = buildJsonObject {
+    title?.let { put("title", it) }
+    putChange("description", description) { put("description", it) }
+    dueDate?.let { put("dueDate", it.toString()) }
+    dueTime?.let { put("dueTime", AppDateFormatter.toTimeLabel(it)) }
+    type?.let { put("type", it.name) }
+    putChange("durationMinutes", durationMinutes) { put("durationMinutes", it) }
+    putChange("location", location) { put("location", it) }
+    putChange("reminderMinutesBefore", reminderMinutesBefore) { put("reminderMinutesBefore", it) }
+    priority?.let { put("priority", it.name) }
+    category?.let { put("category", it.name) }
+}
+
+private fun <T : Any> JsonObjectBuilder.putChange(
+    key: String,
+    change: Change<T>?,
+    putValue: JsonObjectBuilder.(T) -> Unit,
+) {
+    if (change == null) return
+    val value = change.value
+    if (value == null) put(key, JsonNull) else putValue(value)
+}
 
 /**
  * [date]/[calendar] are supplied by the caller rather than derived here:

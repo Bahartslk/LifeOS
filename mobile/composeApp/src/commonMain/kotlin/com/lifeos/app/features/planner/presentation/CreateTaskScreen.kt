@@ -19,6 +19,8 @@ import androidx.compose.ui.Modifier
 import com.lifeos.app.core.designsystem.components.AppNotesField
 import com.lifeos.app.core.designsystem.components.AppSnackbarHost
 import com.lifeos.app.core.designsystem.components.AppTopBar
+import com.lifeos.app.core.designsystem.components.ErrorView
+import com.lifeos.app.core.designsystem.components.SkeletonListContent
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
 import com.lifeos.app.core.presentation.CollectActions
@@ -42,17 +44,22 @@ import com.lifeos.app.features.planner.presentation.sections.TaskTitleField
 import com.lifeos.app.features.planner.presentation.sections.TaskTypeSection
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
+import org.koin.core.parameter.parametersOf
 
 /**
  * Stateful entry point wired into `core/navigation/MainNavGraph.kt` —
  * collects [CreateTaskViewModel] and forwards its one-shot
  * [CreateTaskAction]s to navigation or a snackbar, per the same Route/Screen
  * split established by every other feature.
+ *
+ * With a [taskId] the same form edits that task (issue #39) instead of
+ * creating a new one.
  */
 @Composable
 fun CreateTaskRoute(
     onNavigateBack: () -> Unit,
-    viewModel: CreateTaskViewModel = koinViewModel(),
+    taskId: String? = null,
+    viewModel: CreateTaskViewModel = koinViewModel(parameters = taskId?.let { id -> { parametersOf(id) } }),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -77,7 +84,10 @@ fun CreateTaskRoute(
  * "form is always the natural state, failures surface as a snackbar"
  * approach [com.lifeos.app.features.travel.presentation.CreateTripRoute]'s
  * screen already established — there is no separate loading/empty/error
- * full-screen state here either.
+ * full-screen state here either. Editing adds two: a skeleton while the
+ * task loads (no form, so nothing can be saved) and an [ErrorView] with
+ * "Tekrar dene" if it cannot be loaded. The tags, repeat and notes
+ * sections are hidden when editing: the backend stores none of them.
  */
 @Composable
 private fun CreateTaskScreen(
@@ -88,7 +98,7 @@ private fun CreateTaskScreen(
     Scaffold(
         topBar = {
             AppTopBar(
-                title = PlannerStrings.CREATE_TASK_TITLE,
+                title = if (uiState.isEditing) PlannerStrings.EDIT_TASK_TITLE else PlannerStrings.CREATE_TASK_TITLE,
                 navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
                 navigationContentDescription = PlannerStrings.BACK_CONTENT_DESCRIPTION,
                 onNavigationClick = { onEvent(CreateTaskEvent.BackClicked) },
@@ -96,79 +106,115 @@ private fun CreateTaskScreen(
         },
         snackbarHost = { AppSnackbarHost(snackbarHostState) },
     ) { paddingValues ->
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(paddingValues),
-            contentPadding = PaddingValues(LifeOSSpacing.lg),
-            verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.lg),
-        ) {
+        val contentModifier = Modifier.fillMaxSize().padding(paddingValues)
+        when {
+            uiState.loadError != null -> ErrorView(
+                modifier = contentModifier,
+                description = uiState.loadError,
+                onRetry = { onEvent(CreateTaskEvent.RetryLoadClicked) },
+            )
+            uiState.isLoadingTask -> SkeletonListContent(count = EDIT_LOADING_SKELETON_COUNT, modifier = contentModifier)
+            else -> CreateTaskForm(uiState = uiState, onEvent = onEvent, modifier = contentModifier)
+        }
+    }
+
+    if (uiState.isTimePickerVisible) {
+        TaskTimePickerDialog(
+            initialTime = uiState.time,
+            onConfirm = { onEvent(CreateTaskEvent.TimeSelected(it)) },
+            onClear = { onEvent(CreateTaskEvent.TimeCleared) },
+            onDismiss = { onEvent(CreateTaskEvent.TimePickerDismissed) },
+            canClear = uiState.canClearTime,
+        )
+    }
+}
+
+@Composable
+private fun CreateTaskForm(
+    uiState: CreateTaskUiState,
+    onEvent: (CreateTaskEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    LazyColumn(
+        modifier = modifier,
+        contentPadding = PaddingValues(LifeOSSpacing.lg),
+        verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.lg),
+    ) {
+        item {
+            Text(
+                text = if (uiState.isEditing) PlannerStrings.EDIT_TASK_SUBTITLE else PlannerStrings.CREATE_TASK_SUBTITLE,
+                style = MaterialTheme.typography.bodyMedium,
+            )
+        }
+        item {
+            TaskTitleField(
+                title = uiState.title,
+                onTitleChanged = { onEvent(CreateTaskEvent.TitleChanged(it)) },
+                errorMessage = uiState.titleError,
+            )
+        }
+        item {
+            DescriptionField(
+                description = uiState.description,
+                onDescriptionChanged = { onEvent(CreateTaskEvent.DescriptionChanged(it)) },
+            )
+        }
+        item {
+            TaskTypeSection(
+                selectedType = uiState.type,
+                onTypeSelected = { onEvent(CreateTaskEvent.TypeSelected(it)) },
+            )
+        }
+        item {
+            DueDateField(
+                dueDate = uiState.dueDate,
+                onDueDateChanged = { onEvent(CreateTaskEvent.DueDateChanged(it)) },
+                errorMessage = uiState.dueDateError,
+            )
+        }
+        item {
+            TaskTimeSection(
+                time = uiState.time,
+                errorMessage = uiState.timeError,
+                onClick = { onEvent(CreateTaskEvent.TimeFieldClicked) },
+                hint = if (uiState.canClearTime) PlannerStrings.TIME_OPTIONAL_HINT else PlannerStrings.EDIT_TIME_HINT,
+            )
+        }
+        item {
+            DurationSection(
+                durationMinutes = uiState.durationMinutes,
+                onDurationSelected = { onEvent(CreateTaskEvent.DurationSelected(it)) },
+                options = uiState.durationOptions,
+            )
+        }
+        if (uiState.type == TaskType.MEETING) {
             item {
-                Text(text = PlannerStrings.CREATE_TASK_SUBTITLE, style = MaterialTheme.typography.bodyMedium)
-            }
-            item {
-                TaskTitleField(
-                    title = uiState.title,
-                    onTitleChanged = { onEvent(CreateTaskEvent.TitleChanged(it)) },
-                    errorMessage = uiState.titleError,
+                MeetingLocationField(
+                    location = uiState.location,
+                    onLocationChanged = { onEvent(CreateTaskEvent.LocationChanged(it)) },
                 )
             }
-            item {
-                DescriptionField(
-                    description = uiState.description,
-                    onDescriptionChanged = { onEvent(CreateTaskEvent.DescriptionChanged(it)) },
-                )
-            }
-            item {
-                TaskTypeSection(
-                    selectedType = uiState.type,
-                    onTypeSelected = { onEvent(CreateTaskEvent.TypeSelected(it)) },
-                )
-            }
-            item {
-                DueDateField(
-                    dueDate = uiState.dueDate,
-                    onDueDateChanged = { onEvent(CreateTaskEvent.DueDateChanged(it)) },
-                    errorMessage = uiState.dueDateError,
-                )
-            }
-            item {
-                TaskTimeSection(
-                    time = uiState.time,
-                    errorMessage = uiState.timeError,
-                    onClick = { onEvent(CreateTaskEvent.TimeFieldClicked) },
-                )
-            }
-            item {
-                DurationSection(
-                    durationMinutes = uiState.durationMinutes,
-                    onDurationSelected = { onEvent(CreateTaskEvent.DurationSelected(it)) },
-                )
-            }
-            if (uiState.type == TaskType.MEETING) {
-                item {
-                    MeetingLocationField(
-                        location = uiState.location,
-                        onLocationChanged = { onEvent(CreateTaskEvent.LocationChanged(it)) },
-                    )
-                }
-            }
-            item {
-                ReminderSection(
-                    reminderMinutesBefore = uiState.reminderMinutesBefore,
-                    onReminderSelected = { onEvent(CreateTaskEvent.ReminderSelected(it)) },
-                )
-            }
-            item {
-                PrioritySelector(
-                    selectedPriority = uiState.priority,
-                    onPrioritySelected = { onEvent(CreateTaskEvent.PrioritySelected(it)) },
-                )
-            }
-            item {
-                CategorySelector(
-                    selectedCategory = uiState.category,
-                    onCategorySelected = { onEvent(CreateTaskEvent.CategorySelected(it)) },
-                )
-            }
+        }
+        item {
+            ReminderSection(
+                reminderMinutesBefore = uiState.reminderMinutesBefore,
+                onReminderSelected = { onEvent(CreateTaskEvent.ReminderSelected(it)) },
+                options = uiState.reminderOptions,
+            )
+        }
+        item {
+            PrioritySelector(
+                selectedPriority = uiState.priority,
+                onPrioritySelected = { onEvent(CreateTaskEvent.PrioritySelected(it)) },
+            )
+        }
+        item {
+            CategorySelector(
+                selectedCategory = uiState.category,
+                onCategorySelected = { onEvent(CreateTaskEvent.CategorySelected(it)) },
+            )
+        }
+        if (!uiState.isEditing) {
             item {
                 TagsSection(
                     tags = uiState.tags,
@@ -192,25 +238,18 @@ private fun CreateTaskScreen(
                     placeholder = PlannerStrings.TASK_NOTES_PLACEHOLDER,
                 )
             }
-            item {
-                SaveActionsSection(
-                    isSaving = uiState.isSaving,
-                    onSaveClick = { onEvent(CreateTaskEvent.SaveClicked) },
-                    onCancelClick = { onEvent(CreateTaskEvent.BackClicked) },
-                )
-            }
+        }
+        item {
+            SaveActionsSection(
+                isSaving = uiState.isSaving,
+                onSaveClick = { onEvent(CreateTaskEvent.SaveClicked) },
+                onCancelClick = { onEvent(CreateTaskEvent.BackClicked) },
+            )
         }
     }
-
-    if (uiState.isTimePickerVisible) {
-        TaskTimePickerDialog(
-            initialTime = uiState.time,
-            onConfirm = { onEvent(CreateTaskEvent.TimeSelected(it)) },
-            onClear = { onEvent(CreateTaskEvent.TimeCleared) },
-            onDismiss = { onEvent(CreateTaskEvent.TimePickerDismissed) },
-        )
-    }
 }
+
+private const val EDIT_LOADING_SKELETON_COUNT = 4
 
 @Preview
 @Composable

@@ -94,6 +94,8 @@ flowchart TD
     TaskList --> NewTask[Create Task]
     Calendar --> NewTask
     NewTask --> TaskDetails[Task Details]
+    TaskDetails --> EditTask[Edit Task]
+    EditTask --> TaskDetails
     TaskDetails --> Complete[Mark Complete]
     Complete --> TaskList
 ```

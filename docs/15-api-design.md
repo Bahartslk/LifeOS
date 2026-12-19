@@ -315,17 +315,28 @@ Rules:
 
 - A `MEETING` needs a `dueTime` (`400` "A meeting needs a dueTime."), and so does a reminder (`400` "A reminder needs a dueTime."). On `PATCH`, the rules are checked against the task as it will be saved, so a request may send only `type` for a task that already has a time.
 - A new meeting without `reminderMinutesBefore` gets a reminder **10 minutes** before; send `null` to have none. A new plain task gets no reminder unless one is sent.
-- On `PATCH`, an explicit `null` clears `durationMinutes`, `location` or `reminderMinutesBefore`.
+- On `PATCH`, an explicit `null` clears `durationMinutes`, `location` or `reminderMinutesBefore`, and also `description` (a nullable column; `@IsOptional` lets `null` through). `dueTime` cannot be cleared (see `UpdateTaskDto`).
 - All times are in the user's `timezone`, like `dueDate`/`dueTime`. Tasks created by other features (Travel) are plain tasks without a reminder.
 - In the AI context a meeting reads `Title (meeting, date time, 30 min, at Place)`. The marker sits in the details, not before the title, because the model copies titles into its answers.
 
 **Mobile client (Create Task and the agenda):**
 
 - The form has a "Görev / Toplantı" choice, a 24-hour time picker, duration chips (Yok … 2 saat), a place field (meetings only) and reminder chips (Yok / Zamanında / 5 / 10 / 15 / 30 dk / 1 saat). The reminder chips replace the old switch, which was never saved.
-- Choosing "Toplantı" presets a 10-minute reminder unless one was already chosen. A meeting or a reminder without a time shows "Toplantı için saat seçin." / "Hatırlatma için saat seçin." and isn't saved. A picked time wins over a time typed into the date field ("Yarın, 14:00"); either one is enough.
+- Choosing "Toplantı" presets a 10-minute reminder unless one was already chosen. A meeting or a reminder without a time shows "Toplantı için saat seçin." / "Hatırlatma için saat seçin." and isn't saved. A time typed into the date field ("Yarın, 14:00") also fills the time field, so the two never disagree: whichever was entered last wins. Either one is enough.
 - The form always sends `reminderMinutesBefore` (also `null`), so the backend's meeting default never overrides the user's choice.
 - In the agenda, the upcoming list, the calendar's day list and the task detail, a meeting shows a group icon, its time range (`10:00–11:00`, from time plus duration) and a "Toplantı · place" line. The task detail also shows the type, place, duration and reminder ("10 dk önce").
 - "Ajandaya ekle" from the Daily Brief still creates a plain task without a reminder: a suggestion has a date but no time.
+
+**Mobile client (Edit Task, issue #39):**
+
+- Task Detail's "Düzenle" opens the Create Task form ("Görevi Düzenle") filled from the task. While it loads there is no form, so nothing can be saved; if loading fails the screen offers "Tekrar dene". Tags, repeat and notes are hidden: the backend stores none of them.
+- Saving sends `PATCH /api/v1/planner/tasks/:id` with **only the changed fields**. The body is built field by field (`TaskChanges.toPatchBody`), never from a `@Serializable` class: the shared JSON config encodes defaults and explicit nulls, so such a class would send, and clear, every untouched field. Nothing changed means no request at all.
+- `title`, `dueDate` and `dueTime` are never sent as `null`. Emptied optional fields (description, duration, place, reminder) are sent as `null`. A task that has a time can get another time but cannot go back to all-day, so "Saati temizle" is hidden for it.
+- The date is filled with its year ("3 Aralık 2025"), so it parses back to the same day and is only sent if it changes; a past task's title can be changed on its own.
+- Same rules as creating: a meeting or a reminder needs a time; a place belongs to meetings only, so turning a meeting into a task clears its place (`location: null`). Turning a task into a meeting keeps its reminder (no reminder becomes the 10-minute default, as when creating).
+- A duration or reminder that is not one of the chips (e.g. 25 dk) is shown as an extra chip and kept unless changed.
+- A failed save keeps everything typed and shows "Değişiklikler kaydedilemedi. Lütfen tekrar deneyin." On success the form closes; Task Detail, the agenda and Home reload when they come back on screen.
+- Reminders follow the edit with no extra work: a push is claimed under its task id and fire time (`TASK_REMINDER:<id>:<fireAt>`), so a new time or lead gives a new fire time and a new push, even if the old one was already sent.
 
 **`GET /api/v1/planner/dashboard?date=YYYY-MM-DD`.** `date` is optional: the caller's own local "today" (the mobile client sends its device date). If it is omitted, the server uses today in the caller's `User.timezone`, never its own UTC date, which in Turkey is still "yesterday" between 00:00 and 03:00. An invalid format or impossible calendar date returns `400`. Response lists, all relative to that "today":
 
