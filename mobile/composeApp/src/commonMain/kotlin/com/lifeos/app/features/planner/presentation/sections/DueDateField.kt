@@ -1,27 +1,24 @@
 package com.lifeos.app.features.planner.presentation.sections
 
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CalendarToday
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.lifeos.app.core.date.AppDateFormatter
+import com.lifeos.app.core.date.AppDateParser
 import com.lifeos.app.core.designsystem.components.AppCard
-import com.lifeos.app.core.designsystem.components.AppTextField
+import com.lifeos.app.core.designsystem.components.AppDateField
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
 import com.lifeos.app.features.planner.presentation.PlannerStrings
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
- * "Due Date" (Create Task's requirement) — still a free-text field, not a
- * real date picker (no visual/interaction change from this project's
- * architectural date refactor): no other feature in this codebase has a
- * picker either ([com.lifeos.app.features.travel.presentation.sections.TravelDatesSection]
- * is the same plain-text convention). What changed is what happens to the
- * text after it's typed — [com.lifeos.app.features.planner.presentation.CreateTaskViewModel]
- * now parses it via [com.lifeos.app.core.date.AppDateParser] into a real
- * [com.lifeos.app.features.planner.domain.model.TaskDueDate] before saving,
- * surfacing an unparseable value as the same field-level [errorMessage]
- * this composable already supported.
+ * "Due Date" (Create Task's requirement): free text with Material 3's date
+ * picker ([AppDateField]). Tapping the field or its calendar button opens
+ * the picker, which writes the chosen day as "19 Aralık 2026"; typing
+ * "Yarın", "bugün 14:00" or "19 aralık 14.00" still works.
+ * [com.lifeos.app.features.planner.presentation.CreateTaskViewModel] parses
+ * the text with [AppDateParser] before saving and reports an unparseable
+ * value as [errorMessage]. A time typed here also fills the time field.
  */
 @Composable
 fun DueDateField(
@@ -31,12 +28,13 @@ fun DueDateField(
     errorMessage: String? = null,
 ) {
     AppCard(modifier = modifier.fillMaxWidth()) {
-        AppTextField(
+        AppDateField(
             value = dueDate,
             onValueChange = onDueDateChanged,
             label = PlannerStrings.DUE_DATE_LABEL,
+            parseDate = { AppDateParser.parse(it)?.first },
+            formatDate = AppDateFormatter::toFullLabel,
             placeholder = PlannerStrings.DUE_DATE_FIELD_PLACEHOLDER,
-            leadingIcon = Icons.Filled.CalendarToday,
             isError = errorMessage != null,
             supportingText = errorMessage,
         )

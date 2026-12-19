@@ -9,18 +9,20 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import com.lifeos.app.core.date.AppDateFormatter
+import com.lifeos.app.core.date.AppDateParser
 import com.lifeos.app.core.designsystem.components.AppCard
-import com.lifeos.app.core.designsystem.components.AppTextField
+import com.lifeos.app.core.designsystem.components.AppDateField
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
 import com.lifeos.app.features.travel.presentation.TravelStrings
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
- * "Travel Dates" (create-travel.png / this task's screen content). Dates are
- * plain text labels, not a real date picker — matching how every existing
- * [Trip][com.lifeos.app.features.travel.domain.model.Trip] already models
- * dates as a display string (`dateRangeLabel`), never a date/time type.
+ * "Travel Dates" (create-travel.png / this task's screen content). Each date
+ * is "GG.AA.YYYY" text, typed or chosen with Material 3's date picker
+ * ([AppDateField]): the picker writes the same shape, which the save step
+ * parses back ([AppDateParser.parseNumericDate]).
  */
 @Composable
 fun TravelDatesSection(
@@ -37,17 +39,21 @@ fun TravelDatesSection(
             modifier = Modifier.fillMaxWidth(),
             horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.md),
         ) {
-            AppTextField(
+            AppDateField(
                 value = startDate,
                 onValueChange = onStartDateChanged,
                 label = TravelStrings.DATES_START_LABEL,
+                parseDate = AppDateParser::parseNumericDate,
+                formatDate = AppDateFormatter::toNumericLabel,
                 placeholder = TravelStrings.DATES_PLACEHOLDER,
                 modifier = Modifier.weight(1f),
             )
-            AppTextField(
+            AppDateField(
                 value = endDate,
                 onValueChange = onEndDateChanged,
                 label = TravelStrings.DATES_END_LABEL,
+                parseDate = AppDateParser::parseNumericDate,
+                formatDate = AppDateFormatter::toNumericLabel,
                 placeholder = TravelStrings.DATES_PLACEHOLDER,
                 modifier = Modifier.weight(1f),
             )

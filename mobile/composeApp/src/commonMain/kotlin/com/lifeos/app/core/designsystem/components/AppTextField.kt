@@ -1,5 +1,6 @@
 package com.lifeos.app.core.designsystem.components
 
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -25,7 +26,8 @@ import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
  * an optional leading icon, and an optional [topEndContent] slot for an
  * inline trailing action next to the label — e.g. the "Forgot Password?"
  * link that sits beside the "Password" label — reused by
- * [PasswordTextField].
+ * [PasswordTextField]. [interactionSource] lets a caller react to the
+ * field's presses and focus, as [AppDateField] does to open its picker.
  */
 @Composable
 fun AppTextField(
@@ -44,6 +46,7 @@ fun AppTextField(
     enabled: Boolean = true,
     keyboardType: KeyboardType = KeyboardType.Text,
     visualTransformation: VisualTransformation = VisualTransformation.None,
+    interactionSource: MutableInteractionSource? = null,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
@@ -74,6 +77,7 @@ fun AppTextField(
             shape = LifeOSShapes.medium,
             visualTransformation = visualTransformation,
             keyboardOptions = KeyboardOptions(keyboardType = keyboardType),
+            interactionSource = interactionSource,
             colors = OutlinedTextFieldDefaults.colors(),
         )
     }
