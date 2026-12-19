@@ -4,8 +4,7 @@ import kotlinx.serialization.Serializable
 
 /**
  * The fields of `GET /users/me`'s response this app reads. The backend sends
- * more (bio, language, notification preferences, ...); the shared JSON
- * config ignores unknown keys.
+ * more (bio, language, ...); the shared JSON config ignores unknown keys.
  */
 @Serializable
 data class UserProfileDto(
@@ -13,6 +12,14 @@ data class UserProfileDto(
     val displayName: String,
     val timezone: String,
     val themePreference: String,
+    val notificationPreferences: NotificationPreferencesDto = NotificationPreferencesDto(),
+)
+
+/** The push kinds the app offers; a key the backend never stored is `null` and counts as on. */
+@Serializable
+data class NotificationPreferencesDto(
+    val taskReminders: Boolean? = null,
+    val dailySummary: Boolean? = null,
 )
 
 @Serializable

@@ -17,6 +17,7 @@ import io.ktor.client.request.patch
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
 import io.ktor.http.contentType
+import kotlinx.serialization.json.JsonObject
 
 /** Calls the backend's `/api/v1/users` routes with the shared authenticated client. */
 class UsersRemoteDataSource(private val httpClient: HttpClient) {
@@ -32,6 +33,15 @@ class UsersRemoteDataSource(private val httpClient: HttpClient) {
 
     suspend fun updateTimezone(request: UpdateTimezoneRequestDto): UserProfileDto =
         httpClient.patch(endpoint("users/preferences")) { jsonBody(request) }.dataOrThrow()
+
+    /**
+     * `PATCH /users/preferences` with one `notificationPreferences` key. Built
+     * as JSON by the caller because the shared config encodes defaults: a
+     * DTO with nullable keys would send the others as `null`. The backend
+     * merges the object into what it stored.
+     */
+    suspend fun updateNotificationPreferences(body: JsonObject): UserProfileDto =
+        httpClient.patch(endpoint("users/preferences")) { jsonBody(body) }.dataOrThrow()
 
     /** `DELETE` with a body: the backend needs the password to confirm the deletion. */
     suspend fun deleteMe(request: DeleteAccountRequestDto): DeleteAccountResponseDto =

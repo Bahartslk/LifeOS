@@ -8,13 +8,16 @@ import com.lifeos.app.features.auth.domain.usecase.LogoutUseCase
 import com.lifeos.app.features.auth.domain.validation.NameValidator
 import com.lifeos.app.features.auth.domain.validation.ValidationError
 import com.lifeos.app.features.auth.domain.validation.ValidationResult
+import com.lifeos.app.features.notifications.domain.repository.SystemNotificationSettings
 import com.lifeos.app.features.profile.domain.model.IncorrectPasswordException
+import com.lifeos.app.features.profile.domain.model.NotificationPreferenceType
 import com.lifeos.app.features.profile.domain.model.TooManyAttemptsException
 import com.lifeos.app.features.profile.domain.usecase.DeleteAccountUseCase
 import com.lifeos.app.features.profile.domain.usecase.GetUserProfileUseCase
 import com.lifeos.app.features.profile.domain.usecase.ObserveThemeModeUseCase
 import com.lifeos.app.features.profile.domain.usecase.SetThemeModeUseCase
 import com.lifeos.app.features.profile.domain.usecase.SyncDeviceTimezoneUseCase
+import com.lifeos.app.features.profile.domain.usecase.UpdateNotificationPreferenceUseCase
 import com.lifeos.app.features.profile.domain.usecase.UpdateDisplayNameUseCase
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.Channel
@@ -37,6 +40,11 @@ import kotlinx.coroutines.launch
  * - "Şifre Değiştir" opens its own screen.
  * - "Hesabı Sil" opens a password-confirmed dialog ([DeleteAccountUseCase]);
  *   on success the screen navigates to sign-in, which shows the notice.
+ * - Notifications: two switches for the push kinds the backend sends,
+ *   loaded with the profile and saved at once ([UpdateNotificationPreferenceUseCase]);
+ *   a failed save flips the switch back. Whether the system lets the app
+ *   notify at all is re-read on every resume, with a shortcut to the
+ *   system settings when it doesn't.
  * - Logout runs [LogoutUseCase]; server-side revocation inside it is best
  *   effort, so only a failure to clear the local session keeps the user here.
  * - Rows with no feature behind them yet show a "coming soon" message.
@@ -50,6 +58,8 @@ class ProfileViewModel(
     private val updateDisplayName: UpdateDisplayNameUseCase,
     private val deleteAccount: DeleteAccountUseCase,
     private val logout: LogoutUseCase,
+    private val updateNotificationPreference: UpdateNotificationPreferenceUseCase,
+    private val systemNotificationSettings: SystemNotificationSettings,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ProfileUiState())
@@ -59,6 +69,7 @@ class ProfileViewModel(
     val actions = _actions.receiveAsFlow()
 
     init {
+        refreshSystemNotificationStatus()
         loadProfile()
         observeTheme()
     }
@@ -77,8 +88,12 @@ class ProfileViewModel(
             ProfileEvent.LanguageClicked -> showMessage(ProfileStrings.LANGUAGE_COMING_SOON)
             ProfileEvent.AiPreferencesClicked -> showMessage(ProfileStrings.AI_PREFERENCES_COMING_SOON)
             ProfileEvent.TravelPreferencesClicked -> showMessage(ProfileStrings.TRAVEL_PREFERENCES_COMING_SOON)
-            ProfileEvent.NotificationSettingsClicked -> showMessage(ProfileStrings.NOTIFICATION_SETTINGS_COMING_SOON)
-            ProfileEvent.ReminderSettingsClicked -> showMessage(ProfileStrings.REMINDER_SETTINGS_COMING_SOON)
+            is ProfileEvent.TaskRemindersToggled ->
+                setNotificationPreference(NotificationPreferenceType.TASK_REMINDERS, event.enabled)
+            is ProfileEvent.DailySummaryToggled ->
+                setNotificationPreference(NotificationPreferenceType.DAILY_SUMMARY, event.enabled)
+            ProfileEvent.OpenSystemNotificationSettingsClicked -> systemNotificationSettings.openSettings()
+            ProfileEvent.ScreenResumed -> refreshSystemNotificationStatus()
             ProfileEvent.PrivacyPolicyClicked -> showMessage(ProfileStrings.PRIVACY_POLICY_COMING_SOON)
             ProfileEvent.TermsOfServiceClicked -> showMessage(ProfileStrings.TERMS_OF_SERVICE_COMING_SOON)
             ProfileEvent.LogoutClicked -> _uiState.update { it.copy(isLogoutConfirmationVisible = true) }
@@ -105,10 +120,51 @@ class ProfileViewModel(
             }
             getUserProfile().onSuccess { profile ->
                 _uiState.update {
-                    it.copy(userName = profile.displayName.displayName(), userEmail = profile.email.displayEmail())
+                    it.copy(
+                        userName = profile.displayName.displayName(),
+                        userEmail = profile.email.displayEmail(),
+                        notifications = it.notifications.copy(
+                            arePreferencesLoaded = true,
+                            taskReminders = profile.notificationPreferences.taskReminders,
+                            dailySummary = profile.notificationPreferences.dailySummary,
+                        ),
+                    )
                 }
                 syncDeviceTimezone(profile.timezone)
             }
+        }
+    }
+
+    private fun refreshSystemNotificationStatus() {
+        _uiState.update {
+            it.copy(
+                notifications = it.notifications.copy(
+                    isPushSupported = systemNotificationSettings.isPushSupported,
+                    areSystemNotificationsEnabled = systemNotificationSettings.areNotificationsEnabled(),
+                ),
+            )
+        }
+    }
+
+    /** Shows the change at once; flips it back with a message if the backend didn't save it. */
+    private fun setNotificationPreference(type: NotificationPreferenceType, enabled: Boolean) {
+        if (!_uiState.value.notifications.arePreferencesLoaded) return
+        updateNotificationSwitch(type, enabled)
+        viewModelScope.launch {
+            updateNotificationPreference(type, enabled).onFailure {
+                updateNotificationSwitch(type, !enabled)
+                _actions.send(ProfileAction.ShowMessage(ProfileStrings.NOTIFICATION_PREFERENCE_ERROR))
+            }
+        }
+    }
+
+    private fun updateNotificationSwitch(type: NotificationPreferenceType, enabled: Boolean) {
+        _uiState.update { state ->
+            val notifications = when (type) {
+                NotificationPreferenceType.TASK_REMINDERS -> state.notifications.copy(taskReminders = enabled)
+                NotificationPreferenceType.DAILY_SUMMARY -> state.notifications.copy(dailySummary = enabled)
+            }
+            state.copy(notifications = notifications)
         }
     }
 

@@ -9,6 +9,8 @@ import com.lifeos.app.core.storage.ThemePreferenceStorage
 import com.lifeos.app.features.auth.domain.model.SessionTokens
 import com.lifeos.app.features.profile.data.remote.UsersRemoteDataSource
 import com.lifeos.app.features.profile.domain.model.IncorrectPasswordException
+import com.lifeos.app.features.profile.domain.model.NotificationPreferenceType
+import com.lifeos.app.features.profile.domain.model.NotificationPreferences
 import com.lifeos.app.features.profile.domain.model.TooManyAttemptsException
 import com.lifeos.app.features.profile.domain.model.UserProfile
 import com.lifeos.app.testing.InMemoryPreferencesDataStore
@@ -172,6 +174,26 @@ class ProfileRepositoryImplTest {
         }
 
         assertFailsWith<TooManyAttemptsException> { repository.changePassword("any", "new-password") }
+    }
+
+    @Test
+    fun getProfile_readsNotificationPreferences_andAMissingKeyCountsAsOn() = runTest {
+        respondWith = { respondJson(PROFILE_RESPONSE.replace(""""notificationPreferences":{}""", """"notificationPreferences":{"taskReminders":false,"tripReminders":true}""")) }
+
+        val preferences = repository.getProfile().notificationPreferences
+
+        assertEquals(NotificationPreferences(taskReminders = false, dailySummary = true), preferences)
+    }
+
+    @Test
+    fun updateNotificationPreference_patchesOnlyThatKey() = runTest {
+        repository.updateNotificationPreference(NotificationPreferenceType.DAILY_SUMMARY, false)
+
+        val request = recordedRequests.single()
+        assertEquals(HttpMethod.Patch, request.method)
+        assertTrue(request.url.encodedPath.endsWith("api/v1/users/preferences"))
+        // The backend merges this object into what it stored, so the other keys must not be sent (not even as null).
+        assertEquals("""{"notificationPreferences":{"dailySummary":false}}""", request.bodyText())
     }
 
     private fun HttpRequestData.bodyText(): String =

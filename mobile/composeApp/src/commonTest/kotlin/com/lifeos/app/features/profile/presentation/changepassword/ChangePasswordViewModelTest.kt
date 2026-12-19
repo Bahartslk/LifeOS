@@ -7,6 +7,8 @@ import com.lifeos.app.features.profile.domain.usecase.ChangePasswordUseCase
 import com.lifeos.app.features.profile.presentation.FakeAuthRepository
 import com.lifeos.app.features.profile.presentation.FakeProfileRepository
 import com.lifeos.app.features.profile.presentation.ProfileStrings
+import com.lifeos.app.testing.FakePushDeviceRepository
+import com.lifeos.app.testing.registerPushDevice
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -28,7 +30,10 @@ class ChangePasswordViewModelTest {
 
     private val authRepository = FakeAuthRepository()
     private val profileRepository = FakeProfileRepository()
-    private val viewModel by lazy { ChangePasswordViewModel(ChangePasswordUseCase(profileRepository, authRepository)) }
+    private val pushDevices = FakePushDeviceRepository()
+    private val viewModel by lazy {
+        ChangePasswordViewModel(ChangePasswordUseCase(profileRepository, authRepository, registerPushDevice(pushDevices)))
+    }
 
     @BeforeTest
     fun setUp() {
@@ -54,6 +59,8 @@ class ChangePasswordViewModelTest {
         assertEquals(ChangePasswordAction.PasswordChanged, viewModel.actions.first())
         assertEquals(listOf("old-password" to "new-password"), profileRepository.passwordChanges)
         assertEquals(SessionTokens(accessToken = "new-access", refreshToken = "new-refresh"), authRepository.sessionTokens)
+        // The backend forgot every device with the old password; this one registers again.
+        assertEquals(listOf("register"), pushDevices.calls)
     }
 
     @Test
@@ -114,6 +121,7 @@ class ChangePasswordViewModelTest {
         assertEquals("", state.currentPassword)
         assertEquals(false, state.isSaving)
         assertEquals(SessionTokens(accessToken = "a", refreshToken = "r"), authRepository.sessionTokens)
+        assertTrue(pushDevices.calls.isEmpty())
     }
 
     @Test

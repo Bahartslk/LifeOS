@@ -2,6 +2,7 @@ package com.lifeos.app.features.profile.domain.repository
 
 import com.lifeos.app.core.storage.ThemeMode
 import com.lifeos.app.features.auth.domain.model.SessionTokens
+import com.lifeos.app.features.profile.domain.model.NotificationPreferenceType
 import com.lifeos.app.features.profile.domain.model.UserProfile
 import kotlinx.coroutines.flow.Flow
 
@@ -25,6 +26,9 @@ interface ProfileRepository {
     suspend fun updateDisplayName(displayName: String): UserProfile
 
     suspend fun updateTimezone(timezone: String)
+
+    /** Turns one push kind on or off for this account (all devices). */
+    suspend fun updateNotificationPreference(type: NotificationPreferenceType, enabled: Boolean)
 
     /**
      * Permanently deletes the account and all of its data.

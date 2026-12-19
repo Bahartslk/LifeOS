@@ -12,12 +12,17 @@ import com.lifeos.app.features.profile.data.dto.UpdateTimezoneRequestDto
 import com.lifeos.app.features.profile.data.dto.UserProfileDto
 import com.lifeos.app.features.profile.data.remote.UsersRemoteDataSource
 import com.lifeos.app.features.profile.domain.model.IncorrectPasswordException
+import com.lifeos.app.features.profile.domain.model.NotificationPreferenceType
+import com.lifeos.app.features.profile.domain.model.NotificationPreferences
 import com.lifeos.app.features.profile.domain.model.TooManyAttemptsException
 import com.lifeos.app.features.profile.domain.model.UserProfile
 import com.lifeos.app.features.profile.domain.repository.ProfileRepository
 import io.ktor.http.HttpStatusCode
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.flow.Flow
+import kotlinx.serialization.json.buildJsonObject
+import kotlinx.serialization.json.put
+import kotlinx.serialization.json.putJsonObject
 
 /**
  * [ProfileRepository] backed by the backend's `/users` routes via
@@ -53,6 +58,12 @@ class ProfileRepositoryImpl(
         remoteDataSource.updateTimezone(UpdateTimezoneRequestDto(timezone = timezone))
     }
 
+    override suspend fun updateNotificationPreference(type: NotificationPreferenceType, enabled: Boolean) {
+        remoteDataSource.updateNotificationPreferences(
+            buildJsonObject { putJsonObject("notificationPreferences") { put(type.key, enabled) } },
+        )
+    }
+
     override suspend fun deleteAccount(password: String) {
         withPasswordCheckErrors { remoteDataSource.deleteMe(DeleteAccountRequestDto(password = password)) }
     }
@@ -81,5 +92,9 @@ class ProfileRepositoryImpl(
         email = email,
         displayName = displayName,
         timezone = timezone,
+        notificationPreferences = NotificationPreferences(
+            taskReminders = notificationPreferences.taskReminders != false,
+            dailySummary = notificationPreferences.dailySummary != false,
+        ),
     )
 }

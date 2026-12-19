@@ -11,6 +11,7 @@ import com.lifeos.app.features.profile.domain.usecase.ObserveThemeModeUseCase
 import com.lifeos.app.features.profile.domain.usecase.SetThemeModeUseCase
 import com.lifeos.app.features.profile.domain.usecase.SyncDeviceTimezoneUseCase
 import com.lifeos.app.features.profile.domain.usecase.UpdateDisplayNameUseCase
+import com.lifeos.app.features.profile.domain.usecase.UpdateNotificationPreferenceUseCase
 import com.lifeos.app.features.profile.presentation.ProfileViewModel
 import io.ktor.client.HttpClient
 import org.koin.core.module.Module
@@ -36,7 +37,8 @@ val profileModule: Module = module {
     factory {
         DeleteAccountUseCase(profileRepository = get(), authRepository = get(), sessionExpiryRepository = get())
     }
-    factory { ChangePasswordUseCase(profileRepository = get(), authRepository = get()) }
+    factory { UpdateNotificationPreferenceUseCase(profileRepository = get()) }
+    factory { ChangePasswordUseCase(profileRepository = get(), authRepository = get(), registerPushDevice = get()) }
     viewModel { ChangePasswordViewModel(changePassword = get()) }
     viewModel {
         ProfileViewModel(
@@ -48,6 +50,8 @@ val profileModule: Module = module {
             updateDisplayName = get(),
             deleteAccount = get(),
             logout = get(),
+            updateNotificationPreference = get(),
+            systemNotificationSettings = get(),
         )
     }
 }

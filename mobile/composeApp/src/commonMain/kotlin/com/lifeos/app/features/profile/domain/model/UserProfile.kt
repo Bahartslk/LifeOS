@@ -5,4 +5,5 @@ data class UserProfile(
     val email: String,
     val displayName: String,
     val timezone: String,
+    val notificationPreferences: NotificationPreferences = NotificationPreferences(),
 )
