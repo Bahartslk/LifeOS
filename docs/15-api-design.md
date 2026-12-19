@@ -64,7 +64,7 @@ A forgotten password is reset with a 6-digit code sent by email (FR-AUTH-04).
   - Per client IP: 5 requests a minute on forgot-password (`THROTTLE_FORGOT_PASSWORD_LIMIT`) and 10 on reset-password (`THROTTLE_RESET_PASSWORD_LIMIT`).
   - Per email address: 3 codes an hour (`PASSWORD_RESET_EMAIL_HOURLY_LIMIT`), counted for unknown addresses too, so the limit reveals nothing. Over it: `429` with `code: "PASSWORD_RESET_EMAIL_LIMIT"`.
   - The per-address count is kept in memory, like the per-IP limiter: it resets on restart and assumes a single instance.
-- **Email:** sent through Brevo's HTTPS API (`BREVO_API_KEY`, `MAIL_FROM_EMAIL` (a sender verified in Brevo), `MAIL_FROM_NAME`), because Railway's plan blocks outbound SMTP.
+- **Email:** sent through Brevo's HTTPS API (`BREVO_API_KEY`, `MAIL_FROM_EMAIL` (a sender verified in Brevo), `MAIL_FROM_NAME`), because hosting plans block outbound SMTP (Render's free plan blocks ports 25, 465 and 587).
   - Without a key, the email (with the code) is written to the backend log in development and test.
   - In production without a key, nothing is sent and only a warning without the code is logged.
   - The email's wording lives in `backend/src/modules/mail/templates/password-reset.template.ts`.
@@ -140,7 +140,7 @@ Push notifications go through Firebase Cloud Messaging (week 4). Android only; i
   - A malformed key stops the app at startup.
   - Logs never contain device tokens or keys.
 
-**Scheduler (week 4).** A timer inside the always-on backend (`ReminderScheduler`) runs once a minute, a few seconds after the minute starts. There's no separate cron service, so no extra Railway cost (Railway's cron jobs also can't run more often than every 5 minutes). It only looks at users with a registered device. It's off with `REMINDER_SCHEDULER_ENABLED=false`, and always in tests.
+**Scheduler (week 4).** A timer inside the backend (`ReminderScheduler`) runs once a minute, a few seconds after the minute starts. There's no separate cron service. It runs only while the backend is up: Render's free plan spins the service down after 15 idle minutes, and nothing is sent while it sleeps (see [17-deployment-guide.md](17-deployment-guide.md#free-plan-limits-important-for-the-demo)). It only looks at users with a registered device. It's off with `REMINDER_SCHEDULER_ENABLED=false`, and always in tests.
 
 - **Task and meeting reminders:** unfinished tasks with a `dueTime` and `reminderMinutesBefore` fire at the due time in the user's `timezone` minus the lead. Turned off by `notificationPreferences.taskReminders: false`.
   - A meeting reads "Toplantı 10 dakika sonra: <title>" with "10:00–11:00 · <place>".

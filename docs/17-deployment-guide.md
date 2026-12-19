@@ -34,9 +34,9 @@ Built from a clean `git archive` of `backend/` (no `.env`), run in `node:22` wit
 2. **New → Blueprint**, pick this repository and the branch to deploy (`master`).
 3. Render reads `render.yaml` and asks for each `sync: false` variable. Enter the secrets now, using the table below. **Render asks for them only this once**: later Blueprint syncs ignore `sync: false` entries, so a secret added later must be set in the service's **Environment** page by hand.
 4. Apply. Render creates the database, then builds and starts the service. Watch **Logs** for `No pending migrations` / `LifeOS API listening on port 10000`.
-5. Copy the service URL from the dashboard (for example `https://lifeos-backend.onrender.com`; Render adds a suffix if the name is taken) and check it:
+5. Copy the service URL from the dashboard (Render adds a suffix to the name; LifeOS production is `https://lifeos-backend-0kqm.onrender.com`) and check it:
    ```
-   curl https://<service>.onrender.com/health
+   curl https://lifeos-backend-0kqm.onrender.com/health
    ```
 
 Each push to `master` redeploys the service (Render's default for a Blueprint).
@@ -84,7 +84,7 @@ The panel is not hosted; it runs on your machine and talks to the Render backend
    Saving restarts the service. Only this origin is allowed; the backend sends no credentials over CORS, and `GET /admin/session` still requires an admin token.
 2. Run the panel against the live URL (PowerShell, in `admin/`):
    ```powershell
-   $env:VITE_API_BASE_URL = "https://<service>.onrender.com"; npm run dev
+   $env:VITE_API_BASE_URL = "https://lifeos-backend-0kqm.onrender.com"; npm run dev
    ```
    The value is the origin only, without `/api/v1`. It applies to this terminal only; `admin/.env` is not needed.
 
@@ -113,10 +113,10 @@ No API request can change a role. The backend's CLI does it, and it is a dry run
 
 ```powershell
 cd mobile
-.\gradlew :composeApp:assembleRelease "-PLIFEOS_API_BASE_URL=https://<service>.onrender.com/api/v1"
+.\gradlew :composeApp:assembleRelease
 ```
 
-Output: `mobile/composeApp/build/outputs/apk/release/composeApp-release.apk`. `mobile/gradle.properties` still holds the old Railway URL as the default, so always pass the Render URL as above (or update that line once the URL is final). For push, `mobile/composeApp/google-services.json` must be present on the machine that builds (section 9).
+Output: `mobile/composeApp/build/outputs/apk/release/composeApp-release.apk`. `mobile/gradle.properties` sets `LIFEOS_API_BASE_URL=https://lifeos-backend-0kqm.onrender.com/api/v1`, so no extra argument is needed; section 6 covers building against another backend. For push, `mobile/composeApp/google-services.json` must be present on the machine that builds (section 9).
 
 ### Free plan limits (important for the demo)
 
@@ -124,7 +124,7 @@ Output: `mobile/composeApp/build/outputs/apk/release/composeApp-release.apk`. `m
   - Measured in the app's code, not on a sleeping Render service: requests time out after 30 s (connect 15 s; AI calls 60 s). A screen opened during the wake-up shows its error state with **Tekrar dene**, and retrying after the wake-up works.
   - A timeout never signs the user out: only a refresh the backend rejects (400/401/403) ends the session. Splash reads the stored session without a network call.
   - Render shows browsers a loading page while the service wakes. Its docs don't say what an API client receives; either way the app shows its error state.
-  - **Before the demo:** open `https://<service>.onrender.com/health` in a browser two or three minutes early and wait for the JSON. Requests from the app keep it awake after that.
+  - **Before the demo:** open `https://lifeos-backend-0kqm.onrender.com/health` in a browser two or three minutes early and wait for the JSON. Requests from the app keep it awake after that.
 - **No reminders while asleep:** the reminder scheduler and the 08:00 morning summary run inside the service. While it sleeps nothing is sent. A reminder whose moment passed during sleep still goes out if the service wakes within 10 minutes (`CATCH_UP_WINDOW_MS`); older ones are skipped, never sent late. For a push demo, wake the service first and set the reminder a few minutes ahead.
 - **Restarts:** Render may restart a free service at any time; with migrations on every start this is safe.
 - **750 free instance hours per month** per workspace, enough for one service.
@@ -145,10 +145,7 @@ Output: `mobile/composeApp/build/outputs/apk/release/composeApp-release.apk`. `m
    - `npm install` → triggers `postinstall` → `prisma generate`
    - `npm run build` → `nest build`
    - `npm run start:prod` → `prisma migrate deploy && node dist/main`
-7. Once deployed, open the service's **Settings → Networking → Generate Domain** to get a public URL. LifeOS production uses `https://lifeos-production-532b.up.railway.app`. Confirm it's alive:
-   ```
-   curl https://lifeos-production-532b.up.railway.app/health
-   ```
+7. Once deployed, open the service's **Settings → Networking → Generate Domain** to get a public URL. LifeOS used a Railway domain here until December 2026; that service no longer exists. Confirm a deployment is alive with `curl https://<domain>/health`.
    Expected: `{"status":"ok","timestamp":"...","version":"0.1.0"}`.
 
 ### Node.js version
@@ -199,7 +196,7 @@ This creates a new file under `prisma/migrations/`. Commit it. The next Railway 
 cd mobile
 ./gradlew :composeApp:assembleRelease
 ```
-The release build connects to the Railway production API by default: `mobile/gradle.properties` sets `LIFEOS_API_BASE_URL=https://lifeos-production-532b.up.railway.app/api/v1`, which `composeApp/build.gradle.kts` writes into `BuildConfig.API_BASE_URL`.
+The release build connects to the production API on Render by default: `mobile/gradle.properties` sets `LIFEOS_API_BASE_URL=https://lifeos-backend-0kqm.onrender.com/api/v1`, which `composeApp/build.gradle.kts` writes into `BuildConfig.API_BASE_URL`.
 
 Output: `mobile/composeApp/build/outputs/apk/release/composeApp-release.apk` — already signed (with the project's debug keystore; see section 7's note) and installable on any device via `adb install` or direct file transfer.
 
@@ -210,7 +207,7 @@ Only if `LIFEOS_API_BASE_URL` is missing entirely does the build fall back to an
 Never edit source code for this. The URL is the `LIFEOS_API_BASE_URL` Gradle property:
 
 - **One-off build**: pass `-PLIFEOS_API_BASE_URL=https://new-url/api/v1` on the `gradlew` command line. It overrides the value in `mobile/gradle.properties` for that build only.
-- **Project default**: change the `LIFEOS_API_BASE_URL` line in `mobile/gradle.properties` (currently the Railway production API). This is the value every release build uses unless overridden.
+- **Project default**: change the `LIFEOS_API_BASE_URL` line in `mobile/gradle.properties` (currently the production API on Render). This is the value every release build uses unless overridden.
 - **CI/automated builds**: set the `ORG_GRADLE_PROJECT_LIFEOS_API_BASE_URL` environment variable; Gradle exposes it as the same property.
 
 `mobile/local.properties` is **not** read for this property.
@@ -220,8 +217,8 @@ Debug builds are unaffected by all of this — they always use `http://10.0.2.2:
 ## 7. How to publish future versions
 
 1. Bump `versionCode` (must strictly increase) and `versionName` in `mobile/composeApp/build.gradle.kts`'s `defaultConfig`.
-2. Rebuild: `./gradlew :composeApp:assembleRelease` (targets the Railway production API by default; see section 6 to point at another backend).
-3. Redeploy the backend the same way as before (push to the connected branch — Railway auto-deploys on push once connected; `prisma migrate deploy` only ever applies migrations that haven't run yet, so redeploying is always safe to repeat).
+2. Rebuild: `./gradlew :composeApp:assembleRelease` (targets the production API on Render by default; see section 6 to point at another backend).
+3. Redeploy the backend the same way as before (merge to `master` — Render redeploys on each push to it; `prisma migrate deploy` only ever applies migrations that haven't run yet, so redeploying is always safe to repeat).
 4. Distribute the new APK the same way as the first one.
 
 For an actual Play Store release later (not needed for mentor testing): generate a real upload keystore and replace `signingConfig = signingConfigs.getByName("debug")` in the release build type with a proper `signingConfigs.create("release") { ... }` referencing it — flagged directly in `build.gradle.kts` where that line lives.
@@ -235,8 +232,8 @@ The admin panel in `admin/` (see [`admin/README.md`](../admin/README.md)) is **n
 When it is deployed, these steps are needed — each one deliberate and separate from merging code:
 
 1. **Host the static build.** `cd admin && npm ci && npm run build` produces `admin/dist/`. Any static host works; it must serve `index.html` for unknown paths (single-page-application fallback), because routes such as `/users/<id>` exist only in the browser.
-2. **Point it at the backend.** Set `VITE_API_BASE_URL` at build time to the backend origin, without `/api/v1` (for production: `https://lifeos-production-532b.up.railway.app`). `VITE_*` values end up in the public bundle; they are configuration, never secrets.
-3. **Allow the panel's origin on the backend.** Add the panel's public URL to the backend's `CORS_ALLOWED_ORIGINS` variable (comma-separated). With `NODE_ENV=production` and this variable empty, the backend allows no cross-origin browser requests, so the panel cannot work until it is set. This is a Railway variable change and restarts the backend.
+2. **Point it at the backend.** Set `VITE_API_BASE_URL` at build time to the backend origin, without `/api/v1` (for production: `https://lifeos-backend-0kqm.onrender.com`). `VITE_*` values end up in the public bundle; they are configuration, never secrets.
+3. **Allow the panel's origin on the backend.** Add the panel's public URL to the backend's `CORS_ALLOWED_ORIGINS` variable (comma-separated). With `NODE_ENV=production` and this variable empty, the backend allows no cross-origin browser requests, so the panel cannot work until it is set. This is a variable change in the Render service's Environment page and restarts the backend.
 4. **Grant an admin account.** No account is an admin by default and no API request can change a role. Run the backend's tool against the production database, dry run first:
    ```
    npm run admin:promote -- <email>

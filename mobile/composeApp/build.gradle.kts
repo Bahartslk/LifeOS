@@ -128,7 +128,7 @@ android {
             buildConfigField("String", "API_BASE_URL", "\"http://10.0.2.2:3000/api/v1\"")
         }
         // Read from the `LIFEOS_API_BASE_URL` Gradle property: the default in
-        // `mobile/gradle.properties` (the Railway production API), overridable
+        // `mobile/gradle.properties` (the production API on Render), overridable
         // per build with `-PLIFEOS_API_BASE_URL=...` or in CI with the
         // `ORG_GRADLE_PROJECT_LIFEOS_API_BASE_URL` environment variable.
         // `local.properties` is not read. Falls back to an obvious
