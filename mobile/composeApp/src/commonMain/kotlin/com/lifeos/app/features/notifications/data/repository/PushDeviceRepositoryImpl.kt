@@ -4,6 +4,7 @@ import com.lifeos.app.features.notifications.data.local.PushDeviceLocalDataSourc
 import com.lifeos.app.features.notifications.data.remote.NotificationsRemoteDataSource
 import com.lifeos.app.features.notifications.data.remote.RegisterDeviceRequestDto
 import com.lifeos.app.features.notifications.data.remote.UnregisterDeviceRequestDto
+import com.lifeos.app.features.notifications.domain.model.PushRegistrationResult
 import com.lifeos.app.features.notifications.domain.repository.PushDeviceRepository
 import com.lifeos.app.features.notifications.domain.repository.PushTokenSource
 import kotlinx.coroutines.CancellationException
@@ -31,8 +32,9 @@ import kotlin.concurrent.Volatile
  *   of that token before registering, so a retried `DELETE` can't remove
  *   the new registration.
  *
- * Failures are swallowed: the next trigger (app start, sign-in, token
- * change) tries again. Nothing here logs a token.
+ * Failures never throw: [register] reports them as
+ * [PushRegistrationResult.FAILED], and [RegisterPushDeviceUseCase] retries.
+ * Nothing here logs a token.
  */
 class PushDeviceRepositoryImpl(
     private val tokenSource: PushTokenSource,
@@ -49,12 +51,13 @@ class PushDeviceRepositoryImpl(
     @Volatile
     private var signOutGeneration = 0
 
-    override suspend fun register() = mutex.withLock {
+    override suspend fun register(): PushRegistrationResult = mutex.withLock {
         val generationAtStart = signOutGeneration
-        val token = bestEffort { tokenSource.currentToken() } ?: return@withLock
+        val token = bestEffort { tokenSource.currentToken() }
+            ?: return@withLock if (tokenSource.isAvailable) PushRegistrationResult.FAILED else PushRegistrationResult.NOT_NEEDED
         inFlightToken = token
         try {
-            if (!isSignedIn()) return@withLock
+            if (!isSignedIn()) return@withLock PushRegistrationResult.NOT_NEEDED
             val pending = localDataSource.pendingUnregisterToken()
             if (pending == token && signOutGeneration == generationAtStart) {
                 localDataSource.setPendingUnregisterToken(null)
@@ -62,15 +65,15 @@ class PushDeviceRepositoryImpl(
             // Saved before the request: if it fails or the app dies mid-request,
             // sign-out still knows which token to unregister.
             localDataSource.setRegisteredToken(token)
-            bestEffort {
+            val sent = bestEffort {
                 remoteDataSource.registerDevice(
                     RegisterDeviceRequestDto(token = token, platform = tokenSource.platform.name),
                 )
-            }
+            } != null
+            if (sent) PushRegistrationResult.REGISTERED else PushRegistrationResult.FAILED
         } finally {
             inFlightToken = null
         }
-        Unit
     }
 
     override suspend fun markForUnregister() {

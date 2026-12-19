@@ -23,9 +23,12 @@ sealed interface PushSetupAction {
  * before the system dialog appears. The explanation shows once per install;
  * "Şimdi değil" or a denial leaves the app working as usual, and Profile
  * points to the system settings from then on.
+ *
+ * Each return to the foreground retries a registration whose retries all
+ * failed ([onAppForegrounded]); a registered device isn't sent again.
  */
 class PushSetupViewModel(
-    registerPushDevice: RegisterPushDeviceUseCase,
+    private val registerPushDevice: RegisterPushDeviceUseCase,
     private val systemSettings: SystemNotificationSettings,
     private val permissionPrompt: NotificationPermissionPromptRepository,
 ) : ViewModel() {
@@ -44,6 +47,10 @@ class PushSetupViewModel(
                 !permissionPrompt.isPromptShown()
             _isRationaleVisible.value = shouldExplain
         }
+    }
+
+    fun onAppForegrounded() {
+        registerPushDevice.retryIfFailed()
     }
 
     fun onAllowClicked() {

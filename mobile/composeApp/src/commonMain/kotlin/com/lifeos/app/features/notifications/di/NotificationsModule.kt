@@ -46,8 +46,9 @@ val notificationsModule: Module = module {
     single<PendingNotificationTargetRepository> { InMemoryPendingNotificationTargetRepository() }
     single<NotificationPermissionPromptRepository> { NotificationPermissionPromptRepositoryImpl(preferencesStorage = get()) }
 
-    factory { RegisterPushDeviceUseCase(repository = get(), applicationScope = get()) }
-    factory { UnregisterPushDeviceUseCase(repository = get(), applicationScope = get()) }
+    // Single: it holds the retry round (see its KDoc).
+    single { RegisterPushDeviceUseCase(repository = get(), applicationScope = get()) }
+    factory { UnregisterPushDeviceUseCase(repository = get(), registerPushDevice = get(), applicationScope = get()) }
     factory { RetryPendingPushUnregisterUseCase(repository = get(), applicationScope = get()) }
     factory { OpenNotificationUseCase(pendingTargets = get()) }
 
