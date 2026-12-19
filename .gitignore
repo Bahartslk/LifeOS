@@ -30,6 +30,8 @@ mobile/.idea/
 mobile/iosApp/build/
 mobile/iosApp/Pods/
 mobile/iosApp/*.xcworkspace/xcuserdata/
+# Firebase client config (per-developer, never committed)
+mobile/composeApp/google-services.json
 
 # --- OS / editor ---
 .DS_Store
