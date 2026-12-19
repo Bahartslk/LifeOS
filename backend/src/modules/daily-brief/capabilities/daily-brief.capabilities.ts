@@ -28,6 +28,19 @@ import { REMINDER_RECOMMENDATION_SCHEMA } from '../../proactive-assistant/capabi
  * client) decide whether to act on any of it.
  */
 
+/**
+ * Rules every Daily Brief capability appends to its own prompt. The base
+ * system prompt gives the user's local date and time; these make the brief
+ * use them (a brief read at 22:00 must not say "start early in the day")
+ * and keep the Turkish text in one register ("sen", never "siz"), since a
+ * mix of the two reads as a mistake on the card.
+ */
+export const DAILY_BRIEF_RULES =
+  "Use the user's current local time given above: never suggest doing something at a time of day that has already passed today " +
+  '(e.g. do not say "start early in the day" in the evening), and when little of the day is left, point to the rest of the evening ' +
+  'or to tomorrow instead. In every text the user reads, address the user informally with "sen" (e.g. "başlayabilirsin", ' +
+  '"senin"), never with "siz", and never mix the two.';
+
 const DAILY_SUMMARY_SCHEMA = z.object({
   todayPriorities: z.array(z.string().min(1)).min(1).max(5),
   keyEvents: z.array(z.string().min(1)).default([]),
@@ -42,7 +55,9 @@ export const DAILY_SUMMARY: AiCapabilityDefinition<DailySummaryResult> = {
   contextScope: {},
   basePrompt:
     "Combine the caller's Planner tasks, upcoming trips, and any important deadlines from the context above into one coherent summary of today's " +
-    "agenda. Identify today's priorities, key events worth calling out, and a single suggested focus for the day. This is a suggestion only.",
+    "agenda. Identify today's priorities, key events worth calling out, and a single suggested focus for the day. This is a suggestion only." +
+    ' ' +
+    DAILY_BRIEF_RULES,
   jsonShapeInstruction:
     '{"todayPriorities": string[], "keyEvents": string[], "suggestedFocus": string}',
   outputSchema: DAILY_SUMMARY_SCHEMA,
@@ -79,7 +94,9 @@ export const SCHEDULE_CONFLICTS: AiCapabilityDefinition<ScheduleConflictsResult>
   basePrompt:
     "Analyze the caller's Planner and Travel context above together. Detect overlapping events (a task and a trip/itinerary item competing for " +
     'the same time), impossible schedules, insufficient travel time between commitments, and overloaded days. Leave an array empty if you find ' +
-    'nothing in that category — do not invent a conflict that is not actually supported by the data. Then generate 1 to 8 actionable recommendations.',
+    'nothing in that category — do not invent a conflict that is not actually supported by the data. Then generate 1 to 8 actionable recommendations.' +
+    ' ' +
+    DAILY_BRIEF_RULES,
   jsonShapeInstruction:
     '{"overlappingEvents": [{"description": string, "items": string[]}], "impossibleSchedules": string[], "insufficientTravelTime": string[], "overloadedDays": [{"date": "YYYY-MM-DD", "reason": string}], "recommendations": string[]}',
   outputSchema: SCHEDULE_CONFLICTS_SCHEMA,
@@ -108,7 +125,9 @@ export const PREPARATION_SUGGESTIONS: AiCapabilityDefinition<PreparationResult> 
   contextScope: {},
   basePrompt:
     "Based on the caller's upcoming Planner tasks and Travel trips above, generate 1 to 10 prioritized preparation recommendations — e.g. pack " +
-    'luggage, prepare documents, finish work before departure, buy missing items. Tag each with whether it relates to Planner, Travel, or both.',
+    'luggage, prepare documents, finish work before departure, buy missing items. Tag each with whether it relates to Planner, Travel, or both.' +
+    ' ' +
+    DAILY_BRIEF_RULES,
   jsonShapeInstruction:
     '{"items": [{"title": string, "reason": string, "priority": "LOW" | "MEDIUM" | "HIGH", "relatedTo": "PLANNER" | "TRAVEL" | "BOTH"}]}',
   outputSchema: PREPARATION_SCHEMA,
@@ -138,7 +157,9 @@ export const UPCOMING_RISK_ANALYSIS: AiCapabilityDefinition<UpcomingRiskAnalysis
   basePrompt:
     "Analyze the caller's Planner and Travel context above, focusing only on the next 7 days. Identify deadline risks, workload imbalance, " +
     'travel conflicts, and missing preparation. For each risk found, give its category, severity, a recommendation, and the reason. Return an ' +
-    'empty list if you find no meaningful risk in the next 7 days — do not invent one.',
+    'empty list if you find no meaningful risk in the next 7 days — do not invent one.' +
+    ' ' +
+    DAILY_BRIEF_RULES,
   jsonShapeInstruction:
     '{"risks": [{"category": "DEADLINE" | "WORKLOAD" | "TRAVEL_CONFLICT" | "PREPARATION", "severity": "LOW" | "MEDIUM" | "HIGH", "recommendation": string, "reason": string}]}',
   outputSchema: UPCOMING_RISK_ANALYSIS_SCHEMA,
@@ -167,7 +188,9 @@ export const DAILY_PRIORITIES: AiCapabilityDefinition<DailyPrioritiesResult> = {
   basePrompt:
     "Recommend how the caller should rank today's existing tasks by priority, considering the Planner and Travel context above (e.g. an upcoming " +
     "trip today should outrank a low-priority task). This is a ranking RECOMMENDATION only — you are not changing any task's stored priority. " +
-    '"suggestedRank" is a 1-based ordinal (1 = do first), not the stored priority field.',
+    '"suggestedRank" is a 1-based ordinal (1 = do first), not the stored priority field.' +
+    ' ' +
+    DAILY_BRIEF_RULES,
   jsonShapeInstruction:
     '{"priorities": [{"taskTitle": string, "suggestedRank": number, "reason": string}]}',
   outputSchema: DAILY_PRIORITIES_SCHEMA,
@@ -190,7 +213,9 @@ export const DAILY_MOTIVATION: AiCapabilityDefinition<DailyMotivationResult> = {
   basePrompt:
     "Write one concise, friendly, motivational message for the caller based on today's actual workload from the Planner and Travel context above " +
     '— reference something specific and real from that context (e.g. a task, trip, or how busy/light the day is). Never a generic platitude that ' +
-    'could apply to anyone on any day; it must clearly be about *this* day.',
+    'could apply to anyone on any day; it must clearly be about *this* day.' +
+    ' ' +
+    DAILY_BRIEF_RULES,
   jsonShapeInstruction: '{"message": string}',
   outputSchema: DAILY_MOTIVATION_SCHEMA,
   preferredProvider: OPENROUTER_PROVIDER_ID,
@@ -236,7 +261,9 @@ export const DAILY_OVERVIEW: AiCapabilityDefinition<DailyOverviewResult> = {
     '4) reminders: up to 5 reminders the caller might want to add to their agenda for upcoming tasks or trips (e.g. the day before a ' +
     'deadline, before a meeting, or before a flight). "recommendedDate" is today or a later date, or null when no specific date applies. ' +
     'Do not repeat a task that already exists unchanged; return an empty list if nothing upcoming needs a reminder. ' +
-    'Everything here is a suggestion only; you never create a task or reminder yourself.',
+    'Everything here is a suggestion only; you never create a task or reminder yourself.' +
+    ' ' +
+    DAILY_BRIEF_RULES,
   jsonShapeInstruction:
     '{"summary": {"todayPriorities": string[], "keyEvents": string[], "suggestedFocus": string}, ' +
     '"priorities": [{"taskTitle": string, "suggestedRank": number, "reason": string}], ' +

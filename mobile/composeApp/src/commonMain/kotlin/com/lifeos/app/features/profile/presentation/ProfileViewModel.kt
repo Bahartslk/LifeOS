@@ -10,6 +10,7 @@ import com.lifeos.app.features.auth.domain.validation.ValidationError
 import com.lifeos.app.features.auth.domain.validation.ValidationResult
 import com.lifeos.app.features.notifications.domain.repository.SystemNotificationSettings
 import com.lifeos.app.features.profile.domain.model.IncorrectPasswordException
+import com.lifeos.app.features.profile.domain.model.ProfileUnavailableException
 import com.lifeos.app.features.profile.domain.model.NotificationPreferenceType
 import com.lifeos.app.features.profile.domain.model.TooManyAttemptsException
 import com.lifeos.app.features.profile.domain.usecase.DeleteAccountUseCase
@@ -20,6 +21,7 @@ import com.lifeos.app.features.profile.domain.usecase.SyncDeviceTimezoneUseCase
 import com.lifeos.app.features.profile.domain.usecase.UpdateNotificationPreferenceUseCase
 import com.lifeos.app.features.profile.domain.usecase.UpdateDisplayNameUseCase
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -33,7 +35,10 @@ import kotlinx.coroutines.launch
  *
  * - The name and email show from the stored session right away, then get
  *   refreshed from the backend profile ([GetUserProfileUseCase]). If that
- *   call fails, the session values stay; the screen still works.
+ *   call fails, the session values stay and the screen still works, but
+ *   the notification switches stay locked (their values come with the
+ *   profile): the section shows why, with "Tekrar dene", and the profile
+ *   is loaded again each time the screen resumes until it succeeds.
  * - Once the profile loads, the device time zone is copied to the backend
  *   ([SyncDeviceTimezoneUseCase]).
  * - "Profili Düzenle" opens a name dialog ([UpdateDisplayNameUseCase]).
@@ -68,6 +73,8 @@ class ProfileViewModel(
     private val _actions = Channel<ProfileAction>(Channel.BUFFERED)
     val actions = _actions.receiveAsFlow()
 
+    private var profileRefresh: Job? = null
+
     init {
         refreshSystemNotificationStatus()
         loadProfile()
@@ -93,7 +100,11 @@ class ProfileViewModel(
             is ProfileEvent.DailySummaryToggled ->
                 setNotificationPreference(NotificationPreferenceType.DAILY_SUMMARY, event.enabled)
             ProfileEvent.OpenSystemNotificationSettingsClicked -> systemNotificationSettings.openSettings()
-            ProfileEvent.ScreenResumed -> refreshSystemNotificationStatus()
+            ProfileEvent.ScreenResumed -> {
+                refreshSystemNotificationStatus()
+                if (!_uiState.value.notifications.arePreferencesLoaded) refreshProfile()
+            }
+            ProfileEvent.NotificationPreferencesRetryClicked -> refreshProfile()
             ProfileEvent.PrivacyPolicyClicked -> showMessage(ProfileStrings.PRIVACY_POLICY_COMING_SOON)
             ProfileEvent.TermsOfServiceClicked -> showMessage(ProfileStrings.TERMS_OF_SERVICE_COMING_SOON)
             ProfileEvent.LogoutClicked -> _uiState.update { it.copy(isLogoutConfirmationVisible = true) }
@@ -118,21 +129,44 @@ class ProfileViewModel(
             _uiState.update {
                 it.copy(isLoading = false, userName = session.user.fullName.displayName(), userEmail = session.user.email.displayEmail())
             }
-            getUserProfile().onSuccess { profile ->
-                _uiState.update {
-                    it.copy(
-                        userName = profile.displayName.displayName(),
-                        userEmail = profile.email.displayEmail(),
-                        notifications = it.notifications.copy(
-                            arePreferencesLoaded = true,
-                            taskReminders = profile.notificationPreferences.taskReminders,
-                            dailySummary = profile.notificationPreferences.dailySummary,
-                        ),
-                    )
-                }
-                syncDeviceTimezone(profile.timezone)
-            }
+            refreshProfile()
         }
+    }
+
+    /** Loads the backend profile; on failure only the notification section says so (see the class KDoc). */
+    private fun refreshProfile() {
+        if (profileRefresh?.isActive == true) return
+        profileRefresh = viewModelScope.launch {
+            updateNotifications { it.copy(isLoadingPreferences = true, loadErrorMessage = null) }
+            getUserProfile()
+                .onSuccess { profile ->
+                    _uiState.update {
+                        it.copy(
+                            userName = profile.displayName.displayName(),
+                            userEmail = profile.email.displayEmail(),
+                            notifications = it.notifications.copy(
+                                arePreferencesLoaded = true,
+                                isLoadingPreferences = false,
+                                taskReminders = profile.notificationPreferences.taskReminders,
+                                dailySummary = profile.notificationPreferences.dailySummary,
+                            ),
+                        )
+                    }
+                    syncDeviceTimezone(profile.timezone)
+                }
+                .onFailure { error ->
+                    val message = if (error is ProfileUnavailableException) {
+                        ProfileStrings.NOTIFICATION_PREFERENCES_SERVER_ERROR
+                    } else {
+                        ProfileStrings.NOTIFICATION_PREFERENCES_CONNECTION_ERROR
+                    }
+                    updateNotifications { it.copy(isLoadingPreferences = false, loadErrorMessage = message) }
+                }
+        }
+    }
+
+    private fun updateNotifications(transform: (NotificationSettingsState) -> NotificationSettingsState) {
+        _uiState.update { it.copy(notifications = transform(it.notifications)) }
     }
 
     private fun refreshSystemNotificationStatus() {

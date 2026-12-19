@@ -2,6 +2,7 @@ package com.lifeos.app.features.profile.presentation
 
 import com.lifeos.app.features.profile.domain.model.NotificationPreferenceType
 import com.lifeos.app.features.profile.domain.model.NotificationPreferences
+import com.lifeos.app.features.profile.domain.model.ProfileUnavailableException
 import com.lifeos.app.testing.FakeSystemNotificationSettings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -58,6 +59,55 @@ class ProfileViewModelNotificationsTest {
 
         assertFalse(viewModel.uiState.value.notifications.arePreferencesLoaded)
         assertTrue(profileRepository.notificationPreferenceUpdates.isEmpty())
+    }
+
+    @Test
+    fun aProfileThatFailsToLoad_saysWhy_inTheNotificationSection() {
+        profileRepository.getProfileFailure = IllegalStateException("offline")
+        assertEquals(
+            ProfileStrings.NOTIFICATION_PREFERENCES_CONNECTION_ERROR,
+            createViewModel().uiState.value.notifications.loadErrorMessage,
+        )
+
+        profileRepository.getProfileFailure = ProfileUnavailableException()
+        val notifications = createViewModel().uiState.value.notifications
+        assertEquals(ProfileStrings.NOTIFICATION_PREFERENCES_SERVER_ERROR, notifications.loadErrorMessage)
+        assertFalse(notifications.isLoadingPreferences)
+        // The rest of the screen still works with the session's values.
+        assertEquals(null, createViewModel().uiState.value.errorMessage)
+    }
+
+    @Test
+    fun tryAgain_loadsThePreferences_andUnlocksTheSwitches() {
+        profileRepository.getProfileFailure = IllegalStateException("offline")
+        val viewModel = createViewModel()
+
+        profileRepository.getProfileFailure = null
+        viewModel.onEvent(ProfileEvent.NotificationPreferencesRetryClicked)
+
+        val notifications = viewModel.uiState.value.notifications
+        assertTrue(notifications.arePreferencesLoaded)
+        assertEquals(null, notifications.loadErrorMessage)
+        viewModel.onEvent(ProfileEvent.DailySummaryToggled(false))
+        assertEquals(
+            listOf(NotificationPreferenceType.DAILY_SUMMARY to false),
+            profileRepository.notificationPreferenceUpdates,
+        )
+    }
+
+    @Test
+    fun returningToTheScreen_reloadsOnlyWhileThePreferencesAreMissing() {
+        profileRepository.getProfileFailure = IllegalStateException("offline")
+        val viewModel = createViewModel()
+        assertEquals(1, profileRepository.getProfileCalls)
+
+        profileRepository.getProfileFailure = null
+        viewModel.onEvent(ProfileEvent.ScreenResumed)
+        assertEquals(2, profileRepository.getProfileCalls)
+        assertTrue(viewModel.uiState.value.notifications.arePreferencesLoaded)
+
+        viewModel.onEvent(ProfileEvent.ScreenResumed)
+        assertEquals(2, profileRepository.getProfileCalls)
     }
 
     @Test

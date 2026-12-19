@@ -55,7 +55,8 @@ fun ProfileRoute(
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
 
-    // Back from the system settings (or anywhere else): re-read whether notifications are allowed.
+    // Back from the system settings (or anywhere else): re-read whether notifications are allowed,
+    // and load the profile again if its notification preferences never arrived.
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onEvent(ProfileEvent.ScreenResumed) }
 
     CollectActions(viewModel.actions) { action ->
@@ -185,6 +186,7 @@ private fun ProfileContent(
                 onTaskRemindersToggled = { onEvent(ProfileEvent.TaskRemindersToggled(it)) },
                 onDailySummaryToggled = { onEvent(ProfileEvent.DailySummaryToggled(it)) },
                 onOpenSystemSettingsClick = { onEvent(ProfileEvent.OpenSystemNotificationSettingsClicked) },
+                onRetryLoadClick = { onEvent(ProfileEvent.NotificationPreferencesRetryClicked) },
             )
         }
         item {

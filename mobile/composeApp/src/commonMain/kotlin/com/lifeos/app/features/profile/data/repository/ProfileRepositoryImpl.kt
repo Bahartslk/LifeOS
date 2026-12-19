@@ -12,6 +12,8 @@ import com.lifeos.app.features.profile.data.dto.UpdateTimezoneRequestDto
 import com.lifeos.app.features.profile.data.dto.UserProfileDto
 import com.lifeos.app.features.profile.data.remote.UsersRemoteDataSource
 import com.lifeos.app.features.profile.domain.model.IncorrectPasswordException
+import com.lifeos.app.features.profile.domain.model.ProfileUnavailableException
+import com.lifeos.app.features.profile.domain.model.TimezoneRejectedException
 import com.lifeos.app.features.profile.domain.model.NotificationPreferenceType
 import com.lifeos.app.features.profile.domain.model.NotificationPreferences
 import com.lifeos.app.features.profile.domain.model.TooManyAttemptsException
@@ -49,13 +51,22 @@ class ProfileRepositoryImpl(
         }
     }
 
-    override suspend fun getProfile(): UserProfile = remoteDataSource.getMe().toDomain()
+    override suspend fun getProfile(): UserProfile = try {
+        remoteDataSource.getMe().toDomain()
+    } catch (e: ApiException) {
+        throw ProfileUnavailableException(e)
+    }
 
     override suspend fun updateDisplayName(displayName: String): UserProfile =
         remoteDataSource.updateDisplayName(UpdateDisplayNameRequestDto(displayName = displayName)).toDomain()
 
     override suspend fun updateTimezone(timezone: String) {
-        remoteDataSource.updateTimezone(UpdateTimezoneRequestDto(timezone = timezone))
+        try {
+            remoteDataSource.updateTimezone(UpdateTimezoneRequestDto(timezone = timezone))
+        } catch (e: ApiException) {
+            if (e.statusCode == HttpStatusCode.BadRequest.value) throw TimezoneRejectedException()
+            throw e
+        }
     }
 
     override suspend fun updateNotificationPreference(type: NotificationPreferenceType, enabled: Boolean) {

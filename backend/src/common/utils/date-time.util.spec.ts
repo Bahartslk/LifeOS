@@ -1,6 +1,7 @@
 import {
   dateInTimeZone,
   isIanaTimeZone,
+  timeInTimeZone,
   todayInTimeZone,
   zonedDateTimeToUtc,
 } from './date-time.util';
@@ -112,5 +113,17 @@ describe('zonedDateTimeToUtc', () => {
     expect(zonedDateTimeToUtc('2026-11-02', '08:00', 'GMT').toISOString()).toBe(
       '2026-11-02T08:00:00.000Z',
     );
+  });
+});
+
+describe('timeInTimeZone', () => {
+  it('shows the wall-clock time in the zone, 24-hour', () => {
+    expect(timeInTimeZone(new Date('2026-12-19T19:00:00Z'), 'Europe/Istanbul')).toBe('22:00');
+    expect(timeInTimeZone(new Date('2026-12-19T21:05:00Z'), 'Europe/Istanbul')).toBe('00:05');
+    expect(timeInTimeZone(new Date('2026-12-19T13:30:00Z'), 'America/New_York')).toBe('08:30');
+  });
+
+  it('falls back to the UTC time for an invalid zone', () => {
+    expect(timeInTimeZone(new Date('2026-12-19T19:00:00Z'), 'Not/AZone')).toBe('19:00');
   });
 });

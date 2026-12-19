@@ -6,6 +6,7 @@ import com.lifeos.app.core.storage.PreferencesStorage
 import com.lifeos.app.features.notifications.data.local.PushDeviceLocalDataSource
 import com.lifeos.app.features.notifications.data.remote.NotificationsRemoteDataSource
 import com.lifeos.app.features.notifications.domain.model.PushPlatform
+import com.lifeos.app.features.notifications.domain.model.PushRegistrationResult
 import com.lifeos.app.features.notifications.domain.repository.PushTokenSource
 import com.lifeos.app.testing.InMemoryPreferencesDataStore
 import io.ktor.client.engine.mock.MockEngine
@@ -73,7 +74,7 @@ class PushDeviceRepositoryImplTest {
 
     @Test
     fun register_signedIn_putsTheTokenAndPlatform_withTheAccessToken() = runTest {
-        repository.register()
+        assertEquals(PushRegistrationResult.REGISTERED, repository.register())
 
         val request = requests.single()
         assertEquals(HttpMethod.Put, request.method)
@@ -88,10 +89,13 @@ class PushDeviceRepositoryImplTest {
     @Test
     fun register_signedOut_orWithoutAToken_sendsNothing() = runTest {
         signedIn = false
-        repository.register()
+        assertEquals(PushRegistrationResult.NOT_NEEDED, repository.register())
         signedIn = true
         tokenSource.token = null
-        repository.register()
+        // Push works here, the token just can't be read yet: worth retrying.
+        assertEquals(PushRegistrationResult.FAILED, repository.register())
+        tokenSource.isAvailable = false
+        assertEquals(PushRegistrationResult.NOT_NEEDED, repository.register())
 
         assertTrue(requests.isEmpty())
     }
@@ -210,7 +214,7 @@ class PushDeviceRepositoryImplTest {
     fun aFailedRegistration_neverThrows() = runTest {
         beforeResponse = { throw IllegalStateException("offline") }
 
-        repository.register()
+        assertEquals(PushRegistrationResult.FAILED, repository.register())
 
         assertEquals(listOf(HttpMethod.Put), methods())
     }
@@ -224,7 +228,7 @@ class PushDeviceRepositoryImplTest {
         var token: String? = "fcm-token-1"
         var beforeToken: suspend () -> Unit = {}
         override val platform = PushPlatform.ANDROID
-        override val isAvailable = true
+        override var isAvailable = true
         override suspend fun currentToken(): String? {
             beforeToken()
             return token

@@ -1,4 +1,4 @@
-import { dateInTimeZone } from '../../../common/utils/date-time.util';
+import { dateInTimeZone, timeInTimeZone } from '../../../common/utils/date-time.util';
 import { PromptTemplate } from '../interfaces/prompt-template.interface';
 
 /**
@@ -19,14 +19,21 @@ import { PromptTemplate } from '../interfaces/prompt-template.interface';
  * than duplicated into each Planner-specific prompt. The date itself comes
  * from `common/utils/date-time.util.ts`'s `dateInTimeZone` — the same
  * helper Planner's dashboard uses for "today", so both always agree.
+ *
+ * `v3`: the anchor also gives the user's current local time ("HH:mm",
+ * 24-hour). With only a date, a brief asked for at 22:00 still told the
+ * user to "start early in the day"; with the time, a capability can tell
+ * which of today's hours are already past.
  */
 export const BASE_SYSTEM_TEMPLATE: PromptTemplate = {
   id: 'base-system',
-  version: 'v2',
+  version: 'v3',
   renderSystem(context) {
+    const now = new Date(context.metadata.generatedAt);
+    const timezone = context.preferences.timezone;
     return [
       'You are the LifeOS AI layer — a provider-agnostic assistant supporting the LifeOS personal life-management app.',
-      `Today's date is ${dateInTimeZone(new Date(context.metadata.generatedAt), context.preferences.timezone)} in the user's timezone ("${context.preferences.timezone}"). Resolve any relative date or time expression (e.g. "tomorrow", "next Friday", "this weekend") against this date.`,
+      `Today's date is ${dateInTimeZone(now, timezone)} and the user's current local time is ${timeInTimeZone(now, timezone)} (24-hour) in the user's timezone ("${timezone}"). Resolve any relative date or time expression (e.g. "tomorrow", "next Friday", "this weekend") against this date and time.`,
       `Respond in the user's preferred language ("${context.preferences.language}").`,
       'Be concise and factual. Never invent data that was not provided in the context below.',
       'You never write directly to Planner or Travel data — you may only suggest; the calling application decides whether to apply any suggestion.',

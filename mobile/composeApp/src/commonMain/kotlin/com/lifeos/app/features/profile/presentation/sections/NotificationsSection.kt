@@ -34,6 +34,8 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
  * "Bildirimler": a notice with a shortcut to the system settings when the
  * system blocks LifeOS's notifications, then one switch per push kind the
  * backend actually sends (task/meeting reminders, the 08:00 summary).
+ * The switches stay disabled until their values load; when that fails, a
+ * notice says why, with "Tekrar dene".
  * Where push isn't available at all (iOS for now), a single line says so.
  */
 @Composable
@@ -42,6 +44,7 @@ fun NotificationsSection(
     onTaskRemindersToggled: (Boolean) -> Unit,
     onDailySummaryToggled: (Boolean) -> Unit,
     onOpenSystemSettingsClick: () -> Unit,
+    onRetryLoadClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -59,6 +62,13 @@ fun NotificationsSection(
             Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.md)) {
                 if (!state.areSystemNotificationsEnabled) {
                     SystemNotificationsOffNotice(onOpenSystemSettingsClick = onOpenSystemSettingsClick)
+                }
+                state.loadErrorMessage?.let { message ->
+                    PreferencesLoadErrorNotice(
+                        message = message,
+                        isRetrying = state.isLoadingPreferences,
+                        onRetryClick = onRetryLoadClick,
+                    )
                 }
                 NotificationSwitchRow(
                     icon = Icons.Filled.Alarm,
@@ -109,6 +119,23 @@ private fun SystemNotificationsOffNotice(onOpenSystemSettingsClick: () -> Unit) 
     }
 }
 
+/** Why the switches are locked (their values didn't load), with a retry. */
+@Composable
+private fun PreferencesLoadErrorNotice(message: String, isRetrying: Boolean, onRetryClick: () -> Unit) {
+    Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm)) {
+        Text(
+            text = message,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.error,
+        )
+        AppOutlinedButton(
+            text = ProfileStrings.NOTIFICATION_PREFERENCES_RETRY,
+            onClick = onRetryClick,
+            enabled = !isRetrying,
+        )
+    }
+}
+
 /** The whole row toggles (a large touch target), announced as one switch. */
 @Composable
 private fun NotificationSwitchRow(
@@ -154,6 +181,7 @@ private fun NotificationsSectionPreview() {
             onTaskRemindersToggled = {},
             onDailySummaryToggled = {},
             onOpenSystemSettingsClick = {},
+            onRetryLoadClick = {},
         )
     }
 }
@@ -167,6 +195,21 @@ private fun NotificationsSectionSystemOffPreview() {
             onTaskRemindersToggled = {},
             onDailySummaryToggled = {},
             onOpenSystemSettingsClick = {},
+            onRetryLoadClick = {},
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun NotificationsSectionLoadErrorPreview() {
+    LifeOSTheme {
+        NotificationsSection(
+            state = NotificationSettingsState(loadErrorMessage = ProfileStrings.NOTIFICATION_PREFERENCES_CONNECTION_ERROR),
+            onTaskRemindersToggled = {},
+            onDailySummaryToggled = {},
+            onOpenSystemSettingsClick = {},
+            onRetryLoadClick = {},
         )
     }
 }

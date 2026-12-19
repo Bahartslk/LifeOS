@@ -95,7 +95,10 @@ internal class FakeProfileRepository : ProfileRepository {
         this.mode.value = mode
     }
 
+    var getProfileCalls = 0
+
     override suspend fun getProfile(): UserProfile {
+        getProfileCalls++
         getProfileFailure?.let { throw it }
         return profile
     }

@@ -45,6 +45,11 @@ internal object ProfileStrings {
     const val NOTIFICATIONS_OPEN_SETTINGS = "Ayarları aç"
     const val NOTIFICATIONS_UNSUPPORTED = "Bu cihazda anlık bildirimler şimdilik kullanılamıyor."
     const val NOTIFICATION_PREFERENCE_ERROR = "Bildirim tercihin kaydedilemedi. Bağlantını kontrol edip tekrar dene."
+    const val NOTIFICATION_PREFERENCES_SERVER_ERROR =
+        "Bildirim tercihlerin yüklenemedi: sunucu şu an yanıt vermiyor. Biraz sonra tekrar dene."
+    const val NOTIFICATION_PREFERENCES_CONNECTION_ERROR =
+        "Bildirim tercihlerin yüklenemedi: sunucuya ulaşılamadı. Bağlantını kontrol edip tekrar dene."
+    const val NOTIFICATION_PREFERENCES_RETRY = "Tekrar dene"
 
     // About
     const val ABOUT_TITLE = "Hakkında"

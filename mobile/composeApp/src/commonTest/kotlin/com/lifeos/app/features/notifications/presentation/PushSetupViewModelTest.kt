@@ -1,8 +1,11 @@
 package com.lifeos.app.features.notifications.presentation
 
+import com.lifeos.app.features.notifications.domain.model.PushRegistrationResult
 import com.lifeos.app.features.notifications.domain.repository.NotificationPermissionPromptRepository
+import com.lifeos.app.features.notifications.domain.usecase.RegisterPushDeviceUseCase
 import com.lifeos.app.testing.FakePushDeviceRepository
 import com.lifeos.app.testing.FakeSystemNotificationSettings
+import com.lifeos.app.testing.eagerApplicationScope
 import com.lifeos.app.testing.registerPushDevice
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -42,6 +45,18 @@ class PushSetupViewModelTest {
         createViewModel()
 
         assertEquals(listOf("register"), pushDevices.calls)
+    }
+
+    @Test
+    fun comingToTheForeground_retriesOnlyAFailedRegistration() {
+        pushDevices.registerResults += PushRegistrationResult.FAILED
+        val register = RegisterPushDeviceUseCase(pushDevices, eagerApplicationScope(), retryDelays = emptyList())
+        val viewModel = PushSetupViewModel(register, settings, prompt)
+
+        viewModel.onAppForegrounded() // the first attempt failed: try again
+        viewModel.onAppForegrounded() // that one succeeded: nothing more to send
+
+        assertEquals(listOf("register", "register"), pushDevices.calls)
     }
 
     @Test

@@ -33,6 +33,9 @@ data class NotificationSettingsState(
     val arePreferencesLoaded: Boolean = false,
     val taskReminders: Boolean = true,
     val dailySummary: Boolean = true,
+    /** Why the preferences couldn't be loaded, shown with "Tekrar dene"; null otherwise. */
+    val loadErrorMessage: String? = null,
+    val isLoadingPreferences: Boolean = false,
 )
 
 data class EditNameDialogState(
@@ -63,6 +66,7 @@ sealed interface ProfileEvent {
     data class DailySummaryToggled(val enabled: Boolean) : ProfileEvent
     data object OpenSystemNotificationSettingsClicked : ProfileEvent
     data object ScreenResumed : ProfileEvent
+    data object NotificationPreferencesRetryClicked : ProfileEvent
     data object PrivacyPolicyClicked : ProfileEvent
     data object TermsOfServiceClicked : ProfileEvent
     data object LogoutClicked : ProfileEvent

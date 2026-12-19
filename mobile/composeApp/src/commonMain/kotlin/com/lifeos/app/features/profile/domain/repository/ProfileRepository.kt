@@ -21,10 +21,12 @@ interface ProfileRepository {
     /** Saves the theme on the device, then copies it to the backend (best effort). */
     suspend fun setThemeMode(mode: ThemeMode)
 
+    /** Throws [com.lifeos.app.features.profile.domain.model.ProfileUnavailableException] when the backend answers with an error. */
     suspend fun getProfile(): UserProfile
 
     suspend fun updateDisplayName(displayName: String): UserProfile
 
+    /** Throws [com.lifeos.app.features.profile.domain.model.TimezoneRejectedException] when the backend refuses the name. */
     suspend fun updateTimezone(timezone: String)
 
     /** Turns one push kind on or off for this account (all devices). */

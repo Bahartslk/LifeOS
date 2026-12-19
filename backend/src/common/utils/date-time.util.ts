@@ -73,6 +73,32 @@ export function dateInTimeZone(instant: Date, timeZone: string): string {
 }
 
 /**
+ * The 24-hour wall-clock time ("HH:mm") `instant` shows in the IANA
+ * `timeZone`: 19:00Z is "22:00" in Europe/Istanbul. Used with
+ * [dateInTimeZone] for the AI prompt's "now" anchor. Falls back to the UTC
+ * time for an invalid zone name, like [dateInTimeZone].
+ */
+export function timeInTimeZone(instant: Date, timeZone: string): string {
+  try {
+    const parts = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      hourCycle: 'h23',
+      hour: '2-digit',
+      minute: '2-digit',
+    }).formatToParts(instant);
+    const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value;
+    const hour = part('hour');
+    const minute = part('minute');
+    if (hour && minute) {
+      return `${hour}:${minute}`;
+    }
+  } catch {
+    // Invalid IANA name — fall through to the UTC time.
+  }
+  return instant.toISOString().slice(11, 16);
+}
+
+/**
  * Whether `value` is an IANA time zone name the runtime knows, e.g.
  * "Europe/Istanbul", "America/Argentina/Buenos_Aires", "Etc/GMT-3", "UTC",
  * "Etc/UTC" or "GMT". Checked through `Intl` itself, since every place that

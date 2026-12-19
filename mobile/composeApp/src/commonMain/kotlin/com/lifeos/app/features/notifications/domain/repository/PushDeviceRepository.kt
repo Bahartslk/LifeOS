@@ -1,5 +1,7 @@
 package com.lifeos.app.features.notifications.domain.repository
 
+import com.lifeos.app.features.notifications.domain.model.PushRegistrationResult
+
 /**
  * Keeps the backend's list of this device's push tokens in step with the
  * session (`PUT`/`DELETE /notifications/devices`). Every call is serialized,
@@ -10,9 +12,11 @@ interface PushDeviceRepository {
     /**
      * Registers this device for the signed-in user. Cancels a pending
      * unregistration of the same token first, and does nothing when nobody
-     * is signed in by the time it runs.
+     * is signed in by the time it runs ([PushRegistrationResult.NOT_NEEDED]).
+     * A token that can't be read or a failed request is
+     * [PushRegistrationResult.FAILED], for the caller to retry.
      */
-    suspend fun register()
+    suspend fun register(): PushRegistrationResult
 
     /**
      * Remembers the registered token as "to unregister" on the device.
