@@ -1,0 +1,59 @@
+# Render Blueprint for the LifeOS backend — free plan only.
+# Setup, the full environment variable list and free-tier limits:
+# docs/17-deployment-guide.md#render-deployment
+#
+# `sync: false` variables are secrets: Render asks for their values once,
+# when the Blueprint is first created, and never stores them in this file.
+# Later Blueprint syncs ignore them, so a secret added afterwards must be
+# entered by hand in the service's Environment page.
+
+services:
+  - type: web
+    name: lifeos-backend
+    runtime: node
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    # NODE_ENV=production would make a plain `npm ci` skip devDependencies,
+    # and `nest build` / `prisma` live there — so they are included here.
+    buildCommand: npm ci --include=dev && npm run build
+    # Free instances have no pre-deploy command: migrations run on every start.
+    startCommand: npm run start:prod
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: NODE_VERSION
+        value: "22"
+      - key: DATABASE_URL
+        fromDatabase:
+          name: lifeos-db
+          property: connectionString
+
+      # --- Secrets: entered in Render when the Blueprint is created ---
+      - key: JWT_ACCESS_TOKEN_PRIVATE_KEY
+        sync: false
+      - key: JWT_ACCESS_TOKEN_PUBLIC_KEY
+        sync: false
+      - key: FIREBASE_SERVICE_ACCOUNT_JSON
+        sync: false
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: BREVO_API_KEY
+        sync: false
+      - key: MAIL_FROM_EMAIL
+        sync: false
+      - key: CORS_ALLOWED_ORIGINS
+        sync: false
+
+databases:
+  - name: lifeos-db
+    plan: free
+    region: frankfurt
+    postgresMajorVersion: "16"
+    databaseName: lifeos
+    user: lifeos
+    # Empty list = only Render services in this region can connect. To run the
+    # admin promotion CLI from your machine, add your IP temporarily in the
+    # database's Networking settings, then remove it again.
+    ipAllowList: []
