@@ -63,8 +63,8 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 | --- | --- |
 | Task List | List of tasks, filterable by list/status. |
 | Calendar View | Calendar-based view of tasks with due dates/times. |
-| Task Details | Details for a single task. |
-| Create / Edit Task | Form to create a new task or edit an existing one. Creating is built, including meetings (type, time picker, duration, place, reminder); editing is not. |
+| Task Details | Details for a single task, with "Düzenle" (opens Edit Task), complete and delete. It refreshes quietly when it comes back on screen, so an edit shows up at once. |
+| Create / Edit Task | Form to create a new task or edit an existing one. Built for both, including meetings (type, time picker, duration, place, reminder). Editing reuses the same form, filled from the task and opened from Task Details; see [15-api-design.md](15-api-design.md#planner). |
 
 ### Profile
 
