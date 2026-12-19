@@ -114,3 +114,19 @@ When it is deployed, these steps are needed — each one deliberate and separate
    ```
 
 Until steps 3 and 4 are done, production is unaffected by the panel's existence: the `/admin/*` routes answer `401`/`403` to everyone.
+
+## 9. Push notifications (Firebase)
+
+Firebase project `lifeos-15a7f` (Spark plan), Android app `com.lifeos.app`. Two separate keys:
+
+- **Backend:** `FIREBASE_SERVICE_ACCOUNT_JSON` (the service account key's JSON, or base64 of it), set in `backend/.env` locally and in Railway's Variables. See [15-api-design.md](15-api-design.md#notifications).
+- **App:** `google-services.json`, downloaded from the Firebase console (Project settings → Your apps → `com.lifeos.app`). Put it at `mobile/composeApp/google-services.json`. That path is in `.gitignore` and must never be committed. Check with `git check-ignore -v mobile/composeApp/google-services.json`.
+
+`composeApp/build.gradle.kts` applies the Google Services Gradle plugin only when that file exists:
+
+- With it, the APK has push.
+- Without it (CI, a fresh clone), the build and the unit tests still pass, and the app runs with push off. Profile says notifications aren't available on the device, and Logcat shows one warning at start (`Firebase is not configured`).
+
+A release APK meant to receive push must therefore be built on a machine that has the file. Debug builds behave the same way. Push needs a device or emulator image with Google Play services ("Google APIs" / "Google Play" system images).
+
+Android delivers nothing to an app the user force-stopped (Settings → "Durmaya zorla", or `adb shell am force-stop`) until it is opened again. Swiping it away from recents is not a force stop, and pushes still arrive.

@@ -65,7 +65,8 @@ mobile/
           travel/{presentation,domain,data}/   # reserved, empty
           planner/{presentation,domain,data}/  # reserved, empty
           profile/{presentation,domain,data}/  # reserved, empty
-      androidMain/kotlin/com/lifeos/app/       # LifeOSApplication, MainActivity, platform DI actuals
+          notifications/{presentation,domain,data,di}/  # push: device registration, tap targets, permission prompt (15-api-design.md#notifications)
+      androidMain/kotlin/com/lifeos/app/       # LifeOSApplication, MainActivity, platform DI actuals, features/notifications (Firebase Messaging service, channels)
       iosMain/kotlin/com/lifeos/app/           # MainViewController, platform DI actuals
 ```
 
@@ -100,7 +101,7 @@ backend/
       ai/                    # AiController (4 capability endpoints, 15-api-design.md#ai-capabilities) over AiService, a provider-agnostic AiProvider/ProviderRegistry/ProviderRouter/AiFallbackExecutor (GeminiProvider + OpenRouterProvider), ContextBuilder, PromptBuilder + templates, capabilities/, swagger/ (ApiAiProviderErrorResponses — shared 503/502 Swagger decorator reused by every AI capability controller, promoted in Sprint 21.5) — still no persistence (12-project-architecture.md#ai-integration-architecture)
       daily-brief/           # DailyBriefController/DailyBriefService (Sprint 21) — 6 cross-module AI capability endpoints (15-api-design.md#daily-brief-intelligence) combining Planner + Travel context via AiModule's AiCapabilityService/ContextBuilder/assistant template; imports only AiModule, no circular dependency (no capability operates on one specific existing entity)
       proactive-assistant/   # ProactiveAssistantController/ProactiveAssistantService (Sprint 22) — the platform's first proactive (not reactive) AI capability set (15-api-design.md#proactive-assistant-engine): suggestions/opportunities/reminders/insights reuse AiCapabilityService/ContextBuilder/assistant template exactly as daily-brief/ does; prioritization/ (suggestion-prioritizer.util.ts) is a deterministic rank/deduplicate/remove-contradictions algorithm, not an AI call; imports only AiModule, no circular dependency
-      notifications/         # registered, still an empty shell (see modules/README.md for build order); profile/ removed in Sprint 17.5 once superseded by users/
+      notifications/         # device tokens (PUT/DELETE /notifications/devices), FCM sending, the minute-by-minute reminder scheduler (15-api-design.md#notifications); profile/ removed in Sprint 17.5 once superseded by users/
     app.module.ts
     main.ts
 ```
