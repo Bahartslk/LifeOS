@@ -1,6 +1,7 @@
 package com.lifeos.app.features.travel.data.mapper
 
 import com.lifeos.app.core.date.AppDateFormatter
+import com.lifeos.app.core.date.AppDateParser
 import com.lifeos.app.core.date.AppToday
 import com.lifeos.app.features.travel.data.dto.CreateTripRequestDto
 import com.lifeos.app.features.travel.data.dto.ItineraryItemDto
@@ -175,8 +176,8 @@ fun TripDetail.toCreateDtoOrNull(): CreateTripRequestDto? {
     val parts = trip.dateRangeLabel.split(" - ", limit = 2)
     val startText = parts.getOrNull(0) ?: return null
     val endText = parts.getOrNull(1) ?: startText
-    val startDate = parseDdMmYyyy(startText) ?: return null
-    val endDate = parseDdMmYyyy(endText) ?: return null
+    val startDate = AppDateParser.parseNumericDate(startText) ?: return null
+    val endDate = AppDateParser.parseNumericDate(endText) ?: return null
 
     return CreateTripRequestDto(
         title = "${trip.destinationCity} Seyahati",
@@ -218,17 +219,4 @@ fun TravelDashboardDto.toTravelListData(cancelledTrips: List<TripDto>): TravelLi
         archivedTripCount = 0,
         archivedYearRangeLabel = "",
     )
-}
-
-private fun parseDdMmYyyy(text: String): LocalDate? {
-    val parts = text.trim().split(".")
-    if (parts.size != 3) return null
-    val day = parts[0].toIntOrNull() ?: return null
-    val month = parts[1].toIntOrNull() ?: return null
-    val year = parts[2].toIntOrNull() ?: return null
-    return try {
-        LocalDate(year, month, day)
-    } catch (e: IllegalArgumentException) {
-        null
-    }
 }

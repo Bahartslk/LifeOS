@@ -49,34 +49,44 @@ object AppDateFormatter {
 
     private fun weekdayName(date: LocalDate): String = requireNotNull(TURKISH_WEEKDAY_NAMES[date.dayOfWeek])
 
-    /** Case-insensitive reverse lookup for [AppDateParser] — "pazartesi" -> [DayOfWeek.MONDAY]. */
+    /** "15.09.2026" — zero-padded day.month.year. Travel's date fields use this shape. */
+    fun toNumericLabel(date: LocalDate): String =
+        "${date.dayOfMonth.toString().padStart(2, '0')}.${date.monthNumber.toString().padStart(2, '0')}.${date.year}"
+
+    /** Reverse lookup for [AppDateParser] — "pazartesi", "SALI", "Sali" -> the weekday (see [foldTurkish]). */
     internal fun weekdayFromTurkishName(name: String): DayOfWeek? {
-        val folded = foldTurkishCase(name)
-        return TURKISH_WEEKDAY_NAMES.entries.find { foldTurkishCase(it.value) == folded }?.key
+        val folded = foldTurkish(name)
+        return TURKISH_WEEKDAY_NAMES.entries.find { foldTurkish(it.value) == folded }?.key
     }
 
-    /** Case-insensitive reverse lookup for [AppDateParser] — "kasım" -> 11. */
+    /** Reverse lookup for [AppDateParser] — "kasım", "ARALIK", "aralik" -> the month number (see [foldTurkish]). */
     internal fun monthNumberFromTurkishName(name: String): Int? {
-        val folded = foldTurkishCase(name)
-        val index = TURKISH_MONTH_NAMES.indexOfFirst { foldTurkishCase(it) == folded }
+        val folded = foldTurkish(name)
+        val index = TURKISH_MONTH_NAMES.indexOfFirst { foldTurkish(it) == folded }
         return if (index == -1) null else index + 1
     }
 
     /**
-     * `String.equals(ignoreCase = true)` alone is not reliable for Turkish text:
-     * whether dotless "ı" and dotted "i" fold to the same letter case-insensitively
-     * depends on the platform's own Unicode case-folding tables, and Android's ART,
-     * a desktop JVM, and iOS don't all agree — so a real device can reject a
-     * correctly typed "Kasım" that passes in a JVM unit test. Folding the whole
-     * i/I/ı/İ cluster to one canonical character ourselves, instead of trusting
-     * the platform's `ignoreCase` comparison for it, makes matching behave the
-     * same everywhere this code runs.
+     * Folds Turkish text to lowercase ASCII for matching typed words:
+     * "Yarın", "YARIN", "yarin" and "YARİN" all become "yarin", "Şubat" and
+     * "subat" become "subat". People often type without Turkish letters, and
+     * `String.lowercase()`/`ignoreCase` cannot be trusted with the i/I/ı/İ
+     * cluster: the result depends on the platform's locale and case tables
+     * (Android's ART, a desktop JVM and iOS don't all agree), so "YARIN"
+     * could lowercase to "yarin" on one device and "yarın" on another.
+     * Folding every letter ourselves makes matching the same everywhere.
+     * No two month, weekday or keyword names collide after folding.
      */
-    private fun foldTurkishCase(text: String): String = buildString(text.length) {
+    internal fun foldTurkish(text: String): String = buildString(text.length) {
         for (ch in text) {
             append(
                 when (ch) {
                     'İ', 'I', 'ı' -> 'i'
+                    'Ç', 'ç' -> 'c'
+                    'Ğ', 'ğ' -> 'g'
+                    'Ö', 'ö' -> 'o'
+                    'Ş', 'ş' -> 's'
+                    'Ü', 'ü' -> 'u'
                     else -> ch.lowercaseChar()
                 }
             )
