@@ -18,6 +18,21 @@ data class ProfileUiState(
     val errorMessage: String? = null,
     val editName: EditNameDialogState? = null,
     val deleteAccount: DeleteAccountDialogState? = null,
+    val notifications: NotificationSettingsState = NotificationSettingsState(),
+)
+
+/**
+ * The Notifications section. [isPushSupported] is false on iOS and on an
+ * Android build without Firebase. [areSystemNotificationsEnabled] mirrors
+ * the system settings (re-read whenever Profile is resumed). The switches
+ * are the account's backend preferences, usable once [arePreferencesLoaded].
+ */
+data class NotificationSettingsState(
+    val isPushSupported: Boolean = true,
+    val areSystemNotificationsEnabled: Boolean = true,
+    val arePreferencesLoaded: Boolean = false,
+    val taskReminders: Boolean = true,
+    val dailySummary: Boolean = true,
 )
 
 data class EditNameDialogState(
@@ -44,8 +59,10 @@ sealed interface ProfileEvent {
     data object LanguageClicked : ProfileEvent
     data object AiPreferencesClicked : ProfileEvent
     data object TravelPreferencesClicked : ProfileEvent
-    data object NotificationSettingsClicked : ProfileEvent
-    data object ReminderSettingsClicked : ProfileEvent
+    data class TaskRemindersToggled(val enabled: Boolean) : ProfileEvent
+    data class DailySummaryToggled(val enabled: Boolean) : ProfileEvent
+    data object OpenSystemNotificationSettingsClicked : ProfileEvent
+    data object ScreenResumed : ProfileEvent
     data object PrivacyPolicyClicked : ProfileEvent
     data object TermsOfServiceClicked : ProfileEvent
     data object LogoutClicked : ProfileEvent

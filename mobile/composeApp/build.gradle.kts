@@ -9,6 +9,14 @@ plugins {
     alias(libs.plugins.kotlinxSerialization)
 }
 
+// Firebase's client config is per developer and never committed (see
+// .gitignore and docs/17-deployment-guide.md). Without it the plugin is not
+// applied, so CI and fresh clones still build and test; the app then runs
+// with push notifications off (see FirebasePushTokenSource).
+if (file("google-services.json").exists()) {
+    apply(plugin = libs.plugins.googleServices.get().pluginId)
+}
+
 kotlin {
     androidTarget {
         @OptIn(ExperimentalKotlinGradlePluginApi::class)
@@ -85,6 +93,10 @@ kotlin {
             implementation(libs.androidx.core.ktx)
             implementation(libs.koin.android)
             implementation(libs.ktor.client.android)
+
+            // Push notifications: Firebase Cloud Messaging only, no Analytics.
+            implementation(project.dependencies.platform(libs.firebase.bom))
+            implementation(libs.firebase.messaging)
         }
 
         iosMain.dependencies {

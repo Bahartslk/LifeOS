@@ -8,6 +8,7 @@ import com.lifeos.app.features.auth.domain.model.SessionTokens
 import com.lifeos.app.features.auth.domain.repository.AuthRepository
 import com.lifeos.app.features.auth.domain.usecase.GetSessionUseCase
 import com.lifeos.app.features.auth.domain.usecase.LogoutUseCase
+import com.lifeos.app.features.profile.domain.model.NotificationPreferenceType
 import com.lifeos.app.features.profile.domain.model.UserProfile
 import com.lifeos.app.features.profile.domain.repository.ProfileRepository
 import com.lifeos.app.features.profile.domain.usecase.DeleteAccountUseCase
@@ -16,6 +17,10 @@ import com.lifeos.app.features.profile.domain.usecase.ObserveThemeModeUseCase
 import com.lifeos.app.features.profile.domain.usecase.SetThemeModeUseCase
 import com.lifeos.app.features.profile.domain.usecase.SyncDeviceTimezoneUseCase
 import com.lifeos.app.features.profile.domain.usecase.UpdateDisplayNameUseCase
+import com.lifeos.app.features.profile.domain.usecase.UpdateNotificationPreferenceUseCase
+import com.lifeos.app.testing.FakePushDeviceRepository
+import com.lifeos.app.testing.FakeSystemNotificationSettings
+import com.lifeos.app.testing.unregisterPushDevice
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 
@@ -24,6 +29,8 @@ internal fun createProfileViewModel(
     profileRepository: FakeProfileRepository = FakeProfileRepository(),
     sessionExpiry: SessionExpiryRepositoryImpl = SessionExpiryRepositoryImpl(),
     deviceTimezone: String = "Europe/Istanbul",
+    pushDevices: FakePushDeviceRepository = FakePushDeviceRepository(),
+    systemNotificationSettings: FakeSystemNotificationSettings = FakeSystemNotificationSettings(),
 ) = ProfileViewModel(
     getSession = GetSessionUseCase(authRepository),
     getUserProfile = GetUserProfileUseCase(profileRepository),
@@ -32,7 +39,9 @@ internal fun createProfileViewModel(
     setThemeMode = SetThemeModeUseCase(profileRepository),
     updateDisplayName = UpdateDisplayNameUseCase(profileRepository, authRepository),
     deleteAccount = DeleteAccountUseCase(profileRepository, authRepository, sessionExpiry),
-    logout = LogoutUseCase(authRepository),
+    logout = LogoutUseCase(authRepository, unregisterPushDevice(pushDevices)),
+    updateNotificationPreference = UpdateNotificationPreferenceUseCase(profileRepository),
+    systemNotificationSettings = systemNotificationSettings,
 )
 
 internal class FakeAuthRepository : AuthRepository {
@@ -99,6 +108,14 @@ internal class FakeProfileRepository : ProfileRepository {
 
     override suspend fun updateTimezone(timezone: String) {
         updatedTimezones += timezone
+    }
+
+    var notificationPreferenceFailure: Exception? = null
+    val notificationPreferenceUpdates = mutableListOf<Pair<NotificationPreferenceType, Boolean>>()
+
+    override suspend fun updateNotificationPreference(type: NotificationPreferenceType, enabled: Boolean) {
+        notificationPreferenceUpdates += type to enabled
+        notificationPreferenceFailure?.let { throw it }
     }
 
     var changePasswordFailure: Exception? = null

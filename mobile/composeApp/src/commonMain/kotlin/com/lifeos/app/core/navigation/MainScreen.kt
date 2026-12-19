@@ -16,6 +16,10 @@ import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.lifeos.app.core.designsystem.components.AppBottomNavigation
 import com.lifeos.app.core.designsystem.components.AppBottomNavigationItem
+import com.lifeos.app.core.presentation.CollectActions
+import com.lifeos.app.features.notifications.domain.model.NotificationTarget
+import com.lifeos.app.features.notifications.presentation.PushSetupEffect
+import kotlinx.coroutines.flow.Flow
 
 private data class MainTab(val destination: Destination, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
 
@@ -35,12 +39,21 @@ private val mainTabs = listOf(
  * registered per [mainGraph]. [onLoggedOut] is raised by Profile's logout
  * and handled by the outer [LifeOSNavHost], which owns the auth→main
  * transition this nested host cannot see.
+ *
+ * Being signed in, this shell also sets up push ([PushSetupEffect]) and
+ * opens each tapped notification from [notificationTargets].
  */
 @Composable
-fun MainScreen(onLoggedOut: () -> Unit) {
+fun MainScreen(
+    onLoggedOut: () -> Unit,
+    notificationTargets: Flow<NotificationTarget>,
+) {
     val navController = rememberNavController()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = currentBackStackEntry?.destination?.route
+
+    PushSetupEffect()
+    CollectActions(notificationTargets) { target -> navController.openNotificationTarget(target) }
 
     Scaffold(
         bottomBar = {

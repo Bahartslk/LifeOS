@@ -47,7 +47,7 @@ flowchart TD
 | --- | --- |
 | Cold launch, no session | User has never signed in, or a prior session expired/was logged out. Routes to Onboarding. |
 | Cold launch, valid session | A valid JWT session exists locally. Routes directly to Home Dashboard. |
-| Push notification (future) | Deep-links into a specific Trip, Task, or AI conversation. Tracked as a roadmap item in [11-roadmap.md](11-roadmap.md). |
+| Push notification (Android) | A task or meeting reminder opens that task's Task Detail (Planner beneath it); the 08:00 summary opens the Daily Brief. Signed out, the app goes to sign-in and the tap is dropped. See [15-api-design.md](15-api-design.md#notifications). |
 
 ## Core Flows
 

@@ -35,10 +35,16 @@ internal object ProfileStrings {
 
     // Notifications
     const val NOTIFICATIONS_TITLE = "Bildirimler"
-    const val NOTIFICATION_SETTINGS_ACTION = "Bildirim Ayarları"
-    const val NOTIFICATION_SETTINGS_COMING_SOON = "Bildirim ayarları yakında kullanıma sunulacak."
-    const val REMINDER_SETTINGS_ACTION = "Hatırlatıcı Ayarları"
-    const val REMINDER_SETTINGS_COMING_SOON = "Hatırlatıcı ayarları yakında kullanıma sunulacak."
+    const val TASK_REMINDERS_LABEL = "Görev ve toplantı hatırlatmaları"
+    const val TASK_REMINDERS_DESCRIPTION = "Hatırlatma eklediğin görevler için"
+    const val DAILY_SUMMARY_LABEL = "Günün özeti"
+    const val DAILY_SUMMARY_DESCRIPTION = "Her sabah 08:00'de, o gün görevin varsa"
+    const val NOTIFICATIONS_OFF_TITLE = "Bildirimler kapalı"
+    const val NOTIFICATIONS_OFF_DESCRIPTION =
+        "Hatırlatmaları alabilmen için sistem ayarlarından LifeOS bildirimlerini açman gerekiyor."
+    const val NOTIFICATIONS_OPEN_SETTINGS = "Ayarları aç"
+    const val NOTIFICATIONS_UNSUPPORTED = "Bu cihazda anlık bildirimler şimdilik kullanılamıyor."
+    const val NOTIFICATION_PREFERENCE_ERROR = "Bildirim tercihin kaydedilemedi. Bağlantını kontrol edip tekrar dene."
 
     // About
     const val ABOUT_TITLE = "Hakkında"

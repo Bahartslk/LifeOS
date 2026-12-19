@@ -3,12 +3,15 @@ package com.lifeos.app.core.di
 import com.lifeos.app.features.ai.di.aiModule
 import com.lifeos.app.features.auth.di.authModule
 import com.lifeos.app.features.home.di.homeModule
+import com.lifeos.app.features.notifications.di.notificationsModule
 import com.lifeos.app.features.planner.di.plannerModule
 import com.lifeos.app.features.profile.di.profileModule
+import com.lifeos.app.core.util.ApplicationScope
 import com.lifeos.app.features.travel.di.travelModule
 import org.koin.core.context.startKoin
 import org.koin.core.module.Module
 import org.koin.dsl.KoinAppDeclaration
+import org.koin.dsl.module
 
 /**
  * Core (feature-agnostic) Koin modules: DI/network/storage infrastructure
@@ -19,12 +22,13 @@ fun coreModules(): List<Module> = listOf(
     platformModule(),
     networkModule,
     storageModule,
+    module { single { ApplicationScope() } },
 )
 
 /**
  * Feature Koin modules. Each feature (Authentication, Home, Travel,
- * Planner, AI Assistant, Profile) defines its own module in its own `di/`
- * package and is added here — one line per feature. All six are done.
+ * Planner, AI Assistant, Profile, Notifications) defines its own module in
+ * its own `di/` package and is added here — one line per feature.
  */
 fun featureModules(): List<Module> = listOf(
     authModule,
@@ -33,6 +37,7 @@ fun featureModules(): List<Module> = listOf(
     plannerModule,
     aiModule,
     profileModule,
+    notificationsModule,
 )
 
 /**

@@ -14,6 +14,8 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Modifier
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LifecycleEventEffect
 import com.lifeos.app.core.designsystem.components.AppSnackbarHost
 import com.lifeos.app.core.designsystem.components.ConfirmationDialog
 import com.lifeos.app.core.designsystem.components.ErrorView
@@ -52,6 +54,9 @@ fun ProfileRoute(
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
+
+    // Back from the system settings (or anywhere else): re-read whether notifications are allowed.
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.onEvent(ProfileEvent.ScreenResumed) }
 
     CollectActions(viewModel.actions) { action ->
         when (action) {
@@ -176,8 +181,10 @@ private fun ProfileContent(
         }
         item {
             NotificationsSection(
-                onNotificationSettingsClick = { onEvent(ProfileEvent.NotificationSettingsClicked) },
-                onReminderSettingsClick = { onEvent(ProfileEvent.ReminderSettingsClicked) },
+                state = uiState.notifications,
+                onTaskRemindersToggled = { onEvent(ProfileEvent.TaskRemindersToggled(it)) },
+                onDailySummaryToggled = { onEvent(ProfileEvent.DailySummaryToggled(it)) },
+                onOpenSystemSettingsClick = { onEvent(ProfileEvent.OpenSystemNotificationSettingsClicked) },
             )
         }
         item {

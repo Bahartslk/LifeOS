@@ -153,6 +153,26 @@ Push notifications go through Firebase Cloud Messaging (week 4). Android only; i
 - **Late pushes:** a push whose moment passed less than 10 minutes ago still goes out (a restart or deploy). Older ones are skipped, never sent late.
 - The wording lives in `backend/src/modules/notifications/reminders/reminder-messages.ts`.
 
+**Mobile client (Android, week 4).** Firebase Cloud Messaging only (no Analytics), in `androidMain`; common code sees two interfaces (`PushTokenSource`, `SystemNotificationSettings`) and iOS has stand-ins that say push is unavailable. The feature lives in `features/notifications/`.
+
+- **Registering** (`PUT`): when the signed-in app shell opens (after sign-in or sign-up, and at app start with a session), when Firebase issues a new token, and after a password change (the backend forgets every device then). It runs in the background, never blocks the screen, and failures are only retried by the next trigger.
+- **Unregistering** (`DELETE`): at sign-out and when the session expires (refresh rejected). The local session is cleared first, then the token is marked "pending" on the device and the request runs in the background, so sign-out never waits for the network. A failed request stays pending and is retried at the next app start.
+- **Ordering:** one mutex runs every `PUT` and `DELETE` in call order. A `PUT` in flight at sign-out finishes first and the `DELETE` queued behind it removes the device again; a `PUT` that runs after sign-out sees no session and sends nothing; signing in again on the same device cancels that token's pending `DELETE` before registering, so a retry can't remove the new registration.
+- **Permission (Android 13+):** the first time the signed-in shell opens without it, a dialog says why ("Bildirimlere izin ver"), then "İzin ver" shows the system prompt. It appears once per install; "Şimdi değil" or a denial leaves the app working as usual.
+- **Channels:** `reminders` ("Hatırlatmalar", high importance) and `daily_summary` ("Günün özeti"), created at app start with the backend's ids.
+- **Showing:** in the background or with the app closed, Android shows the push itself. In the foreground the app shows the same notification on the same channel.
+- **Tapping** opens, once signed in:
+  - `TASK_REMINDER` → that task's Task Detail, on top of the Planner tab, so back stays in the app. A deleted task shows Task Detail's "Görev bulunamadı" state; without a `taskId` the Planner opens.
+  - `DAILY_SUMMARY` → the Daily Brief (AI Assistant tab).
+  - It works from a cold start too.
+  - A tap is opened once: a rotation or reopening from recents doesn't open it again.
+  - A tap made while signed out, or not yet opened at sign-out, is dropped, so it never opens in the next user's session.
+- **Profile → Bildirimler:** switches for "Görev ve toplantı hatırlatmaları" (`taskReminders`) and "Günün özeti" (`dailySummary`).
+  - They are loaded with `GET /users/me` and saved one key at a time with `PATCH /users/preferences` (`{ "notificationPreferences": { "<key>": <bool> } }`). A failed save flips the switch back with a message.
+  - `tripReminders` and `aiInsights` are stored by the backend but nothing sends them, so they aren't offered.
+  - When the system blocks LifeOS's notifications, the section says so ("Bildirimler kapalı") with a button to the system settings, re-checked whenever Profile is shown again. Where push is unavailable (iOS, or a build without `google-services.json`), the section only says so.
+- Neither the app nor its logs write tokens.
+
 ### Admin
 
 Role-restricted routes for the admin panel, implemented by `AdminModule` and consumed by the web client in `admin/` (see [12-project-architecture.md](12-project-architecture.md#admin-web-client)). Every route requires an authenticated account whose **current role in the database** is `ADMIN` (see [Authorization](#authorization)): a missing or invalid token returns `401`, a regular user `403`.

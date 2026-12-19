@@ -9,6 +9,7 @@ import androidx.navigation.navArgument
 import com.lifeos.app.features.ai.presentation.AiAssistantRoute
 import com.lifeos.app.features.ai.presentation.chat.AiChatRoute
 import com.lifeos.app.features.home.presentation.HomeRoute
+import com.lifeos.app.features.notifications.domain.model.NotificationTarget
 import com.lifeos.app.features.planner.presentation.CalendarRoute
 import com.lifeos.app.features.planner.presentation.CreateTaskRoute
 import com.lifeos.app.features.planner.presentation.PlannerRoute
@@ -167,5 +168,21 @@ fun NavHostController.navigateToMainTab(route: String) {
         popUpTo(graph.findStartDestination().route!!) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+/**
+ * Opens a tapped notification's destination. A task opens its Task Detail
+ * on top of the Planner tab, so back stays in the app (Planner, then Home).
+ * A task that was deleted meanwhile shows Task Detail's "not found" state.
+ */
+fun NavHostController.openNotificationTarget(target: NotificationTarget) {
+    when (target) {
+        is NotificationTarget.Task -> {
+            navigateToMainTab(Destination.Planner.route)
+            navigate(Destination.TaskDetail.createRoute(target.taskId))
+        }
+        NotificationTarget.Planner -> navigateToMainTab(Destination.Planner.route)
+        NotificationTarget.DailyBrief -> navigateToMainTab(Destination.AiChat.route)
     }
 }
