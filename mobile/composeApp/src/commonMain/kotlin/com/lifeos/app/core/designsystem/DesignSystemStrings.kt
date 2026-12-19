@@ -31,4 +31,9 @@ internal object DesignSystemStrings {
 
     const val BOTTOM_SHEET_DISMISS = "Kapatmak için aşağı kaydırın"
     const val DIALOG_CLOSE = "Kapat"
+
+    const val DATE_PICKER_TITLE = "Tarih seçin"
+    const val DATE_PICKER_CONFIRM = "Tamam"
+    const val DATE_PICKER_DISMISS = "İptal"
+    const val DATE_PICKER_OPEN = "Takvimi aç"
 }

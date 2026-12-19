@@ -195,6 +195,11 @@ internal object PlannerStrings {
     const val TIME_FIELD_CONTENT_DESCRIPTION = "Saat seç"
     const val MEETING_TIME_REQUIRED_ERROR = "Toplantı için saat seçin."
     const val REMINDER_TIME_REQUIRED_ERROR = "Hatırlatma için saat seçin."
+    const val PAST_REMINDER_TITLE = "Hatırlatma zamanı geçmiş"
+    const val PAST_REMINDER_MESSAGE =
+        "Seçtiğiniz hatırlatma zamanı geçti, bu yüzden bildirim gelmeyebilir. Yine de kaydetmek istiyor musunuz?"
+    const val PAST_REMINDER_CONFIRM = "Yine de kaydet"
+    const val PAST_REMINDER_DISMISS = "Düzenle"
 
     // Duration
     const val DURATION_LABEL = "Süre"

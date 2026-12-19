@@ -9,7 +9,6 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddTask
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.EditNote
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -21,8 +20,10 @@ import com.lifeos.app.features.home.presentation.HomeStrings
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
- * The four shortcut tiles (home.png: "New Task", "Create Trip", "Ask AI",
- * "Notes") — a 2x2 grid of [QuickActionTile]s.
+ * The shortcut tiles: "New Task" and "Create Trip" side by side, "Ask AI"
+ * across the row below. home.png also shows "Notes", which is hidden until
+ * a notes feature exists (no screen for it is defined in
+ * docs/05-screen-inventory.md), rather than a tile that does nothing.
  */
 @Composable
 fun QuickActionsSection(
@@ -56,12 +57,6 @@ fun QuickActionsSection(
                 label = HomeStrings.QUICK_ACTION_ASK_AI,
                 icon = Icons.Filled.AutoAwesome,
                 onClick = { onActionClick(HomeQuickAction.ASK_AI) },
-                modifier = Modifier.weight(1f),
-            )
-            QuickActionTile(
-                label = HomeStrings.QUICK_ACTION_CREATE_NOTE,
-                icon = Icons.Filled.EditNote,
-                onClick = { onActionClick(HomeQuickAction.CREATE_NOTE) },
                 modifier = Modifier.weight(1f),
             )
         }

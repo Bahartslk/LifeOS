@@ -7,13 +7,19 @@ import kotlinx.datetime.LocalTime
 import kotlinx.datetime.plus
 
 /**
- * Parses the same free-text Turkish due-date vocabulary Create Task's
- * `DueDateField` already accepted before this refactor — a bare time
- * ("14:00"), "Bugün"/"Yarın" with an optional time, "Gelecek hafta" with an
- * optional time, a bare weekday name ("Pazartesi"), or a day+Turkish-month
- * with an optional year and time ("12 Kasım", "12 Kasım 2025",
- * "12 Kasım, 14:00"). Returns `null` for anything else, so the caller can
- * surface a field-level validation error instead of ever constructing a
+ * Parses the free-text Turkish due-date vocabulary of Create Task's
+ * `DueDateField`:
+ * - a bare time: "14:00" or "14.00";
+ * - "Bugün"/"Yarın"/"Gelecek hafta", a weekday name ("Pazartesi"), or a day
+ *   and Turkish month with an optional four-digit year ("12 Kasım",
+ *   "12 Kasım 2025");
+ * - any of those followed by a time, with or without a comma:
+ *   "Yarın, 14:00", "bugün 14:00", "19 aralık 14.00".
+ *
+ * Words match without Turkish letters and in any case ("yarin", "YARIN",
+ * "bugun", "aralik"; see [AppDateFormatter.foldTurkish]). Returns `null` for
+ * anything else ("25:00", "32 Aralık", "19 Aralık 14", "yarın, akşam"), so
+ * the caller can show a field-level error instead of ever constructing a
  * [com.lifeos.app.features.planner.domain.model.Task] from text nobody can
  * be sure means what it looks like it means.
  *
@@ -33,30 +39,59 @@ object AppDateParser {
         val trimmed = input.replace(WHITESPACE_REGEX, " ").trim()
         if (trimmed.isEmpty()) return null
 
-        val commaIndex = trimmed.indexOf(',')
-        val prefix = if (commaIndex >= 0) trimmed.substring(0, commaIndex).trim() else trimmed
-        val timeText = if (commaIndex >= 0) trimmed.substring(commaIndex + 1).trim() else null
+        val (dateText, time) = splitTime(trimmed) ?: return null
+        if (dateText.isEmpty()) return time?.let { today to it }
+        val date = parseDate(dateText, today) ?: return null
+        return date to time
+    }
 
-        // A comma was present but what follows it isn't a valid time — the whole input is malformed.
-        val time = timeText?.let { parseTime(it) ?: return null }
-
-        if (commaIndex < 0) {
-            parseTime(prefix)?.let { bareTime -> return today to bareTime }
+    /**
+     * "15.09.2026" -> 15 September 2026: the numeric day.month.year shape of
+     * Travel's date fields. `null` unless it is exactly that and a real date.
+     */
+    fun parseNumericDate(input: String): LocalDate? {
+        val match = NUMERIC_DATE_REGEX.matchEntire(input.trim()) ?: return null
+        val (day, month, year) = match.destructured
+        return try {
+            LocalDate(year.toInt(), month.toInt(), day.toInt())
+        } catch (e: IllegalArgumentException) {
+            null
         }
+    }
 
-        when (prefix.lowercase()) {
-            TODAY_KEYWORD -> return today to time
-            TOMORROW_KEYWORD -> return today.plus(1, DateTimeUnit.DAY) to time
-            NEXT_WEEK_KEYWORD -> return today.plus(7, DateTimeUnit.DAY) to time
+    /**
+     * Splits off the time: after a comma ("Yarın, 14:00"), or as the last
+     * word ("bugün 14:00"), or the whole text ("14.00", date part empty).
+     * `null` when a comma is followed by anything but a time, or nothing
+     * comes before it — the whole input is malformed then.
+     */
+    private fun splitTime(text: String): Pair<String, LocalTime?>? {
+        val commaIndex = text.indexOf(',')
+        if (commaIndex >= 0) {
+            val dateText = text.substring(0, commaIndex).trim()
+            val time = parseTime(text.substring(commaIndex + 1)) ?: return null
+            return if (dateText.isEmpty()) null else dateText to time
         }
-
-        AppDateFormatter.weekdayFromTurkishName(prefix)?.let { weekday ->
-            return nextOccurrenceOf(weekday, after = today) to time
+        parseTime(text)?.let { return "" to it }
+        val lastSpace = text.lastIndexOf(' ')
+        if (lastSpace > 0) {
+            parseTime(text.substring(lastSpace + 1))?.let { time ->
+                return text.substring(0, lastSpace).trim() to time
+            }
         }
+        return text to null
+    }
 
-        parseDayMonth(prefix, today)?.let { date -> return date to time }
-
-        return null
+    private fun parseDate(text: String, today: LocalDate): LocalDate? {
+        when (AppDateFormatter.foldTurkish(text)) {
+            TODAY_KEYWORD -> return today
+            TOMORROW_KEYWORD -> return today.plus(1, DateTimeUnit.DAY)
+            NEXT_WEEK_KEYWORD -> return today.plus(7, DateTimeUnit.DAY)
+        }
+        AppDateFormatter.weekdayFromTurkishName(text)?.let { weekday ->
+            return nextOccurrenceOf(weekday, after = today)
+        }
+        return parseDayMonth(text, today)
     }
 
     private fun parseTime(text: String): LocalTime? {
@@ -76,7 +111,12 @@ object AppDateParser {
 
         val day = parts[0].toIntOrNull() ?: return null
         val month = AppDateFormatter.monthNumberFromTurkishName(parts[1]) ?: return null
-        val explicitYear = if (parts.size == 3) parts[2].toIntOrNull() ?: return null else null
+        // A year is four digits: "19 Aralık 14" is a forgotten ":00", not the year 14.
+        val explicitYear = if (parts.size == 3) {
+            parts[2].takeIf { YEAR_REGEX.matches(it) }?.toInt() ?: return null
+        } else {
+            null
+        }
 
         return try {
             if (explicitYear != null) {
@@ -98,9 +138,14 @@ object AppDateParser {
         return candidate
     }
 
-    private val TIME_REGEX = Regex("""(\d{1,2}):(\d{2})""")
+    /** "14:00" or "14.00": hour and two-digit minute, separated by a colon or a dot. */
+    private val TIME_REGEX = Regex("""(\d{1,2})[:.](\d{2})""")
+    private val NUMERIC_DATE_REGEX = Regex("""(\d{1,2})\.(\d{1,2})\.(\d{4})""")
+    private val YEAR_REGEX = Regex("""\d{4}""")
     private val WHITESPACE_REGEX = Regex("[\\s\u00A0]+")
-    private const val TODAY_KEYWORD = "bugün"
-    private const val TOMORROW_KEYWORD = "yarın"
+
+    // Folded forms (see AppDateFormatter.foldTurkish): "Bugün", "BUGUN", "bugun" all match.
+    private const val TODAY_KEYWORD = "bugun"
+    private const val TOMORROW_KEYWORD = "yarin"
     private const val NEXT_WEEK_KEYWORD = "gelecek hafta"
 }

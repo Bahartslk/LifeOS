@@ -19,6 +19,7 @@ import androidx.compose.ui.Modifier
 import com.lifeos.app.core.designsystem.components.AppNotesField
 import com.lifeos.app.core.designsystem.components.AppSnackbarHost
 import com.lifeos.app.core.designsystem.components.AppTopBar
+import com.lifeos.app.core.designsystem.components.ConfirmationDialog
 import com.lifeos.app.core.designsystem.components.ErrorView
 import com.lifeos.app.core.designsystem.components.SkeletonListContent
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
@@ -125,6 +126,17 @@ private fun CreateTaskScreen(
             onClear = { onEvent(CreateTaskEvent.TimeCleared) },
             onDismiss = { onEvent(CreateTaskEvent.TimePickerDismissed) },
             canClear = uiState.canClearTime,
+        )
+    }
+
+    if (uiState.isPastReminderWarningVisible) {
+        ConfirmationDialog(
+            title = PlannerStrings.PAST_REMINDER_TITLE,
+            message = PlannerStrings.PAST_REMINDER_MESSAGE,
+            confirmLabel = PlannerStrings.PAST_REMINDER_CONFIRM,
+            dismissLabel = PlannerStrings.PAST_REMINDER_DISMISS,
+            onConfirm = { onEvent(CreateTaskEvent.PastReminderSaveConfirmed) },
+            onDismiss = { onEvent(CreateTaskEvent.PastReminderWarningDismissed) },
         )
     }
 }
