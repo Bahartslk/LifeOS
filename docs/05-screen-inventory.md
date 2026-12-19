@@ -39,7 +39,7 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 
 | Screen | Description |
 | --- | --- |
-| Dashboard | The main landing screen after sign-in; surfaces upcoming trips, today's tasks, and AI-curated highlights. |
+| Dashboard | The main landing screen after sign-in; surfaces upcoming trips, today's tasks, and AI-curated highlights. Quick actions: "Yeni Görev", "Seyahat Oluştur", "AI Asistanına Sor". The design's "Not Oluştur" tile is hidden: no notes screen exists. |
 
 ### AI Assistant
 

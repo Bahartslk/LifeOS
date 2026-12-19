@@ -324,6 +324,14 @@ Rules:
 - The form has a "Görev / Toplantı" choice, a 24-hour time picker, duration chips (Yok … 2 saat), a place field (meetings only) and reminder chips (Yok / Zamanında / 5 / 10 / 15 / 30 dk / 1 saat). The reminder chips replace the old switch, which was never saved.
 - Choosing "Toplantı" presets a 10-minute reminder unless one was already chosen. A meeting or a reminder without a time shows "Toplantı için saat seçin." / "Hatırlatma için saat seçin." and isn't saved. A time typed into the date field ("Yarın, 14:00") also fills the time field, so the two never disagree: whichever was entered last wins. Either one is enough.
 - The form always sends `reminderMinutesBefore` (also `null`), so the backend's meeting default never overrides the user's choice.
+- **Date field:** tapping the field (when it isn't already being typed in) or its calendar button opens Material 3's date picker. The picker is in Turkish and its weeks start on Monday, whatever the device language is (`ProvideTurkishCalendarLocale`). It writes the chosen day as "19 Aralık 2026". The picker works in UTC-midnight milliseconds, and `PickerDates` converts in UTC, so the day never shifts in Europe/Istanbul. To type instead, close the picker and tap the field again. The same picker fills Create Trip's "GG.AA.YYYY" fields.
+- **Typed dates** (`AppDateParser`):
+  - Existing forms: "14:00", "Bugün", "Yarın", "Gelecek hafta", a weekday, "12 Kasım", "12 Kasım 2025", "Yarın, 14:00".
+  - Also: "14.00", a time without a comma ("bugün 14:00", "19 aralık 14.00").
+  - Words match without Turkish letters and in any case ("yarin", "bugun", "aralik", "YARIN").
+  - A year must have four digits; anything else ("25:00", "32 Aralık", "19 Aralık 14") is rejected with the field error.
+  - A bare "19.12" now reads as the time 19:12.
+- **Past reminder:** if the reminder's moment (start minus the lead, in the device time zone) has already passed, Save first asks "Hatırlatma zamanı geçmiş" with "Yine de kaydet" / "Düzenle". It never blocks: the backend sends a late reminder only within its 10-minute catch-up window. An edit asks only when it changes the date, time or reminder.
 - In the agenda, the upcoming list, the calendar's day list and the task detail, a meeting shows a group icon, its time range (`10:00–11:00`, from time plus duration) and a "Toplantı · place" line. The task detail also shows the type, place, duration and reminder ("10 dk önce"); place and duration only when set.
 - "Ajandaya ekle" from the Daily Brief still creates a plain task without a reminder: a suggestion has a date but no time.
 
