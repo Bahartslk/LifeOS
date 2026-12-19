@@ -99,10 +99,6 @@ class HomeViewModel(
             HomeQuickAction.NEW_TASK -> sendAction(HomeAction.NavigateToCreateTask)
             HomeQuickAction.CREATE_TRIP -> sendAction(HomeAction.NavigateToTravel)
             HomeQuickAction.ASK_AI -> sendAction(HomeAction.NavigateToAiChat)
-            // Notes has no destination yet — 05-screen-inventory.md defines no
-            // "Notes" screen under any module, unlike the other three actions.
-            HomeQuickAction.CREATE_NOTE ->
-                sendAction(HomeAction.ShowMessage(HomeStrings.QUICK_ACTION_NOTES_COMING_SOON))
         }
     }
 

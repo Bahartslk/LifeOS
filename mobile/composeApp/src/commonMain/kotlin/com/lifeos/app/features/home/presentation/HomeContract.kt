@@ -48,10 +48,9 @@ sealed interface HomeAction {
     data class ShowMessage(val message: String) : HomeAction
 }
 
-/** The four shortcuts in Quick Actions (home.png) — a fixed set, not user data. */
+/** The shortcuts in Quick Actions (home.png, without its not-yet-built "Notes") — a fixed set, not user data. */
 enum class HomeQuickAction {
     NEW_TASK,
     CREATE_TRIP,
     ASK_AI,
-    CREATE_NOTE,
 }
