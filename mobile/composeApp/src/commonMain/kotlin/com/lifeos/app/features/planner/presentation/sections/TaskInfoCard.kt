@@ -36,7 +36,8 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
  * (both already have a rich visual treatment elsewhere in this feature).
  * Reuses [InfoRow] for every "label above value" fact, the same component
  * Travel Detail's Flight/Hotel sections use. For a meeting it also shows
- * the type, the time range and the place; the duration shows when set.
+ * the type, the time range and the place; the place and the duration show
+ * only when set, like the agenda's "Toplantı · place" line.
  */
 @Composable
 fun TaskInfoCard(
@@ -71,11 +72,17 @@ fun TaskInfoCard(
                     value = task.type.toLabel(),
                     modifier = Modifier.weight(1f),
                 )
-                InfoRow(
-                    label = PlannerStrings.LOCATION_LABEL,
-                    value = task.location ?: PlannerStrings.DESCRIPTION_EMPTY,
-                    modifier = Modifier.weight(1f),
-                )
+                val location = task.detailLocation()
+                if (location != null) {
+                    InfoRow(
+                        label = PlannerStrings.LOCATION_LABEL,
+                        value = location,
+                        modifier = Modifier.weight(1f),
+                    )
+                } else {
+                    // Keeps "Tür" in the left half, aligned with "Son Tarih" above it.
+                    Spacer(modifier = Modifier.weight(1f))
+                }
             }
         }
         task.durationMinutes?.let { minutes ->
@@ -106,6 +113,9 @@ private fun TagsRow(tags: List<String>) {
         }
     }
 }
+
+/** The meeting's place for Task Detail, or null when there is none to show (the row is then left out). */
+internal fun Task.detailLocation(): String? = location?.trim()?.takeIf { it.isNotEmpty() }
 
 private fun TaskStatus.toLabel(): String = when (this) {
     TaskStatus.TODO -> PlannerStrings.TASK_STATUS_TODO_LABEL

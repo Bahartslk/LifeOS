@@ -16,6 +16,7 @@ import kotlinx.datetime.LocalTime
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 /** How meetings read in the agenda lists and the task detail. */
@@ -80,5 +81,13 @@ class MeetingDisplayTest {
         assertEquals("Zamanında", PlannerStrings.reminderDetailLabel(0))
         assertEquals("10 dk önce", PlannerStrings.reminderDetailLabel(10))
         assertEquals("1 saat önce", PlannerStrings.reminderDetailLabel(60))
+    }
+
+    @Test
+    fun theDetailShowsAPlace_onlyWhenThereIsOne() {
+        assertEquals("Ofis", task(location = "  Ofis ").detailLocation())
+        // No place: the "Yer" row is left out instead of reading "Açıklama eklenmedi."
+        assertNull(task(location = null).detailLocation())
+        assertNull(task(location = "   ").detailLocation())
     }
 }
