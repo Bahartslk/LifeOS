@@ -73,6 +73,7 @@ The AI Assistant screen opens with a "Günün Özeti" card built from **one** ba
 - A complete brief is cached in memory for the current day (`DailyBriefRepositoryImpl`). Switching tabs or returning to the screen does not call the AI again; the refresh button does. A partial brief is not cached, so the next load asks again.
 - AI calls use a 60-second client timeout (normal requests use 30 seconds), because the backend may retry a provider and fall back to another before answering.
 - The brief is a suggestion only. Its priority order never changes a task's stored priority.
+- **Time of day and tone:** every AI prompt states the user's local date and current time (24-hour) in their stored time zone (`base-system` template, `v3`). Every Daily Brief capability adds two rules (`DAILY_BRIEF_RULES`): never suggest a time of day that has already passed (a brief read at 22:00 points to the rest of the evening or to tomorrow, not to "early in the day"), and address the user only with "sen", never "siz". The card is cached for the day, so a brief made in the morning keeps its morning wording until it is refreshed.
 - The backend needs `GEMINI_API_KEY` (or `OPENROUTER_API_KEY`) set; without one, every part fails and the card shows its error message.
 
 ### AI chat
