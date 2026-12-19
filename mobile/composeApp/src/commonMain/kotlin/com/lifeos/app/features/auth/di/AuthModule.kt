@@ -81,7 +81,7 @@ val authModule: Module = module {
     factory { RequestPasswordResetUseCase(authRepository = get()) }
     factory { ResetPasswordUseCase(authRepository = get(), sessionExpiryRepository = get()) }
     factory { GetSessionUseCase(authRepository = get()) }
-    factory { LogoutUseCase(authRepository = get()) }
+    factory { LogoutUseCase(authRepository = get(), unregisterPushDevice = get()) }
     factory { ObserveOnboardingCompletedUseCase(onboardingRepository = get()) }
     factory { CompleteOnboardingUseCase(onboardingRepository = get()) }
     factory { ObserveSessionExpiredUseCase(sessionExpiryRepository = get()) }
@@ -91,7 +91,7 @@ val authModule: Module = module {
     viewModel { SplashViewModel(getSession = get(), observeOnboardingCompleted = get()) }
     viewModel { OnboardingViewModel(completeOnboarding = get()) }
     viewModel { LoginViewModel(login = get(), consumeSignInNotice = get()) }
-    viewModel { SessionGuardViewModel(observeSessionExpired = get()) }
+    viewModel { SessionGuardViewModel(observeSessionExpired = get(), unregisterPushDevice = get()) }
     viewModel { RegisterViewModel(register = get()) }
     viewModel { ForgotPasswordViewModel(requestPasswordReset = get()) }
     viewModel { (email: String) ->
