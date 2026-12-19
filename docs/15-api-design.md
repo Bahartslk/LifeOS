@@ -101,7 +101,7 @@ A forgotten password is reset with a 6-digit code sent by email (FR-AUTH-04).
 - Profile shows the name and email from the stored session at once, then refreshes them from `GET /users/me`. If that call fails, the session values stay.
 - "Profili Düzenle" saves the name with `PATCH /users/me` and also updates the stored session, so Home's greeting changes too. Same rules as sign-up: 2–100 characters.
 - A theme change is saved on the device first, then copied to `PATCH /users/preferences` (best effort; the device setting is what the app uses).
-- When the profile loads and the device time zone differs from the stored one, the device's is sent with `PATCH /users/preferences`. The backend uses it to decide where "today" starts, e.g. for the daily chat limit. If the backend rejects the id (see the time zone rule below), nothing changes on the device.
+- The device time zone is copied to the backend with `PATCH /users/preferences` when it differs from the stored one. This runs at every entry into the signed-in app (after sign-in or sign-up, and at app start with a session: `GET /users/me`, then the `PATCH` only if needed), in the background, and again when Profile loads. The backend uses it to decide where "today" starts (e.g. the daily chat limit) and when push reminders fire, so it must not wait for Profile to be opened. A failure is ignored; if the backend rejects the id (see the time zone rule below), nothing changes on the device.
 - "Hesabı Sil" opens a dialog with the warning "Bu işlem geri alınamaz, tüm görevlerin ve seyahatlerin silinir." and a password field. Results:
   - `403`: "Şifre yanlış. Hesabın silinmedi."
   - `429`: "Çok fazla deneme, biraz sonra tekrar dene."
@@ -324,7 +324,7 @@ Rules:
 - The form has a "Görev / Toplantı" choice, a 24-hour time picker, duration chips (Yok … 2 saat), a place field (meetings only) and reminder chips (Yok / Zamanında / 5 / 10 / 15 / 30 dk / 1 saat). The reminder chips replace the old switch, which was never saved.
 - Choosing "Toplantı" presets a 10-minute reminder unless one was already chosen. A meeting or a reminder without a time shows "Toplantı için saat seçin." / "Hatırlatma için saat seçin." and isn't saved. A time typed into the date field ("Yarın, 14:00") also fills the time field, so the two never disagree: whichever was entered last wins. Either one is enough.
 - The form always sends `reminderMinutesBefore` (also `null`), so the backend's meeting default never overrides the user's choice.
-- In the agenda, the upcoming list, the calendar's day list and the task detail, a meeting shows a group icon, its time range (`10:00–11:00`, from time plus duration) and a "Toplantı · place" line. The task detail also shows the type, place, duration and reminder ("10 dk önce").
+- In the agenda, the upcoming list, the calendar's day list and the task detail, a meeting shows a group icon, its time range (`10:00–11:00`, from time plus duration) and a "Toplantı · place" line. The task detail also shows the type, place, duration and reminder ("10 dk önce"); place and duration only when set.
 - "Ajandaya ekle" from the Daily Brief still creates a plain task without a reminder: a suggestion has a date but no time.
 
 **Mobile client (Edit Task, issue #39):**

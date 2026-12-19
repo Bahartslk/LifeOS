@@ -19,6 +19,7 @@ import com.lifeos.app.core.designsystem.components.AppBottomNavigationItem
 import com.lifeos.app.core.presentation.CollectActions
 import com.lifeos.app.features.notifications.domain.model.NotificationTarget
 import com.lifeos.app.features.notifications.presentation.PushSetupEffect
+import com.lifeos.app.features.profile.presentation.timezone.TimezoneSyncEffect
 import kotlinx.coroutines.flow.Flow
 
 private data class MainTab(val destination: Destination, val label: String, val icon: androidx.compose.ui.graphics.vector.ImageVector)
@@ -40,8 +41,10 @@ private val mainTabs = listOf(
  * and handled by the outer [LifeOSNavHost], which owns the auth→main
  * transition this nested host cannot see.
  *
- * Being signed in, this shell also sets up push ([PushSetupEffect]) and
- * opens each tapped notification from [notificationTargets].
+ * Being signed in, this shell also sets up push ([PushSetupEffect]), copies
+ * the device time zone to the backend ([TimezoneSyncEffect]) so reminders
+ * fire at the right local time, and opens each tapped notification from
+ * [notificationTargets].
  */
 @Composable
 fun MainScreen(
@@ -53,6 +56,7 @@ fun MainScreen(
     val currentRoute = currentBackStackEntry?.destination?.route
 
     PushSetupEffect()
+    TimezoneSyncEffect()
     CollectActions(notificationTargets) { target -> navController.openNotificationTarget(target) }
 
     Scaffold(

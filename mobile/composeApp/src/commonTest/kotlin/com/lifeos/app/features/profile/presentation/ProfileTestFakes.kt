@@ -106,8 +106,11 @@ internal class FakeProfileRepository : ProfileRepository {
         return profile
     }
 
+    var updateTimezoneFailure: Exception? = null
+
     override suspend fun updateTimezone(timezone: String) {
         updatedTimezones += timezone
+        updateTimezoneFailure?.let { throw it }
     }
 
     var notificationPreferenceFailure: Exception? = null
