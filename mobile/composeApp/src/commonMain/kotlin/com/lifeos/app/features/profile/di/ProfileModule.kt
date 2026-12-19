@@ -10,6 +10,7 @@ import com.lifeos.app.features.profile.domain.usecase.GetUserProfileUseCase
 import com.lifeos.app.features.profile.domain.usecase.ObserveThemeModeUseCase
 import com.lifeos.app.features.profile.domain.usecase.SetThemeModeUseCase
 import com.lifeos.app.features.profile.domain.usecase.SyncDeviceTimezoneUseCase
+import com.lifeos.app.features.profile.presentation.timezone.TimezoneSyncViewModel
 import com.lifeos.app.features.profile.domain.usecase.UpdateDisplayNameUseCase
 import com.lifeos.app.features.profile.domain.usecase.UpdateNotificationPreferenceUseCase
 import com.lifeos.app.features.profile.presentation.ProfileViewModel
@@ -40,6 +41,7 @@ val profileModule: Module = module {
     factory { UpdateNotificationPreferenceUseCase(profileRepository = get()) }
     factory { ChangePasswordUseCase(profileRepository = get(), authRepository = get(), registerPushDevice = get()) }
     viewModel { ChangePasswordViewModel(changePassword = get()) }
+    viewModel { TimezoneSyncViewModel(syncDeviceTimezone = get()) }
     viewModel {
         ProfileViewModel(
             getSession = get(),
