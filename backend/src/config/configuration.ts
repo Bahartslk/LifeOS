@@ -110,6 +110,17 @@ function parseList(value: string | undefined, fallback: string[]): string[] {
   return items.length > 0 ? items : fallback;
 }
 
+/**
+ * A PEM key as stored in the environment. Hosts whose dashboards keep a value
+ * on one line (Render's Environment page, for one) get it with `\n` escapes
+ * instead of line breaks — scripts/new-render-jwt-keys.ps1 copies it that
+ * way — so the escapes are turned back into line breaks. A key that already
+ * has real line breaks (a local .env) contains no `\n` text and is unchanged.
+ */
+function parsePemKey(value: string | undefined): string {
+  return (value ?? '').replace(/\\n/g, '\n');
+}
+
 /** Parses `"key1=value1,key2=value2"` into a plain object; malformed/empty pairs are skipped rather than throwing, since this drives optional routing, not a required boot-time setting. */
 function parseKeyValueMap(value: string | undefined): Record<string, string> {
   if (!value) return {};
@@ -132,8 +143,8 @@ export default (): AppConfig => ({
     url: process.env.DATABASE_URL as string,
   },
   jwt: {
-    accessTokenPrivateKey: process.env.JWT_ACCESS_TOKEN_PRIVATE_KEY as string,
-    accessTokenPublicKey: process.env.JWT_ACCESS_TOKEN_PUBLIC_KEY as string,
+    accessTokenPrivateKey: parsePemKey(process.env.JWT_ACCESS_TOKEN_PRIVATE_KEY),
+    accessTokenPublicKey: parsePemKey(process.env.JWT_ACCESS_TOKEN_PUBLIC_KEY),
     accessTokenTtl: process.env.JWT_ACCESS_TOKEN_TTL ?? '15m',
     refreshTokenTtl: process.env.JWT_REFRESH_TOKEN_TTL ?? '30d',
   },
