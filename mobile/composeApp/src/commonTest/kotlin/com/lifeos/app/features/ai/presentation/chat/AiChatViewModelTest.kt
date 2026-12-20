@@ -6,15 +6,25 @@ import com.lifeos.app.features.ai.domain.model.ChatReply
 import com.lifeos.app.features.ai.domain.model.ChatRole
 import com.lifeos.app.features.ai.domain.model.ChatTurn
 import com.lifeos.app.features.ai.domain.repository.ChatRepository
+import com.lifeos.app.features.ai.domain.usecase.AddSuggestedTaskUseCase
 import com.lifeos.app.features.ai.domain.usecase.SendChatMessageUseCase
 import com.lifeos.app.features.ai.presentation.AiAssistantStrings
+import com.lifeos.app.features.planner.domain.model.TaskDraft
+import com.lifeos.app.features.planner.domain.model.TaskType
+import com.lifeos.app.features.planner.domain.usecase.CreateTaskUseCase
+import com.lifeos.app.features.planner.presentation.RecordingPlannerRepository
+import com.lifeos.app.features.planner.presentation.fixedClock
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.runTest
 import kotlinx.coroutines.test.setMain
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
+import kotlinx.datetime.TimeZone
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
@@ -27,12 +37,20 @@ import kotlin.test.assertTrue
 class AiChatViewModelTest {
 
     private val repository = FakeChatRepository()
+    private val planner = RecordingPlannerRepository()
     private lateinit var viewModel: AiChatViewModel
 
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = AiChatViewModel(SendChatMessageUseCase(repository))
+        viewModel = AiChatViewModel(
+            sendChatMessage = SendChatMessageUseCase(repository),
+            addSuggestedTask = AddSuggestedTaskUseCase(
+                createTask = CreateTaskUseCase(planner),
+                clock = fixedClock("2026-12-20T12:00:00Z"),
+                timeZone = { TimeZone.UTC },
+            ),
+        )
     }
 
     @AfterTest
@@ -177,6 +195,91 @@ class AiChatViewModelTest {
         assertTrue(state.isLimitReached)
         assertEquals("Son cevap", state.messages.last().text)
         assertEquals(AiChatStrings.LIMIT_REACHED_MESSAGE, state.errorMessage)
+    }
+
+    /** Sends a message answered with [draft] and returns the answer's id. */
+    private fun receiveSuggestion(draft: TaskDraft = DRAFT): Long {
+        repository.results += Result.success(ChatReply("Hazırladım.", remainingMessages = 4, suggestion = draft))
+        viewModel.onEvent(AiChatEvent.SuggestionClicked("ajandaya ekle"))
+        return viewModel.uiState.value.messages.last().id
+    }
+
+    private fun suggestionStatus() = viewModel.uiState.value.messages.last().suggestedTask?.status
+
+    @Test
+    fun aSuggestedTask_isOnlyShown_untilTheUserAddsIt() = runTest {
+        val id = receiveSuggestion()
+        assertEquals(SuggestionStatus.READY, suggestionStatus())
+        assertTrue(planner.requests.isEmpty())
+
+        viewModel.onEvent(AiChatEvent.AddSuggestedTaskClicked(id))
+
+        assertEquals(SuggestionStatus.ADDED, suggestionStatus())
+        assertEquals("Diş randevusu", planner.requests.single().title)
+    }
+
+    @Test
+    fun tappingAddAgain_whileSavingOrAfterwards_createsOneTask() = runTest {
+        val gate = CompletableDeferred<Unit>()
+        planner.createGate = gate
+        val id = receiveSuggestion()
+
+        viewModel.onEvent(AiChatEvent.AddSuggestedTaskClicked(id))
+        viewModel.onEvent(AiChatEvent.AddSuggestedTaskClicked(id))
+        viewModel.onEvent(AiChatEvent.EditSuggestedTaskClicked(id))
+        assertEquals(SuggestionStatus.ADDING, suggestionStatus())
+        gate.complete(Unit)
+        viewModel.onEvent(AiChatEvent.AddSuggestedTaskClicked(id))
+
+        assertEquals(1, planner.requests.size)
+        assertEquals(SuggestionStatus.ADDED, suggestionStatus())
+    }
+
+    @Test
+    fun aFailedAdd_canBeTriedAgain() = runTest {
+        planner.createFailure = RuntimeException("offline")
+        val id = receiveSuggestion()
+        viewModel.onEvent(AiChatEvent.AddSuggestedTaskClicked(id))
+        assertEquals(SuggestionStatus.FAILED, suggestionStatus())
+
+        planner.createFailure = null
+        viewModel.onEvent(AiChatEvent.AddSuggestedTaskClicked(id))
+        assertEquals(SuggestionStatus.ADDED, suggestionStatus())
+    }
+
+    @Test
+    fun aPastTime_isAddedOnlyAfterConfirming() = runTest {
+        val id = receiveSuggestion(DRAFT.copy(date = LocalDate(2026, 12, 20), time = LocalTime(9, 0)))
+
+        viewModel.onEvent(AiChatEvent.AddSuggestedTaskClicked(id))
+        assertEquals(id, viewModel.uiState.value.pastWarningMessageId)
+        viewModel.onEvent(AiChatEvent.PastTaskDismissed)
+        assertNull(viewModel.uiState.value.pastWarningMessageId)
+        assertTrue(planner.requests.isEmpty())
+
+        viewModel.onEvent(AiChatEvent.AddSuggestedTaskClicked(id))
+        viewModel.onEvent(AiChatEvent.PastTaskConfirmed)
+        assertNull(viewModel.uiState.value.pastWarningMessageId)
+        assertEquals(1, planner.requests.size)
+        assertEquals(SuggestionStatus.ADDED, suggestionStatus())
+    }
+
+    @Test
+    fun edit_opensTheFormWithTheDraft_andMarksItAddedOnceSavedThere() = runTest {
+        val id = receiveSuggestion()
+        viewModel.onEvent(AiChatEvent.EditSuggestedTaskClicked(id))
+        assertEquals(AiChatAction.EditDraft(DRAFT), viewModel.actions.first())
+        assertEquals(SuggestionStatus.READY, suggestionStatus())
+
+        viewModel.onEvent(AiChatEvent.EditedTaskSaved)
+        viewModel.onEvent(AiChatEvent.AddSuggestedTaskClicked(id))
+
+        assertEquals(SuggestionStatus.ADDED, suggestionStatus())
+        assertTrue(planner.requests.isEmpty())
+    }
+
+    private companion object {
+        val DRAFT = TaskDraft(TaskType.TASK, "Diş randevusu", LocalDate(2026, 12, 21), LocalTime(15, 0), 0)
     }
 
     private class FakeChatRepository : ChatRepository {

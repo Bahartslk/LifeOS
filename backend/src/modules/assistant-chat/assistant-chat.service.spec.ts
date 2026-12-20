@@ -4,7 +4,10 @@ import { AiCapabilityService } from '../ai/capabilities/ai-capability.service';
 import { ProviderRateLimitException } from '../ai/exceptions/ai.exceptions';
 import { UsersService } from '../users/users.service';
 import { AssistantChatService } from './assistant-chat.service';
-import { ASSISTANT_CHAT } from './capabilities/assistant-chat.capability';
+import {
+  ASSISTANT_CHAT,
+  ASSISTANT_CHAT_WITH_SUGGESTION,
+} from './capabilities/assistant-chat.capability';
 import {
   CHAT_DAILY_LIMIT_REACHED_CODE,
   ChatDailyLimitReachedException,
@@ -54,6 +57,7 @@ describe('AssistantChatService', () => {
     expect(response).toEqual({
       reply: 'Bugün önce sunum slaytlarını bitir.',
       remainingMessages: 3,
+      suggestion: null,
     });
     expect(reserve).toHaveBeenCalledWith(
       'user-1',
@@ -98,6 +102,55 @@ describe('AssistantChatService', () => {
       ProviderRateLimitException,
     );
     expect(release).toHaveBeenCalledWith('user-1', reserve.mock.calls[0][1]);
+  });
+
+  describe('task suggestions', () => {
+    const suggestion = {
+      type: 'TASK',
+      title: 'Diş randevusu',
+      date: '2026-12-21',
+      time: '15:00',
+      reminderMinutesBefore: null,
+    };
+    const reply = 'Hazırladım, aşağıdan onaylayabilirsin.';
+
+    it("asks in the same single call, with a calendar in the user's time zone, and returns it checked", async () => {
+      // 22:30 UTC on Sunday is already Monday in Istanbul.
+      jest.useFakeTimers({ now: new Date('2026-12-20T22:30:00Z'), doNotFake: ['nextTick'] });
+      const { service, run } = makeService();
+      run.mockResolvedValue({ result: { reply, suggestion } });
+
+      const response = await service.sendMessage('user-1', { message: 'ekle' }, true);
+
+      expect(response.suggestion).toEqual({ ...suggestion, reminderMinutesBefore: 0 });
+      expect(run).toHaveBeenCalledTimes(1);
+      const [definition, , , primaryInput] = run.mock.calls[0];
+      expect(definition).toBe(ASSISTANT_CHAT_WITH_SUGGESTION);
+      expect(primaryInput).toContain('2026-12-21 Pazartesi (bugün)');
+      expect(primaryInput).toContain('2026-12-25 Cuma');
+    });
+
+    it('keeps the reply and drops only the suggestion when it is invalid', async () => {
+      const { service, run, release } = makeService();
+      run.mockResolvedValue({
+        result: { reply, suggestion: { ...suggestion, date: '2026-02-30' } },
+      });
+
+      const response = await service.sendMessage('user-1', { message: 'ekle' }, true);
+
+      expect(response).toEqual({ reply, remainingMessages: 4, suggestion: null });
+      expect(release).not.toHaveBeenCalled();
+    });
+
+    it('never returns one to an app that did not ask for suggestions', async () => {
+      const { service, run } = makeService();
+      run.mockResolvedValue({ result: { reply, suggestion } });
+
+      const response = await service.sendMessage('user-1', { message: 'ekle' });
+
+      expect(response.suggestion).toBeNull();
+      expect(run.mock.calls[0][0]).toBe(ASSISTANT_CHAT);
+    });
   });
 
   describe("counts the day in the user's own time zone", () => {

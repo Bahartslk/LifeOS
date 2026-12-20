@@ -1,6 +1,10 @@
 package com.lifeos.app.core.navigation
 
+import com.lifeos.app.features.planner.domain.model.TaskDraft
+import com.lifeos.app.features.planner.domain.model.TaskType
 import io.ktor.http.encodeURLParameter
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 
 /**
  * Route contracts for the app's navigation graph, matching the canonical
@@ -80,6 +84,40 @@ sealed interface Destination {
     /** "Create Task" — pushed onto the Planner tab's back stack, same as [CreateTravel] for Travel. */
     data object CreateTask : Destination {
         override val route: String = "planner/create"
+    }
+
+    /** The Create Task form filled with a task the assistant prepared, opened from the chat's "Düzenle". */
+    data object CreateTaskFromDraft : Destination {
+        private const val ARG_TYPE = "type"
+        private const val ARG_TITLE = "title"
+        private const val ARG_DATE = "date"
+        private const val ARG_TIME = "time"
+        private const val ARG_REMINDER = "reminder"
+        val args = listOf(ARG_TYPE, ARG_TITLE, ARG_DATE, ARG_TIME, ARG_REMINDER)
+        override val route: String = "planner/create-from-draft?" + args.joinToString("&") { "$it={$it}" }
+
+        /** Set on the chat's back-stack entry when the draft was saved, so its card can show "Eklendi". */
+        const val RESULT_DRAFT_SAVED = "draft_saved"
+
+        fun createRoute(draft: TaskDraft): String = "planner/create-from-draft?" + listOf(
+            ARG_TYPE to draft.type.name,
+            ARG_TITLE to draft.title,
+            ARG_DATE to draft.date.toString(),
+            ARG_TIME to draft.time?.toString().orEmpty(),
+            ARG_REMINDER to draft.reminderMinutesBefore?.toString().orEmpty(),
+        ).joinToString("&") { (name, value) -> "$name=${value.encodeURLParameter()}" }
+
+        /** Reads the draft back from the route's arguments ([argument] looks one up by name). */
+        fun draftFrom(argument: (String) -> String?): TaskDraft? {
+            val date = argument(ARG_DATE)?.let { runCatching { LocalDate.parse(it) }.getOrNull() } ?: return null
+            return TaskDraft(
+                type = TaskType.entries.find { it.name == argument(ARG_TYPE) } ?: TaskType.TASK,
+                title = argument(ARG_TITLE).orEmpty(),
+                date = date,
+                time = argument(ARG_TIME)?.let { runCatching { LocalTime.parse(it) }.getOrNull() },
+                reminderMinutesBefore = argument(ARG_REMINDER)?.toIntOrNull(),
+            )
+        }
     }
 
     /** "Edit Task" — the Create Task form filled from an existing task, opened from Task Detail (issue #39). */

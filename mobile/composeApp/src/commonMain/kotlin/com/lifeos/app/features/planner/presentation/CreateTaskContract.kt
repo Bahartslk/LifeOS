@@ -112,5 +112,7 @@ sealed interface CreateTaskEvent {
 
 sealed interface CreateTaskAction {
     data object NavigateBack : CreateTaskAction
+    /** The task prepared in the draft was saved; leave the form. */
+    data object DraftSaved : CreateTaskAction
     data class ShowMessage(val message: String) : CreateTaskAction
 }

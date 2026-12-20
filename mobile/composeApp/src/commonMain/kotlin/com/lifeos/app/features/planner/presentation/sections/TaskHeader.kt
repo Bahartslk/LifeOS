@@ -55,7 +55,7 @@ fun TaskHeader(
             )
             Spacer(modifier = Modifier.height(LifeOSSpacing.xs))
             Text(
-                text = task.dueDateDisplayLabel(),
+                text = task.dueDateDisplayLabel(alwaysShowDay = true),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -1,9 +1,10 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
+import { Body, Controller, HttpCode, HttpStatus, Post, Query, UseGuards } from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
   ApiOkResponse,
   ApiOperation,
+  ApiQuery,
   ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
@@ -28,7 +29,14 @@ export class AssistantChatController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      "Send one chat message; the assistant answers in Turkish using the caller's Planner and Travel data. Suggestions only, nothing is stored or changed.",
+      "Send one chat message; the assistant answers in Turkish using the caller's Planner and Travel data. Suggestions only, nothing is stored or changed: a prepared task or meeting (`suggestion`) is saved by the app after the user approves.",
+  })
+  @ApiQuery({
+    name: 'suggestions',
+    required: false,
+    enum: ['true'],
+    description:
+      '`true` when the app can show a suggested task or meeting. Without it (older app versions) `suggestion` is always null and the assistant never mentions one.',
   })
   @ApiOkResponse({ type: ChatResponseDto })
   @ApiBadRequestResponse({
@@ -42,7 +50,8 @@ export class AssistantChatController {
   sendMessage(
     @CurrentUser() user: JwtPayload,
     @Body() dto: ChatRequestDto,
+    @Query('suggestions') suggestions?: string,
   ): Promise<ChatResponseDto> {
-    return this.assistantChatService.sendMessage(user.sub, dto);
+    return this.assistantChatService.sendMessage(user.sub, dto, suggestions === 'true');
   }
 }

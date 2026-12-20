@@ -115,6 +115,25 @@ fun NavGraphBuilder.mainGraph(
         )
     }
     composable(
+        route = Destination.CreateTaskFromDraft.route,
+        arguments = Destination.CreateTaskFromDraft.args.map { name ->
+            navArgument(name) {
+                type = NavType.StringType
+                defaultValue = ""
+            }
+        },
+    ) { backStackEntry ->
+        CreateTaskRoute(
+            onNavigateBack = { navController.popBackStack() },
+            draft = Destination.CreateTaskFromDraft.draftFrom { backStackEntry.arguments?.getString(it) },
+            onDraftSaved = {
+                navController.previousBackStackEntry?.savedStateHandle
+                    ?.set(Destination.CreateTaskFromDraft.RESULT_DRAFT_SAVED, true)
+                navController.popBackStack()
+            },
+        )
+    }
+    composable(
         route = Destination.EditTask.route,
         arguments = listOf(navArgument(Destination.EditTask.ARG_TASK_ID) { type = NavType.StringType }),
     ) { backStackEntry ->
@@ -141,8 +160,15 @@ fun NavGraphBuilder.mainGraph(
             onNavigateToChat = { navController.navigate(Destination.AiConversation.route) },
         )
     }
-    composable(Destination.AiConversation.route) {
-        AiChatRoute(onNavigateBack = { navController.popBackStack() })
+    composable(Destination.AiConversation.route) { backStackEntry ->
+        val resultKey = Destination.CreateTaskFromDraft.RESULT_DRAFT_SAVED
+        val draftSaved by backStackEntry.savedStateHandle.getStateFlow(resultKey, false).collectAsState()
+        AiChatRoute(
+            onNavigateBack = { navController.popBackStack() },
+            onEditDraft = { draft -> navController.navigate(Destination.CreateTaskFromDraft.createRoute(draft)) },
+            draftSaved = draftSaved,
+            onDraftSavedHandled = { backStackEntry.savedStateHandle[resultKey] = false },
+        )
     }
     composable(Destination.Profile.route) { backStackEntry ->
         val resultKey = Destination.ChangePassword.RESULT_PASSWORD_CHANGED

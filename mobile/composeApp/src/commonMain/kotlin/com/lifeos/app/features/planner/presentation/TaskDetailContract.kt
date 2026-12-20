@@ -27,8 +27,6 @@ sealed interface TaskDetailEvent {
     data class SubtaskToggled(val subtaskId: String) : TaskDetailEvent
     data class NotesChanged(val text: String) : TaskDetailEvent
     data object AddAttachmentClicked : TaskDetailEvent
-    data object ViewRelatedTripClicked : TaskDetailEvent
-    data object ViewAiSuggestionsClicked : TaskDetailEvent
     data object DeleteClicked : TaskDetailEvent
     data object DeleteConfirmed : TaskDetailEvent
     data object DeleteDismissed : TaskDetailEvent

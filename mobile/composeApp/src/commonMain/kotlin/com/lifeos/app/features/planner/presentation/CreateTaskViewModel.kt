@@ -7,8 +7,10 @@ import com.lifeos.app.core.date.AppDateParser
 import com.lifeos.app.features.planner.domain.model.CreateTaskRequest
 import com.lifeos.app.features.planner.domain.model.Task
 import com.lifeos.app.features.planner.domain.model.TaskChanges
+import com.lifeos.app.features.planner.domain.model.TaskDraft
 import com.lifeos.app.features.planner.domain.model.TaskDueDate
 import com.lifeos.app.features.planner.domain.model.TaskType
+import com.lifeos.app.features.planner.domain.model.isReminderPast
 import com.lifeos.app.features.planner.domain.usecase.CreateTaskUseCase
 import com.lifeos.app.features.planner.domain.usecase.GetTaskDetailUseCase
 import com.lifeos.app.features.planner.domain.usecase.UpdateTaskUseCase
@@ -19,10 +21,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 import kotlinx.datetime.Clock
-import kotlinx.datetime.LocalDateTime
 import kotlinx.datetime.TimeZone
-import kotlinx.datetime.toInstant
-import kotlin.time.Duration.Companion.minutes
 
 /**
  * "Create Task"'s own ViewModel, alongside [PlannerViewModel] and
@@ -54,6 +53,10 @@ import kotlin.time.Duration.Companion.minutes
  * [timeZone]) is saved too, but only after the user confirms a warning:
  * the backend skips reminders that are too late, so it might never arrive.
  * An edit warns only when it changes the date, time or reminder.
+ *
+ * A new task can also start from a [draft] (the chat's suggested task): the
+ * form is filled from it, and saving it is reported separately
+ * ([CreateTaskAction.DraftSaved]) so the caller knows the draft is now a task.
  */
 class CreateTaskViewModel(
     private val createTask: CreateTaskUseCase,
@@ -61,11 +64,15 @@ class CreateTaskViewModel(
     private val getTaskDetail: GetTaskDetailUseCase,
     /** Null creates a new task; otherwise the id of the task to edit. */
     private val taskId: String? = null,
+    /** Fills the form of a new task; ignored when editing. */
+    private val draft: TaskDraft? = null,
     private val clock: Clock = Clock.System,
     private val timeZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
 ) : ViewModel() {
 
-    private val _uiState = MutableStateFlow(CreateTaskUiState(isEditing = taskId != null))
+    private val _uiState = MutableStateFlow(
+        if (taskId == null && draft != null) draft.toFormState() else CreateTaskUiState(isEditing = taskId != null),
+    )
     val uiState: StateFlow<CreateTaskUiState> = _uiState.asStateFlow()
 
     private val _actions = Channel<CreateTaskAction>(Channel.BUFFERED)
@@ -187,7 +194,7 @@ class CreateTaskViewModel(
             return
         }
         val reminderChanged = changes == null || changes.affectsReminder
-        if (!pastReminderConfirmed && reminderChanged && request.reminderIsInThePast()) {
+        if (!pastReminderConfirmed && reminderChanged && request.isReminderPast(clock.now(), timeZone())) {
             update { it.copy(isPastReminderWarningVisible = true) }
             return
         }
@@ -207,21 +214,14 @@ class CreateTaskViewModel(
             request()
                 .onSuccess {
                     update { it.copy(isSaving = false) }
-                    sendAction(CreateTaskAction.NavigateBack)
+                    val savedDraft = taskId == null && draft != null
+                    sendAction(if (savedDraft) CreateTaskAction.DraftSaved else CreateTaskAction.NavigateBack)
                 }
                 .onFailure {
                     update { it.copy(isSaving = false) }
                     sendAction(CreateTaskAction.ShowMessage(errorMessage))
                 }
         }
-    }
-
-    /** True when this request has a reminder whose moment (start minus the lead) is already past. */
-    private fun CreateTaskRequest.reminderIsInThePast(): Boolean {
-        val time = dueDate.time ?: return false
-        val leadMinutes = reminderMinutesBefore ?: return false
-        val startsAt = LocalDateTime(dueDate.date, time).toInstant(timeZone())
-        return startsAt - leadMinutes.minutes < clock.now()
     }
 
     private fun update(transform: (CreateTaskUiState) -> CreateTaskUiState) {
@@ -253,6 +253,16 @@ private fun Task.toFormState(): CreateTaskUiState = CreateTaskUiState(
     isEditing = true,
     canClearTime = dueDate.time == null,
     durationOptions = optionsIncluding(DURATION_OPTIONS, durationMinutes),
+    reminderOptions = optionsIncluding(REMINDER_OPTIONS, reminderMinutesBefore),
+)
+
+/** A new task's form, filled from a draft; the date is written so it parses back to the same day. */
+private fun TaskDraft.toFormState(): CreateTaskUiState = CreateTaskUiState(
+    title = title,
+    dueDate = AppDateFormatter.toFullLabel(date),
+    type = type,
+    time = time,
+    reminderMinutesBefore = reminderMinutesBefore,
     reminderOptions = optionsIncluding(REMINDER_OPTIONS, reminderMinutesBefore),
 )
 

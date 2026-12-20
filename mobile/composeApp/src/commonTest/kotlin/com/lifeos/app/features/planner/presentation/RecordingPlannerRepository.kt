@@ -24,8 +24,9 @@ import kotlinx.datetime.TimeZone
 /**
  * The Create/Edit Task form's and Task Detail's repository in tests: records
  * creates and updates, and serves [task] as the task detail. Set
- * [nextDetail] to make the next detail load wait or fail, and
- * [updateFailure] to make updates fail.
+ * [nextDetail] to make the next detail load wait or fail, [updateFailure] or
+ * [createFailure] to make updates or creates fail, and [createGate] to hold a
+ * create until it completes.
  */
 class RecordingPlannerRepository(var task: Task? = null) : PlannerRepository {
     val requests = mutableListOf<CreateTaskRequest>()
@@ -36,9 +37,13 @@ class RecordingPlannerRepository(var task: Task? = null) : PlannerRepository {
     /** When set, the next detail load waits for (and returns) this instead of [task]. */
     var nextDetail: CompletableDeferred<Result<TaskDetail>>? = null
     var updateFailure: Throwable? = null
+    var createFailure: Throwable? = null
+    var createGate: CompletableDeferred<Unit>? = null
 
     override suspend fun createTask(request: CreateTaskRequest): Result<Task> {
         requests += request
+        createGate?.await()
+        createFailure?.let { return Result.failure(it) }
         return Result.success(
             Task(
                 id = "task-${requests.size}",

@@ -6,6 +6,7 @@ import com.lifeos.app.features.ai.data.dto.ChatRequestDto
 import com.lifeos.app.features.ai.data.dto.ChatResponseDto
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
+import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
 import io.ktor.http.ContentType
@@ -16,11 +17,15 @@ import io.ktor.http.contentType
  * authenticated client. Like the Daily Brief, the AI call gets a longer
  * timeout than a normal request, since the backend may retry and fall back
  * between Gemini models before answering.
+ *
+ * `suggestions=true` tells the backend that this app can show a suggested
+ * task; app versions before that card never send it and get the plain chat.
  */
 class ChatRemoteDataSource(private val httpClient: HttpClient) {
 
     suspend fun sendMessage(request: ChatRequestDto): ChatResponseDto =
         httpClient.post("${ApiConfig.BASE_URL}/ai/chat") {
+            parameter("suggestions", true)
             contentType(ContentType.Application.Json)
             setBody(request)
             timeout { requestTimeoutMillis = AI_REQUEST_TIMEOUT_MILLIS }

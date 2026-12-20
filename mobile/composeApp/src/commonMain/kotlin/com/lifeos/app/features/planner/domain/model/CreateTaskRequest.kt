@@ -1,5 +1,12 @@
 package com.lifeos.app.features.planner.domain.model
 
+import kotlinx.datetime.Instant
+import kotlinx.datetime.LocalDateTime
+import kotlinx.datetime.TimeZone
+import kotlinx.datetime.toInstant
+import kotlinx.datetime.toLocalDateTime
+import kotlin.time.Duration.Companion.minutes
+
 /**
  * The raw, user-editable fields "Create Task" collects — deliberately not a
  * second Task-like model (`CreateTaskModel`/`TaskFormModel`): [Task]'s
@@ -30,3 +37,16 @@ data class CreateTaskRequest(
     /** Null = no reminder. The backend also gives a new meeting 10 minutes when this is left out; the form always sends its choice. */
     val reminderMinutesBefore: Int? = null,
 )
+
+/** True when the task has a reminder whose moment (start minus the lead) is already past at [now]. */
+fun CreateTaskRequest.isReminderPast(now: Instant, timeZone: TimeZone): Boolean {
+    val time = dueDate.time ?: return false
+    val leadMinutes = reminderMinutesBefore ?: return false
+    return LocalDateTime(dueDate.date, time).toInstant(timeZone) - leadMinutes.minutes < now
+}
+
+/** True when the task's own time has passed at [now]; without a time, when its whole day has. */
+fun CreateTaskRequest.isDuePast(now: Instant, timeZone: TimeZone): Boolean {
+    val time = dueDate.time ?: return dueDate.date < now.toLocalDateTime(timeZone).date
+    return LocalDateTime(dueDate.date, time).toInstant(timeZone) < now
+}

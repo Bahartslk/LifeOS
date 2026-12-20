@@ -8,6 +8,8 @@ import com.lifeos.app.features.ai.domain.model.ChatDailyLimitReachedException
 import com.lifeos.app.features.ai.domain.model.ChatReply
 import com.lifeos.app.features.ai.domain.model.ChatRole
 import com.lifeos.app.features.ai.domain.model.ChatTurn
+import com.lifeos.app.features.planner.domain.model.TaskDraft
+import com.lifeos.app.features.planner.domain.model.TaskType
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
 import io.ktor.client.engine.mock.respond
@@ -18,6 +20,8 @@ import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.LocalTime
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonArray
 import kotlinx.serialization.json.jsonObject
@@ -67,6 +71,37 @@ class ChatRepositoryImplTest {
                 it.jsonObject["role"]!!.jsonPrimitive.content to it.jsonObject["text"]!!.jsonPrimitive.content
             },
         )
+    }
+
+    @Test
+    fun sendMessage_asksForSuggestions_andMapsOne() = runTest {
+        respondWith = {
+            respondJson(
+                """{"data":{"reply":"Hazırladım.","remainingMessages":4,"suggestion":{"type":"MEETING","title":"Toplantı","date":"2026-12-25","time":"20:00","reminderMinutesBefore":0}}}""",
+            )
+        }
+
+        val reply = repository.sendMessage("cuma akşam 8'de toplantı koy", emptyList()).getOrThrow()
+
+        assertEquals("true", recordedRequests.single().url.parameters["suggestions"])
+        assertEquals(
+            TaskDraft(TaskType.MEETING, "Toplantı", LocalDate(2026, 12, 25), LocalTime(20, 0), 0),
+            reply.suggestion,
+        )
+    }
+
+    @Test
+    fun aSuggestionTheAppCantRead_orNull_leavesTheReply() = runTest {
+        listOf(
+            """{"type":"EVENT","title":"Konser","date":"2026-12-25"}""",
+            """{"type":"TASK","title":"Konser","date":"cuma"}""",
+            "null",
+        ).forEach { suggestion ->
+            respondWith = {
+                respondJson("""{"data":{"reply":"Hazırladım.","remainingMessages":4,"suggestion":$suggestion}}""")
+            }
+            assertEquals(ChatReply("Hazırladım.", 4), repository.sendMessage("ekle", emptyList()).getOrThrow())
+        }
     }
 
     @Test
