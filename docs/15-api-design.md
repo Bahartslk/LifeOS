@@ -70,7 +70,7 @@ A forgotten password is reset with a 6-digit code sent by email (FR-AUTH-04).
   - The email's wording lives in `backend/src/modules/mail/templates/password-reset.template.ts`.
 - **Mobile client:**
   - "Şifremi Unuttum?" asks for the address and opens the Reset Password screen: code, new password and its confirmation, with the sign-up rules.
-  - A wrong code shows "Kod hatalı veya süresi dolmuş. Yeni bir kod isteyebilirsiniz." under the code field; a `429` shows "Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar deneyin."; "Kodu tekrar gönder" asks for a new code.
+  - A wrong code shows "Kod hatalı veya süresi dolmuş. Yeni bir kod isteyebilirsin." under the code field; a `429` shows "Çok fazla deneme yapıldı. Lütfen biraz sonra tekrar dene."; "Kodu tekrar gönder" asks for a new code.
   - On success the sign-in screen opens with "Şifreniz yenilendi. Yeni şifrenizle giriş yapın."
 
 ### Users / Profile
@@ -365,13 +365,13 @@ Rules:
 
 **Mobile client (Edit Task, issue #39):**
 
-- Task Detail's "Düzenle" opens the Create Task form ("Görevi Düzenle") filled from the task. While it loads there is no form, so nothing can be saved; if loading fails the screen offers "Tekrar dene". Tags, repeat and notes are hidden: the backend stores none of them.
+- Task Detail's "Düzenle" opens the Create Task form ("Görevi Düzenle") filled from the task. While it loads there is no form, so nothing can be saved; if loading fails the screen offers "Tekrar dene". Neither creating nor editing offers tags, repeat or notes: the backend stores none of them.
 - Saving sends `PATCH /api/v1/planner/tasks/:id` with **only the changed fields**. The body is built field by field (`TaskChanges.toPatchBody`), never from a `@Serializable` class: the shared JSON config encodes defaults and explicit nulls, so such a class would send, and clear, every untouched field. Nothing changed means no request at all.
 - `title`, `dueDate` and `dueTime` are never sent as `null`. Emptied optional fields (description, duration, place, reminder) are sent as `null`. A task that has a time can get another time but cannot go back to all-day, so "Saati temizle" is hidden for it.
 - The date is filled with its year ("3 Aralık 2025"), so it parses back to the same day and is only sent if it changes; a past task's title can be changed on its own.
 - Same rules as creating: a meeting or a reminder needs a time; a place belongs to meetings only, so turning a meeting into a task clears its place (`location: null`). Turning a task into a meeting keeps its reminder (no reminder becomes the 10-minute default, as when creating).
 - A duration or reminder that is not one of the chips (e.g. 25 dk) is shown as an extra chip and kept unless changed.
-- A failed save keeps everything typed and shows "Değişiklikler kaydedilemedi. Lütfen tekrar deneyin." On success the form closes; Task Detail, the agenda and Home reload when they come back on screen.
+- A failed save keeps everything typed and shows "Değişiklikler kaydedilemedi. Lütfen tekrar dene." On success the form closes; Task Detail, the agenda and Home reload when they come back on screen.
 - Reminders follow the edit with no extra work: a push is claimed under its task id and fire time (`TASK_REMINDER:<id>:<fireAt>`), so a new time or lead gives a new fire time and a new push, even if the old one was already sent.
 
 **`GET /api/v1/planner/dashboard?date=YYYY-MM-DD`.** `date` is optional: the caller's own local "today" (the mobile client sends its device date). If it is omitted, the server uses today in the caller's `User.timezone`, never its own UTC date, which in Turkey is still "yesterday" between 00:00 and 03:00. An invalid format or impossible calendar date returns `400`. Response lists, all relative to that "today":
@@ -558,9 +558,12 @@ Sprint 18B.5 built) before any response is ever sent.
 
 | Method | Path | Body | Auth Required |
 | --- | --- | --- | --- |
+| GET | `/api/v1/ai/chat/usage` | — | Yes |
 | POST | `/api/v1/ai/chat?suggestions=true` | `{ message: string, history?: { role: "user" \| "assistant", text: string }[] }` | Yes |
 
-A short, stateless chat turn (FR-AI-01, FR-AI-02; see [09-ai-features.md](09-ai-features.md#ai-chat)). `message` is 1–500 characters; `history` holds at most 8 earlier turns, oldest first, each up to 2,000 characters. The response is `{ reply, remainingMessages, suggestion }`: the assistant's short Turkish reply, how many messages the user can still send today, and a task or meeting to offer for approval, or `null`. Nothing is created, changed or stored: the app saves an approved suggestion itself with `POST /planner/tasks`. `suggestion` is `{ type: "TASK" | "MEETING", title, date: "YYYY-MM-DD", time: "HH:mm" | null, reminderMinutesBefore: number | null }`, checked by the server (an invalid one becomes `null` and the reply is kept). The optional query parameter `suggestions=true` says the app can show one; without it `suggestion` is always `null`, so app versions that predate it keep working. Each user may send `AI_CHAT_DAILY_LIMIT` messages a day (default 5), counted in the user's own time zone; once they are used up the endpoint answers `429` with `code: "CHAT_DAILY_LIMIT_REACHED"` (see [Error Handling](#error-handling)). A failed AI call does not use up a message. Provider errors are the same as every AI capability's (`429` without a `code` when the AI quota is used up, `502`, `503`).
+`GET /ai/chat/usage` returns `{ remainingMessages, dailyLimit }` for today in the user's own time zone. It only reads the counter: it calls no AI and uses no message.
+
+`POST /ai/chat` is a short, stateless chat turn (FR-AI-01, FR-AI-02; see [09-ai-features.md](09-ai-features.md#ai-chat)). `message` is 1–500 characters; `history` holds at most 8 earlier turns, oldest first, each up to 2,000 characters. The response is `{ reply, remainingMessages, suggestion }`: the assistant's short Turkish reply, how many messages the user can still send today, and a task or meeting to offer for approval, or `null`. Nothing is created, changed or stored: the app saves an approved suggestion itself with `POST /planner/tasks`. `suggestion` is `{ type: "TASK" | "MEETING", title, date: "YYYY-MM-DD", time: "HH:mm" | null, reminderMinutesBefore: number | null }`, checked by the server (an invalid one becomes `null` and the reply is kept). The optional query parameter `suggestions=true` says the app can show one; without it `suggestion` is always `null`, so app versions that predate it keep working. Each user may send `AI_CHAT_DAILY_LIMIT` messages a day (default 5), counted in the user's own time zone; once they are used up the endpoint answers `429` with `code: "CHAT_DAILY_LIMIT_REACHED"` (see [Error Handling](#error-handling)). A failed AI call does not use up a message. Provider errors are the same as every AI capability's (`429` without a `code` when the AI quota is used up, `502`, `503`).
 
 ### AI Assistant conversations (not yet implemented)
 
