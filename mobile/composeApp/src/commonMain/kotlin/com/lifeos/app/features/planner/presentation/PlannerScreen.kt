@@ -33,7 +33,6 @@ import com.lifeos.app.features.planner.presentation.sections.OverdueTasksSection
 import com.lifeos.app.features.planner.presentation.sections.PlannerCalendarSection
 import com.lifeos.app.features.planner.presentation.sections.PlannerFab
 import com.lifeos.app.features.planner.presentation.sections.PlannerHeader
-import com.lifeos.app.features.planner.presentation.sections.ProgressSection
 import com.lifeos.app.features.planner.presentation.sections.QuickActionsSection
 import com.lifeos.app.features.planner.presentation.sections.TodayOverviewCard
 import com.lifeos.app.features.planner.presentation.sections.TodayTasksSection
@@ -167,13 +166,6 @@ private fun PlannerContent(
         item {
             TodayOverviewCard(
                 overview = dashboard.overview,
-                modifier = Modifier.padding(horizontal = LifeOSSpacing.lg),
-            )
-        }
-        item {
-            ProgressSection(
-                message = dashboard.aiInsightMessage,
-                onUpdatePlanClick = { onEvent(PlannerEvent.UpdatePlanClicked) },
                 modifier = Modifier.padding(horizontal = LifeOSSpacing.lg),
             )
         }

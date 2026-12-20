@@ -164,7 +164,7 @@ private fun HomeContent(
         item {
             IntelligentHubCard(
                 highlights = dashboard.intelligentHub.highlights,
-                onCompleteChecklistClick = { onEvent(HomeEvent.CompleteChecklistClicked) },
+                onViewTasksClick = { onEvent(HomeEvent.ManageAllPrioritiesClicked) },
                 onViewTripClick = { onEvent(HomeEvent.ViewTripClicked) },
             )
         }
@@ -174,10 +174,7 @@ private fun HomeContent(
             )
         }
         item {
-            OverviewSection(
-                stats = overview,
-                onViewInsightsClick = { onEvent(HomeEvent.QuickActionClicked(HomeQuickAction.NEW_TASK)) },
-            )
+            OverviewSection(stats = overview)
         }
         item {
             TodaysPrioritiesSection(
@@ -189,8 +186,7 @@ private fun HomeContent(
         item {
             UpcomingJourneySection(
                 journey = dashboard.upcomingJourney,
-                onViewMapClick = { onEvent(HomeEvent.ViewTripClicked) },
-                onPackingListClick = { onEvent(HomeEvent.CompleteChecklistClicked) },
+                onViewTripsClick = { onEvent(HomeEvent.ViewTripClicked) },
                 onCreateTripClick = { onEvent(HomeEvent.QuickActionClicked(HomeQuickAction.CREATE_TRIP)) },
             )
         }
@@ -254,7 +250,6 @@ private fun HomeScreenPreview() {
                         destinationName = "Kapadokya",
                         region = "Türkiye",
                         daysRemaining = 3,
-                        weatherTemperatureCelsius = null,
                         flightCode = null,
                         flightGate = null,
                         flightDepartureLabel = null,
@@ -267,9 +262,7 @@ private fun HomeScreenPreview() {
                 overview = OverviewStats(
                     completedTaskCount = plannerDashboard.overview.completedTaskCount,
                     totalTaskCount = plannerDashboard.overview.totalTaskCount,
-                    productivityPercent = plannerDashboard.overview.productivityPercent,
-                    productivityDeltaPercent = null,
-                    weeklyCompletionRatios = emptyList(),
+                    completionPercent = plannerDashboard.overview.productivityPercent,
                 ),
             ),
             snackbarHostState = remember { SnackbarHostState() },
@@ -294,9 +287,7 @@ private fun HomeScreenEmptyPreview() {
                 overview = OverviewStats(
                     completedTaskCount = 0,
                     totalTaskCount = 0,
-                    productivityPercent = 0,
-                    productivityDeltaPercent = null,
-                    weeklyCompletionRatios = emptyList(),
+                    completionPercent = 0,
                 ),
             ),
             snackbarHostState = remember { SnackbarHostState() },

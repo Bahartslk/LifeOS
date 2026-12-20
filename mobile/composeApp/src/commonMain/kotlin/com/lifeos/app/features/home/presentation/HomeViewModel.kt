@@ -87,7 +87,6 @@ class HomeViewModel(
             HomeEvent.ScreenResumed -> loadDashboard(showLoading = false)
             HomeEvent.SettingsClicked -> sendAction(HomeAction.NavigateToProfile)
             HomeEvent.ViewTripClicked -> sendAction(HomeAction.NavigateToTravel)
-            HomeEvent.CompleteChecklistClicked -> sendAction(HomeAction.NavigateToTravel)
             HomeEvent.ManageAllPrioritiesClicked -> sendAction(HomeAction.NavigateToPlanner)
             is HomeEvent.PriorityTaskClicked -> sendAction(HomeAction.NavigateToTaskDetail(event.taskId))
             is HomeEvent.QuickActionClicked -> onQuickAction(event.action)
@@ -143,13 +142,7 @@ class HomeViewModel(
                         overview = OverviewStats(
                             completedTaskCount = plannerDashboard.overview.completedTaskCount,
                             totalTaskCount = plannerDashboard.overview.totalTaskCount,
-                            productivityPercent = plannerDashboard.overview.productivityPercent,
-                            // No real week-over-week history exists anywhere
-                            // (Planner and Travel's backends both confirmed to
-                            // have none) — null/empty are honest states, not a
-                            // loading gap. See OverviewStats's KDoc.
-                            productivityDeltaPercent = null,
-                            weeklyCompletionRatios = emptyList(),
+                            completionPercent = plannerDashboard.overview.productivityPercent,
                         ),
                     )
                 } else {
@@ -179,11 +172,8 @@ class HomeViewModel(
  * Builds the Intelligent Hub's highlight list from real Planner/Travel
  * data — 0, 1, or 2 rows, never a fixed count, per
  * [IntelligentHubSummary.highlights]'s own "variable-length list" design.
- * No PACKING or WEATHER highlight is ever produced — Travel's backend has
- * no packing or weather data at all (Iteration 3's own findings), and
- * inventing either would be exactly the "fake business data" this
- * iteration's Quality Rules forbid. A TASK highlight is only added when
- * there's actually something to report — "0 important tasks today" reads
+ * A TASK highlight is only added when
+ * there's actually something to report — "0 unfinished tasks today" reads
  * as a fabricated observation, not a real one, so a zero count simply
  * omits the row instead.
  */
@@ -195,9 +185,9 @@ private fun buildIntelligentHub(
         nextPlannedTrip(travelList)?.daysUntilStart?.let { days ->
             add(HubHighlight(HubHighlightType.TRIP, HomeStrings.hubTripHighlight(days)))
         }
-        val importantTaskCount = plannerDashboard?.todayTasks?.count { it.status != TaskStatus.DONE } ?: 0
-        if (importantTaskCount > 0) {
-            add(HubHighlight(HubHighlightType.TASK, HomeStrings.hubTaskHighlight(importantTaskCount)))
+        val unfinishedTaskCount = plannerDashboard?.todayTasks?.count { it.status != TaskStatus.DONE } ?: 0
+        if (unfinishedTaskCount > 0) {
+            add(HubHighlight(HubHighlightType.TASK, HomeStrings.hubTaskHighlight(unfinishedTaskCount)))
         }
     }
     return IntelligentHubSummary(highlights = highlights)
@@ -208,7 +198,7 @@ private fun buildIntelligentHub(
  * [com.lifeos.app.features.travel.domain.model.TripDetail], which would
  * need an extra itinerary fetch per trip just to populate this one summary
  * card (an unnecessary network call this iteration's Performance rules
- * explicitly call out to avoid). Weather/flight/hotel fields are always
+ * explicitly call out to avoid). Flight/hotel fields are always
  * `null` as a result — see [UpcomingJourney]'s own KDoc for why that's a
  * real, documented limitation rather than a gap to fill with a placeholder.
  */
@@ -219,7 +209,6 @@ private fun buildUpcomingJourney(travelList: TravelListData): UpcomingJourney? {
         destinationName = trip.destinationCity,
         region = trip.destinationCountry,
         daysRemaining = daysRemaining,
-        weatherTemperatureCelsius = null,
         flightCode = null,
         flightGate = null,
         flightDepartureLabel = null,

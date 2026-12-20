@@ -189,7 +189,6 @@ class PlannerViewModelTest {
 
         val DASHBOARD = PlannerDashboard(
             date = LocalDate(2026, 10, 2),
-            aiInsightMessage = "",
             overview = PlannerOverview(totalTaskCount = 1, upcomingEventCount = 0, completedTaskCount = 0, productivityPercent = 0),
             calendar = EMPTY_CALENDAR,
             overdueTasks = emptyList(),

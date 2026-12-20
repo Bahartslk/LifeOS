@@ -65,7 +65,6 @@ class PlannerViewModel(
             is PlannerEvent.CategorySelected -> {
                 _uiState.value = _uiState.value.copy(selectedCategory = event.category)
             }
-            PlannerEvent.UpdatePlanClicked -> showMessage(PlannerStrings.UPDATE_PLAN_COMING_SOON)
             PlannerEvent.PreviousMonthClicked -> sendAction(PlannerAction.NavigateToCalendar)
             PlannerEvent.NextMonthClicked -> sendAction(PlannerAction.NavigateToCalendar)
             is PlannerEvent.QuickActionClicked -> onQuickAction(event.action)

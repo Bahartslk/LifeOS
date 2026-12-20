@@ -16,10 +16,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
  * "Progress" (this task's requirement): the task's subtask completion
- * ratio. Named `TaskProgressSection` rather than `ProgressSection` to avoid
- * colliding with [com.lifeos.app.features.planner.presentation.sections.ProgressSection]
- * (the Planner Dashboard's AI-insight card) — same package, unrelated
- * concept. Reuses [TaskProgressIndicator] (built generically enough during
+ * ratio. Reuses [TaskProgressIndicator] (built generically enough during
  * the Planner Dashboard sprint to need no changes here) rather than a new
  * progress-bar composable.
  *

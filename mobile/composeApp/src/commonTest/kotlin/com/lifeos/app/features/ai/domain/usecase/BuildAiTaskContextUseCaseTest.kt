@@ -85,7 +85,6 @@ class BuildAiTaskContextUseCaseTest {
         upcoming: List<Task> = emptyList(),
     ) = PlannerDashboard(
         date = LocalDate(2026, 10, 2),
-        aiInsightMessage = "",
         overview = PlannerOverview(totalTaskCount = 5, upcomingEventCount = 0, completedTaskCount = 3, productivityPercent = 60),
         calendar = PlannerCalendarMonth(monthLabel = "Ekim 2026", weekdayLabels = emptyList(), days = emptyList()),
         overdueTasks = overdue,

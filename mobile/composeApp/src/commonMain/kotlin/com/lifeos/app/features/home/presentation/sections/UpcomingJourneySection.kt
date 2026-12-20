@@ -22,7 +22,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.unit.dp
 import com.lifeos.app.core.designsystem.components.AppCard
 import com.lifeos.app.core.designsystem.components.AppIcon
-import com.lifeos.app.core.designsystem.components.AppOutlinedButton
 import com.lifeos.app.core.designsystem.components.AppSecondaryButton
 import com.lifeos.app.core.designsystem.components.EmptyState
 import com.lifeos.app.core.designsystem.components.PhotoOverlayCard
@@ -44,8 +43,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 @Composable
 fun UpcomingJourneySection(
     journey: UpcomingJourney?,
-    onViewMapClick: () -> Unit,
-    onPackingListClick: () -> Unit,
+    onViewTripsClick: () -> Unit,
     onCreateTripClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -83,9 +81,7 @@ fun UpcomingJourneySection(
                 Column(modifier = Modifier.padding(LifeOSSpacing.lg)) {
                     JourneyDetailsRow(journey = journey)
                     Spacer(modifier = Modifier.height(LifeOSSpacing.lg))
-                    AppSecondaryButton(text = HomeStrings.JOURNEY_VIEW_MAP, onClick = onViewMapClick)
-                    Spacer(modifier = Modifier.height(LifeOSSpacing.sm))
-                    AppOutlinedButton(text = HomeStrings.JOURNEY_PACKING_LIST, onClick = onPackingListClick)
+                    AppSecondaryButton(text = HomeStrings.JOURNEY_VIEW_TRIPS, onClick = onViewTripsClick)
                 }
             }
         }
@@ -97,17 +93,6 @@ private fun JourneyCoverImage(journey: UpcomingJourney) {
     PhotoOverlayCard(
         imageUrl = journey.coverImageUrl,
         contentDescription = journey.destinationName,
-        // No weather chip at all when there's no real weather data (Travel's
-        // backend has none) — an honest omission, not a placeholder reading.
-        topEndContent = journey.weatherTemperatureCelsius?.let { celsius ->
-            {
-                StatusChip(
-                    label = HomeStrings.journeyWeatherLabel(celsius),
-                    containerColor = Color.White.copy(alpha = 0.85f),
-                    contentColor = MaterialTheme.colorScheme.onSurface,
-                )
-            }
-        },
         bottomContent = {
             Text(text = journey.region, style = LifeOSTextStyles.overline, color = Color.White)
             Text(
@@ -184,7 +169,6 @@ private fun UpcomingJourneySectionPreview() {
                 destinationName = "Kapadokya",
                 region = "Türkiye",
                 daysRemaining = 3,
-                weatherTemperatureCelsius = 22,
                 flightCode = "AF084",
                 flightGate = "L2",
                 flightDepartureLabel = "10:45 Kalkış",
@@ -192,8 +176,7 @@ private fun UpcomingJourneySectionPreview() {
                 hotelRoomType = "Deluxe Mağara Süiti",
                 coverImageUrl = null,
             ),
-            onViewMapClick = {},
-            onPackingListClick = {},
+            onViewTripsClick = {},
             onCreateTripClick = {},
         )
     }
@@ -205,8 +188,7 @@ private fun UpcomingJourneySectionEmptyPreview() {
     LifeOSTheme {
         UpcomingJourneySection(
             journey = null,
-            onViewMapClick = {},
-            onPackingListClick = {},
+            onViewTripsClick = {},
             onCreateTripClick = {},
         )
     }

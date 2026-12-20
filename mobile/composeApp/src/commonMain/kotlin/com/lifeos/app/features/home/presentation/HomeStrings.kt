@@ -15,20 +15,21 @@ internal object HomeStrings {
     const val GREETING_MORNING = "Günaydın"
     const val GREETING_AFTERNOON = "İyi günler"
     const val GREETING_EVENING = "İyi akşamlar"
-    const val GREETING_SUBTITLE = "Bugünkü özetiniz yapay zeka tarafından hazırlandı"
+    const val GREETING_SUBTITLE = "Görevlerin ve seyahatlerin bir arada"
     const val SETTINGS_CONTENT_DESCRIPTION = "Ayarlar"
     const val AVATAR_CONTENT_DESCRIPTION = "Profil fotoğrafı"
 
     // Intelligent Hub — home.png "Your day at a glance."
-    const val HUB_EYEBROW = "AKILLI MERKEZ"
+    const val HUB_EYEBROW = "GÜNLÜK ÖZET"
     const val HUB_TITLE = "Gününüze genel bakış."
-    const val HUB_COMPLETE_CHECKLIST = "Kontrol Listesini Tamamla"
-    const val HUB_VIEW_TRIP = "Seyahati Görüntüle"
+    const val HUB_EMPTY = "Bugün için bekleyen görevin veya yaklaşan seyahatin yok."
+    const val HUB_VIEW_TASKS = "Görevleri Görüntüle"
+    const val HUB_VIEW_TRIP = "Seyahatleri Görüntüle"
     // Built from real Planner/Travel data (Iteration 4) — no PACKING/WEATHER
     // equivalent exists since neither backend has that data; see
     // HomeViewModel's highlight-building KDoc.
     fun hubTripHighlight(daysUntilStart: Int): String = "Seyahatiniz $daysUntilStart gün sonra başlıyor"
-    fun hubTaskHighlight(count: Int): String = "Bugün için $count önemli göreviniz var"
+    fun hubTaskHighlight(count: Int): String = "Bugün tamamlanmamış $count görevin var"
 
     // Quick Actions — home.png "New Task / Create Trip / Ask AI / Notes"
     const val QUICK_ACTION_NEW_TASK = "Yeni Görev"
@@ -38,10 +39,7 @@ internal object HomeStrings {
     // Overview — home.png "Overview" / "TASKS COMPLETED" / "PRODUCTIVITY SCORE"
     const val OVERVIEW_TITLE = "Genel Bakış"
     const val OVERVIEW_TASKS_COMPLETED_LABEL = "TAMAMLANAN GÖREVLER"
-    const val OVERVIEW_PRODUCTIVITY_LABEL = "VERİMLİLİK PUANI"
-    const val OVERVIEW_VIEW_INSIGHTS = "Detaylı İçgörüleri Görüntüle"
-    fun overviewProductivitySummary(deltaPercent: Int): String =
-        "Verimliliğiniz geçen haftaya göre %$deltaPercent daha yüksek. Harika iş!"
+    const val OVERVIEW_COMPLETION_RATE_LABEL = "TAMAMLAMA ORANI"
 
     // Today's Priorities — home.png "Today's Priority" / "Manage All"
     const val PRIORITIES_TITLE = "Bugünün Öncelikleri"
@@ -61,12 +59,10 @@ internal object HomeStrings {
     const val JOURNEY_TITLE = "Sıradaki Maceranız"
     const val JOURNEY_FLIGHT_LABEL = "UÇUŞ"
     const val JOURNEY_STAY_LABEL = "KONAKLAMA"
-    const val JOURNEY_VIEW_MAP = "Yolculuk Haritasını Görüntüle"
-    const val JOURNEY_PACKING_LIST = "Paketleme Listesi"
+    const val JOURNEY_VIEW_TRIPS = "Seyahatleri Görüntüle"
     const val JOURNEY_EMPTY_TITLE = "Henüz planlanmış bir seyahatiniz yok"
     const val JOURNEY_EMPTY_DESCRIPTION = "Yapay zeka destekli seyahat planlayıcısıyla ilk seyahatinizi oluşturun."
     fun journeyDaysRemainingLabel(days: Int): String = "$days GÜN KALDI"
-    fun journeyWeatherLabel(celsius: Int): String = "$celsius°"
 
     // Screen-level states
     const val LOAD_ERROR_MESSAGE = "Kontrol paneli yüklenemedi. Lütfen tekrar deneyin."

@@ -10,7 +10,7 @@ package com.lifeos.app.features.home.domain.model
  * summary, and fetching a trip's full detail (an extra itinerary request)
  * just to populate this summary card would be an unnecessary network call.
  *
- * [weatherTemperatureCelsius]/[flightCode]/[flightGate]/[flightDepartureLabel]/
+ * [flightCode]/[flightGate]/[flightDepartureLabel]/
  * [hotelName]/[hotelRoomType] are all nullable — Travel's backend has no
  * weather data at all, no reliable flight model (a single itinerary
  * `location` string can't be split into departure/arrival airports,
@@ -25,7 +25,6 @@ data class UpcomingJourney(
     val destinationName: String,
     val region: String,
     val daysRemaining: Int,
-    val weatherTemperatureCelsius: Int?,
     val flightCode: String?,
     val flightGate: String?,
     val flightDepartureLabel: String?,

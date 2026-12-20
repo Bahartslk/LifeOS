@@ -127,9 +127,6 @@ private fun <T : Any> JsonObjectBuilder.putChange(
  */
 fun PlannerDashboardDto.toDomain(date: LocalDate, calendar: PlannerCalendarMonth): PlannerDashboard = PlannerDashboard(
     date = date,
-    // No backend-authored AI insight exists for this dashboard — left blank
-    // rather than synthesizing placeholder copy.
-    aiInsightMessage = "",
     overview = PlannerOverview(
         totalTaskCount = completedCount + pendingCount,
         upcomingEventCount = upcomingTasks.size,
