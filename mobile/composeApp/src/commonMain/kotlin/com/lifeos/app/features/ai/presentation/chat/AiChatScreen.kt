@@ -93,6 +93,7 @@ private fun AiChatScreen(
         Column(modifier = Modifier.fillMaxSize().padding(paddingValues).imePadding()) {
             if (uiState.showSuggestions) {
                 ChatSuggestions(
+                    enabled = !uiState.isLimitReached,
                     onSuggestionClick = { onEvent(AiChatEvent.SuggestionClicked(it)) },
                     modifier = Modifier.weight(1f),
                 )
@@ -172,7 +173,11 @@ private fun ChatMessageList(
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun ChatSuggestions(onSuggestionClick: (String) -> Unit, modifier: Modifier = Modifier) {
+private fun ChatSuggestions(
+    enabled: Boolean,
+    onSuggestionClick: (String) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -185,6 +190,8 @@ private fun ChatSuggestions(onSuggestionClick: (String) -> Unit, modifier: Modif
             description = AiChatStrings.EMPTY_DESCRIPTION,
             icon = Icons.Filled.AutoAwesome,
         )
+        // With no messages left today a tap could not be sent.
+        if (!enabled) return@Column
         Text(
             text = AiChatStrings.SUGGESTIONS_TITLE,
             style = MaterialTheme.typography.titleSmall,
@@ -210,7 +217,7 @@ private fun ChatSuggestions(onSuggestionClick: (String) -> Unit, modifier: Modif
 @Preview
 @Composable
 private fun AiChatScreenEmptyPreview() {
-    LifeOSTheme { AiChatScreen(uiState = AiChatUiState(), onEvent = {}, onNavigateBack = {}) }
+    LifeOSTheme { AiChatScreen(uiState = AiChatUiState(remainingMessages = 5), onEvent = {}, onNavigateBack = {}) }
 }
 
 @Preview

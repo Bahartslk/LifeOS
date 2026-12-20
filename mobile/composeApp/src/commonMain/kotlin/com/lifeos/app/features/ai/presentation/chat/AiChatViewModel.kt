@@ -7,6 +7,7 @@ import com.lifeos.app.features.ai.domain.model.ChatDailyLimitReachedException
 import com.lifeos.app.features.ai.domain.model.ChatRole
 import com.lifeos.app.features.ai.domain.model.ChatTurn
 import com.lifeos.app.features.ai.domain.usecase.AddSuggestedTaskUseCase
+import com.lifeos.app.features.ai.domain.usecase.GetRemainingChatMessagesUseCase
 import com.lifeos.app.features.ai.domain.usecase.SendChatMessageUseCase
 import com.lifeos.app.features.ai.presentation.AiAssistantStrings
 import kotlinx.coroutines.channels.Channel
@@ -34,6 +35,7 @@ import kotlinx.coroutines.launch
  */
 class AiChatViewModel(
     private val sendChatMessage: SendChatMessageUseCase,
+    private val getRemainingMessages: GetRemainingChatMessagesUseCase,
     private val addSuggestedTask: AddSuggestedTaskUseCase,
 ) : ViewModel() {
 
@@ -47,6 +49,26 @@ class AiChatViewModel(
 
     /** The message whose suggested task is open in the form. */
     private var editedMessageId: Long? = null
+
+    init {
+        loadRemainingMessages()
+    }
+
+    /**
+     * Shows today's remaining messages before the first one is sent. Once a
+     * message is on its way its own reply brings the newer count, so a late
+     * answer here is ignored. If this fails the count just stays hidden.
+     */
+    private fun loadRemainingMessages() {
+        viewModelScope.launch {
+            getRemainingMessages().onSuccess { remaining ->
+                _uiState.update {
+                    if (it.messages.isNotEmpty()) return@update it
+                    it.copy(remainingMessages = remaining, isLimitReached = remaining <= 0)
+                }
+            }
+        }
+    }
 
     fun onEvent(event: AiChatEvent) {
         when (event) {

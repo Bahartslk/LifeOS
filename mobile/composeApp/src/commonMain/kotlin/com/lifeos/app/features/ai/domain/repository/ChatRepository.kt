@@ -13,4 +13,7 @@ interface ChatRepository {
      * the AI provider's quota is.
      */
     suspend fun sendMessage(message: String, history: List<ChatTurn>): Result<ChatReply>
+
+    /** How many chat messages the user can still send today; asking uses none of them up. */
+    suspend fun getRemainingMessages(): Result<Int>
 }
