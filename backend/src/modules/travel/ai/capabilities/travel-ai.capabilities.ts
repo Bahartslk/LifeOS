@@ -54,7 +54,8 @@ export const TRIP_DRAFT: AiCapabilityDefinition<TripDraftResult> = {
   maxTokens: 500,
 };
 
-const ITINERARY_DAY_SCHEMA = z.object({
+/** Also used by the trip planner (`trip-plan.capability.ts`). */
+export const ITINERARY_DAY_SCHEMA = z.object({
   day: z.number().int().positive(),
   date: z.string().regex(DATE_PATTERN).nullable(),
   morning: z.string().min(1),
@@ -113,7 +114,8 @@ export const BUDGET_ANALYSIS: AiCapabilityDefinition<BudgetAnalysisResult> = {
   maxTokens: 600,
 };
 
-const PACKING_CATEGORY_SCHEMA = z.object({
+/** Also used by the trip planner (`trip-plan.capability.ts`). */
+export const PACKING_CATEGORY_SCHEMA = z.object({
   category: z.string().min(1),
   items: z.array(z.string().min(1)).min(1),
 });

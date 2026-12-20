@@ -117,6 +117,7 @@ model User {
   tasks                   Task[]
   trips                   Trip[]
   aiChatUsage             AiChatUsage[]
+  aiTripPlanUsage         AiTripPlanUsage[]
   passwordResetCodes      PasswordResetCode[]
   deviceTokens            DeviceToken[]
   notificationDeliveries  NotificationDelivery[]
@@ -143,6 +144,24 @@ model AiChatUsage {
   // Also serves the (user, day) lookup; no separate index needed.
   @@unique([userId, usageDate])
   @@map("ai_chat_usage")
+}
+
+/// How many AI trip plans a user generated on one day (docs/09-ai-features.md
+/// #ai-trip-planner), for the per-user daily limit (`AI_TRIP_PLAN_DAILY_LIMIT`).
+/// Same rules as `AiChatUsage`: one row per user per day in the user's own
+/// `timezone`, reserved with one atomic upsert before the AI call, no content.
+model AiTripPlanUsage {
+  id        String   @id @default(uuid()) @db.Uuid
+  userId    String   @map("user_id") @db.Uuid
+  usageDate DateTime @map("usage_date") @db.Date
+  planCount Int      @default(0) @map("plan_count")
+  createdAt DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Also serves the (user, day) lookup; no separate index needed.
+  @@unique([userId, usageDate])
+  @@map("ai_trip_plan_usage")
 }
 
 /// A one-time 6-digit code for resetting a forgotten password
@@ -446,6 +465,14 @@ enum ItineraryItemType {
   OTHER
 }
 
+/// The part of the day an `ItineraryItem` belongs to when it has no clock
+/// time, as in an AI plan (morning/afternoon/evening suggestions).
+enum DayPeriod {
+  MORNING
+  AFTERNOON
+  EVENING
+}
+
 /// Optional sub-classification, only meaningful when `ItineraryItem.type`
 /// is `TRANSPORTATION` — validated in `ItineraryService`, not by the schema
 /// (Prisma can't express a conditional column constraint). Kept as a plain
@@ -501,9 +528,17 @@ model Trip {
   endDate        DateTime        @map("end_date") @db.Date
   status         TripStatus      @default(PLANNED)
   category       TripCategory    @default(RELAX)
+  /// Deprecated, like `windSpeedKmh`: older app versions stored an invented
+  /// forecast here. Still accepted for them; the current app neither sends
+  /// nor shows either value.
   weatherTemperatureCelsius Int? @map("weather_temperature_celsius")
   windSpeedKmh   Int?            @map("wind_speed_kmh")
   coverImageUrl  String?         @map("cover_image_url")
+  /// The parts of an accepted AI plan that aren't itinerary items: summary,
+  /// tips, budget split and packing list (`TripAiPlanDto`). `null` for a trip
+  /// without an AI plan. Json, not tables: it is written once, read as a
+  /// whole, and validated at the DTO layer.
+  aiPlan         Json?           @map("ai_plan")
   createdAt      DateTime        @default(now()) @map("created_at") @db.Timestamptz
   updatedAt      DateTime        @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt      DateTime?       @map("deleted_at") @db.Timestamptz
@@ -542,6 +577,7 @@ model ItineraryItem {
   date               DateTime            @db.Date
   startTime          DateTime?           @map("start_time") @db.Time
   endTime            DateTime?           @map("end_time") @db.Time
+  dayPeriod          DayPeriod?          @map("day_period")
   location           String?
   orderIndex         Int                 @map("order_index")
   type               ItineraryItemType

@@ -1,9 +1,10 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
-import { Trip, TripCategory, TripStatus } from '@prisma/client';
+import { Prisma, Trip, TripCategory, TripStatus } from '@prisma/client';
 import { fromDbDate, toDbDate } from '../../common/utils/date-time.util';
 import { TripsRepository } from './repositories/trips.repository';
 import { ItineraryItemsRepository } from './repositories/itinerary-items.repository';
 import { CreateTripDto } from './dto/create-trip.dto';
+import { TripAiPlanDto } from './dto/trip-ai-plan.dto';
 import { UpdateTripDto } from './dto/update-trip.dto';
 import { TripQueryDto } from './dto/trip-query.dto';
 import { TripResponseDto } from './dto/trip-response.dto';
@@ -12,6 +13,11 @@ import { TravelDashboardResponseDto } from './dto/dashboard-response.dto';
 import { toItineraryItemResponse } from './utils/itinerary-item-mapper.util';
 
 type SortField = 'startDate' | 'createdAt';
+
+/** A DTO instance as plain JSON, the form Prisma's `Json` columns take. */
+function toJsonObject(value: object): Prisma.InputJsonObject {
+  return JSON.parse(JSON.stringify(value)) as Prisma.InputJsonObject;
+}
 
 /**
  * Trip CRUD + dashboard business logic — controllers stay thin, mirroring
@@ -39,6 +45,7 @@ export class TravelService {
 
   async createTrip(userId: string, dto: CreateTripDto): Promise<TripResponseDto> {
     this.assertDateRange(dto.startDate, dto.endDate);
+    this.assertItineraryWithinTrip(dto);
 
     const trip = await this.tripsRepository.create({
       userId,
@@ -52,6 +59,12 @@ export class TravelService {
       weatherTemperatureCelsius: dto.weatherTemperatureCelsius ?? null,
       windSpeedKmh: dto.windSpeedKmh ?? null,
       coverImageUrl: dto.coverImageUrl ?? null,
+      aiPlan: dto.aiPlan ? toJsonObject(dto.aiPlan) : null,
+      itinerary: (dto.itinerary ?? []).map((entry) => ({
+        title: entry.text,
+        date: toDbDate(entry.date),
+        dayPeriod: entry.period,
+      })),
     });
 
     return this.toResponse(trip);
@@ -176,6 +189,15 @@ export class TravelService {
     }
   }
 
+  private assertItineraryWithinTrip(dto: CreateTripDto): void {
+    const outside = dto.itinerary?.find(
+      (entry) => entry.date < dto.startDate || entry.date > dto.endDate,
+    );
+    if (outside) {
+      throw new BadRequestException(`itinerary date ${outside.date} is outside the trip's dates.`);
+    }
+  }
+
   private parseSort(sort: string | undefined): { field: SortField; direction: 'asc' | 'desc' } {
     if (!sort) return { field: 'startDate', direction: 'asc' };
     const direction = sort.startsWith('-') ? 'desc' : 'asc';
@@ -201,6 +223,8 @@ export class TravelService {
       weatherTemperatureCelsius: trip.weatherTemperatureCelsius,
       windSpeedKmh: trip.windSpeedKmh,
       coverImageUrl: trip.coverImageUrl,
+      // Written only from a validated `TripAiPlanDto`, so the stored shape is known.
+      aiPlan: trip.aiPlan as unknown as TripAiPlanDto | null,
       createdAt: trip.createdAt,
       updatedAt: trip.updatedAt,
     };

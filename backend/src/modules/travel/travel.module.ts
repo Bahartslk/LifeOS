@@ -1,14 +1,17 @@
 import { forwardRef, Module } from '@nestjs/common';
 import { AiModule } from '../ai/ai.module';
 import { PlannerModule } from '../planner/planner.module';
+import { UsersModule } from '../users/users.module';
 import { TravelAiController } from './ai/travel-ai.controller';
 import { TravelAiService } from './ai/travel-ai.service';
+import { TripPlanService } from './ai/trip-plan.service';
 import { TravelController } from './travel.controller';
 import { ItineraryController } from './itinerary.controller';
 import { TravelService } from './travel.service';
 import { ItineraryService } from './itinerary.service';
 import { TripsRepository } from './repositories/trips.repository';
 import { ItineraryItemsRepository } from './repositories/itinerary-items.repository';
+import { TripPlanUsageRepository } from './repositories/trip-plan-usage.repository';
 
 /**
  * Sprint 16.0 (Travel Backend): trip CRUD, itinerary CRUD + reorder, and
@@ -44,9 +47,12 @@ import { ItineraryItemsRepository } from './repositories/itinerary-items.reposit
  * with `forwardRef()` on both sides, the same pattern Sprint 19 used for
  * the `PlannerModule` pair, and re-verified empirically by booting the app
  * (build success alone does not prove Nest's runtime DI graph resolves).
+ *
+ * The trip planner (`TripPlanService`, `POST /travel/ai/trips/preview`) also
+ * needs `UsersModule`, for the time zone its daily limit is counted in.
  */
 @Module({
-  imports: [forwardRef(() => PlannerModule), forwardRef(() => AiModule)],
+  imports: [UsersModule, forwardRef(() => PlannerModule), forwardRef(() => AiModule)],
   controllers: [TravelController, ItineraryController, TravelAiController],
   providers: [
     TravelService,
@@ -54,6 +60,8 @@ import { ItineraryItemsRepository } from './repositories/itinerary-items.reposit
     TripsRepository,
     ItineraryItemsRepository,
     TravelAiService,
+    TripPlanService,
+    TripPlanUsageRepository,
   ],
   exports: [TravelService],
 })

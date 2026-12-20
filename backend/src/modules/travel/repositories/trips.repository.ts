@@ -1,6 +1,20 @@
 import { Injectable } from '@nestjs/common';
-import { Prisma, Trip, TripCategory, TripStatus } from '@prisma/client';
+import {
+  DayPeriod,
+  ItineraryItemType,
+  Prisma,
+  Trip,
+  TripCategory,
+  TripStatus,
+} from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
+
+/** One entry of a trip's program saved together with the trip; `orderIndex` follows the array order. */
+export interface TripItineraryEntryData {
+  title: string;
+  date: Date;
+  dayPeriod: DayPeriod;
+}
 
 export interface CreateTripData {
   userId: string;
@@ -14,6 +28,8 @@ export interface CreateTripData {
   weatherTemperatureCelsius: number | null;
   windSpeedKmh: number | null;
   coverImageUrl: string | null;
+  aiPlan: Prisma.InputJsonObject | null;
+  itinerary: TripItineraryEntryData[];
 }
 
 export type UpdateTripData = Partial<
@@ -55,6 +71,7 @@ export interface FindManyResult {
 export class TripsRepository {
   constructor(private readonly prisma: PrismaService) {}
 
+  /** Writes the trip and its program together, so a trip is never saved with half of its days. */
   create(data: CreateTripData): Promise<Trip> {
     return this.prisma.trip.create({
       data: {
@@ -69,7 +86,15 @@ export class TripsRepository {
         weatherTemperatureCelsius: data.weatherTemperatureCelsius,
         windSpeedKmh: data.windSpeedKmh,
         coverImageUrl: data.coverImageUrl,
+        aiPlan: data.aiPlan ?? undefined,
         status: TripStatus.PLANNED,
+        itineraryItems: {
+          create: data.itinerary.map((entry, orderIndex) => ({
+            ...entry,
+            orderIndex,
+            type: ItineraryItemType.ACTIVITY,
+          })),
+        },
       },
     });
   }
