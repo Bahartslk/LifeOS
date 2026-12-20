@@ -6,6 +6,10 @@ export interface AiGenerateOptions {
   topK?: number;
   maxTokens?: number;
   timeoutMs?: number;
+  /** Also try the provider's next model after a timeout, not only after a 429/503. For long answers, where an overloaded model may hang without ever answering. */
+  tryNextModelOnTimeout?: boolean;
+  /** JSON Schema the model must follow while writing. A provider without such a feature ignores it. */
+  responseJsonSchema?: Record<string, unknown>;
 }
 
 export interface AiGenerateRequest {

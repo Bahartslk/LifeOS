@@ -59,10 +59,9 @@ export class GeminiProvider implements AiProvider {
         });
       } catch (error) {
         const next = models[index + 1];
-        if (next && this.shouldTryNextModel(error)) {
-          this.logger.warn(
-            `Gemini model "${model}" answered ${(error as ApiError).status}; trying "${next}".`,
-          );
+        if (next && this.shouldTryNextModel(error, request)) {
+          const reason = error instanceof ApiError ? `answered ${error.status}` : 'timed out';
+          this.logger.warn(`Gemini model "${model}" ${reason}; trying "${next}".`);
           continue;
         }
         throw this.normalizeError(error);
@@ -90,6 +89,10 @@ export class GeminiProvider implements AiProvider {
             topK: request.options?.topK ?? this.aiConfig.topK,
             maxOutputTokens: request.options?.maxTokens ?? this.aiConfig.maxTokens,
             ...(thinkingConfig && { thinkingConfig }),
+            ...(request.options?.responseJsonSchema && {
+              responseMimeType: 'application/json',
+              responseJsonSchema: request.options.responseJsonSchema,
+            }),
             abortSignal: signal,
           },
         }),
@@ -100,15 +103,23 @@ export class GeminiProvider implements AiProvider {
   /**
    * Only a used-up quota (429) or an overloaded model (503) moves on to the
    * next model: each Gemini model has its own free-tier quota and load.
-   * Any other failure (a timeout, a rejected request) would most likely
-   * repeat on the next model too, so it is not passed down the chain.
+   * Any other failure would most likely repeat on the next model too, so it
+   * is not passed down the chain, and neither is a timeout unless the request
+   * asks for it (`tryNextModelOnTimeout`).
    */
-  private shouldTryNextModel(error: unknown): boolean {
+  private shouldTryNextModel(error: unknown, request: AiGenerateRequest): boolean {
+    if (this.isTimeout(error)) {
+      return request.options?.tryNextModelOnTimeout ?? false;
+    }
     return (
       error instanceof ApiError &&
       (error.status === HttpStatus.TOO_MANY_REQUESTS ||
         error.status === HttpStatus.SERVICE_UNAVAILABLE)
     );
+  }
+
+  private isTimeout(error: unknown): boolean {
+    return error instanceof Error && error.name === 'AbortError';
   }
 
   private getClient(): GoogleGenAI {
@@ -136,7 +147,7 @@ export class GeminiProvider implements AiProvider {
       `Gemini request failed: ${error instanceof Error ? error.message : 'unknown error'}`,
     );
 
-    if (error instanceof Error && error.name === 'AbortError') {
+    if (this.isTimeout(error)) {
       return new ProviderTimeoutException(this.id);
     }
     if (error instanceof ApiError) {

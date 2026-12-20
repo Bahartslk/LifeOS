@@ -27,6 +27,8 @@ export interface AiGenerationRequestDto {
   preferredProviderId?: ProviderId;
   /** Default `true`. `false` disables fallback for this call regardless of `AI_FALLBACK_ENABLED` — never the reverse (global config can only further restrict, never force fallback on). See `AiFallbackExecutor`. */
   fallbackAllowed?: boolean;
+  /** Retries per provider after a transient failure; omitted = `AI_RETRY_COUNT`. */
+  maxRetries?: number;
   /** Logging-only metadata (e.g. `AiCapabilityDefinition.id`) — never used for routing/behavior, purely so `AiService.logCall` can attribute a log line to the capability that issued it. */
   capabilityId?: string;
   contextOptions?: BuildContextOptions;
