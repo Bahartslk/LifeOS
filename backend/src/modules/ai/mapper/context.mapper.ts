@@ -1,3 +1,4 @@
+import { TripStatus } from '@prisma/client';
 import { PlannerDashboardResponseDto } from '../../planner/dto/dashboard-response.dto';
 import { TaskResponseDto } from '../../planner/dto/task-response.dto';
 import { TravelDashboardResponseDto } from '../../travel/dto/dashboard-response.dto';
@@ -66,14 +67,14 @@ export function toPlannerContext(dashboard: PlannerDashboardResponseDto): AiPlan
   };
 }
 
-function toTripSummary(trip: TripResponseDto): AiTravelTripSummary {
+function toTripSummary(trip: TripResponseDto, status: TripStatus): AiTravelTripSummary {
   return {
     title: trip.title,
     destination: trip.destination,
     country: trip.country,
     startDate: trip.startDate,
     endDate: trip.endDate,
-    status: trip.status,
+    status,
   };
 }
 
@@ -87,14 +88,36 @@ function toItineraryItemSummary(item: ItineraryItemResponseDto): AiItineraryItem
   };
 }
 
-export function toTravelContext(dashboard: TravelDashboardResponseDto): AiTravelContext {
+/**
+ * Splits the trips by their dates, not by the stored `status`: nothing moves
+ * that column forward as days pass, so a finished trip is still `PLANNED`
+ * there. `today` is "YYYY-MM-DD" in the user's timezone; a trip is in
+ * progress from its start date up to and including its end date. Trips that
+ * are over are left out, with their itinerary items. Cancelled and completed
+ * trips never get here (see `TravelService.getDashboard`).
+ */
+export function toTravelContext(
+  dashboard: TravelDashboardResponseDto,
+  today: string,
+): AiTravelContext {
+  // "YYYY-MM-DD" strings compare in date order.
+  const current = [...dashboard.activeTrips, ...dashboard.upcomingTrips]
+    .filter((trip) => trip.endDate >= today)
+    .sort((a, b) => a.startDate.localeCompare(b.startDate));
+  const currentIds = new Set(current.map((trip) => trip.id));
+  const upcoming = current.filter((trip) => trip.startDate > today);
+  const active = current.filter((trip) => trip.startDate <= today);
+
   return {
-    upcomingTrips: dashboard.upcomingTrips
+    upcomingTrips: upcoming
       .slice(0, MAX_CONTEXT_TRIPS_PER_SECTION)
-      .map(toTripSummary),
-    activeTrips: dashboard.activeTrips.slice(0, MAX_CONTEXT_TRIPS_PER_SECTION).map(toTripSummary),
-    nextDestination: dashboard.nextDestination,
+      .map((trip) => toTripSummary(trip, TripStatus.PLANNED)),
+    activeTrips: active
+      .slice(0, MAX_CONTEXT_TRIPS_PER_SECTION)
+      .map((trip) => toTripSummary(trip, TripStatus.ONGOING)),
+    nextDestination: upcoming[0]?.destination ?? null,
     upcomingItineraryItems: dashboard.upcomingItineraryItems
+      .filter((item) => item.date >= today && currentIds.has(item.tripId))
       .slice(0, MAX_CONTEXT_ITINERARY_ITEMS)
       .map(toItineraryItemSummary),
     tripCount: dashboard.tripCount,

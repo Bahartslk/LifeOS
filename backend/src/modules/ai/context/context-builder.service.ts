@@ -1,4 +1,5 @@
 import { Injectable } from '@nestjs/common';
+import { todayInTimeZone } from '../../../common/utils/date-time.util';
 import { PlannerService } from '../../planner/planner.service';
 import { TravelService } from '../../travel/travel.service';
 import { UsersService } from '../../users/users.service';
@@ -46,12 +47,16 @@ export class ContextBuilder {
       includeTravel ? this.travelService.getDashboard(userId) : Promise.resolve(null),
     ]);
 
+    const now = new Date();
+
     return {
       user: toUserContext(profile),
       preferences: toUserPreferences(profile),
       planner: plannerDashboard ? toPlannerContext(plannerDashboard) : null,
-      travel: travelDashboard ? toTravelContext(travelDashboard) : null,
-      metadata: { userId, generatedAt: new Date().toISOString() },
+      travel: travelDashboard
+        ? toTravelContext(travelDashboard, todayInTimeZone(profile.timezone, now))
+        : null,
+      metadata: { userId, generatedAt: now.toISOString() },
       conversation: [],
     };
   }
