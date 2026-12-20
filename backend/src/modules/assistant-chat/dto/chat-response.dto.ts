@@ -31,6 +31,19 @@ export class ChatTaskSuggestionDto implements TaskSuggestion {
   reminderMinutesBefore!: number | null;
 }
 
+/** `GET /ai/chat/usage`'s response. */
+export class ChatUsageResponseDto {
+  @ApiProperty({
+    minimum: 0,
+    example: 5,
+    description: "Chat messages the user can still send today (in the user's own time zone).",
+  })
+  remainingMessages!: number;
+
+  @ApiProperty({ minimum: 0, example: 5, description: 'Messages allowed per day.' })
+  dailyLimit!: number;
+}
+
 /** `POST /ai/chat`'s response. */
 export class ChatResponseDto {
   @ApiProperty({

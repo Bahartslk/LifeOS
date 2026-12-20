@@ -26,6 +26,7 @@ function makeService(options: { used?: number | null; timezone?: string | null }
   });
   const reserve = jest.fn().mockResolvedValue(options.used === undefined ? 1 : options.used);
   const release = jest.fn().mockResolvedValue(undefined);
+  const countUsed = jest.fn().mockResolvedValue(options.used ?? 0);
   const findById = jest
     .fn()
     .mockResolvedValue(
@@ -37,10 +38,10 @@ function makeService(options: { used?: number | null; timezone?: string | null }
   const service = new AssistantChatService(
     { run } as unknown as AiCapabilityService,
     { findById } as unknown as UsersService,
-    { reserve, release } as unknown as ChatUsageRepository,
+    { reserve, release, countUsed } as unknown as ChatUsageRepository,
     { get: () => DAILY_LIMIT } as unknown as ConfigService<AppConfig, true>,
   );
-  return { service, run, reserve, release };
+  return { service, run, reserve, release, countUsed };
 }
 
 describe('AssistantChatService', () => {
@@ -102,6 +103,36 @@ describe('AssistantChatService', () => {
       ProviderRateLimitException,
     );
     expect(release).toHaveBeenCalledWith('user-1', reserve.mock.calls[0][1]);
+  });
+
+  describe('getUsage', () => {
+    it.each([
+      ['all of them before the first message', 0, 5],
+      ['what is left after some', 2, 3],
+      ['0 at the limit', 5, 0],
+      ['0 when the limit was lowered below the count', 8, 0],
+    ])('reports %s, using none up', async (_label, used, remainingMessages) => {
+      const { service, run, reserve } = makeService({ used });
+
+      await expect(service.getUsage('user-1')).resolves.toEqual({
+        remainingMessages,
+        dailyLimit: DAILY_LIMIT,
+      });
+      expect(reserve).not.toHaveBeenCalled();
+      expect(run).not.toHaveBeenCalled();
+    });
+
+    it("counts the day in the user's own time zone", async () => {
+      // 22:30 UTC on the 20th is already the 21st in Istanbul.
+      jest.useFakeTimers({ now: new Date('2026-12-20T22:30:00Z'), doNotFake: ['nextTick'] });
+      const istanbul = makeService();
+      await istanbul.service.getUsage('user-1');
+      expect(istanbul.countUsed).toHaveBeenCalledWith('user-1', '2026-12-21');
+
+      const london = makeService({ timezone: 'Europe/London' });
+      await london.service.getUsage('user-1');
+      expect(london.countUsed).toHaveBeenCalledWith('user-1', '2026-12-20');
+    });
   });
 
   describe('task suggestions', () => {
