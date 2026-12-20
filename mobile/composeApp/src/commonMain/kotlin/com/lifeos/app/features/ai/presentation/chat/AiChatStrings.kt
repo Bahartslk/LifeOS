@@ -14,7 +14,7 @@ object AiChatStrings {
     const val SEND_ERROR_MESSAGE = "Mesaj gönderilemedi. Bağlantını kontrol edip tekrar dene."
     const val LIMIT_REACHED_MESSAGE = "Bugünlük mesaj hakkın doldu, yarın görüşürüz."
     const val EMPTY_TITLE = "Asistana sor"
-    const val EMPTY_DESCRIPTION = "Görevlerin ve seyahatlerin hakkında kısa sorular sorabilirsin. Asistan yalnızca öneri yapar."
+    const val EMPTY_DESCRIPTION = "Görevlerin ve seyahatlerin hakkında kısa sorular sorabilirsin. Görev eklemesini istersen hazırlar, onaylayınca ajandana eklenir."
     const val SUGGESTIONS_TITLE = "Örnek sorular"
     const val ENTRY_ACTION = "Asistanla sohbet et"
 
@@ -23,6 +23,23 @@ object AiChatStrings {
         "Yarına nasıl hazırlanayım?",
         "Bu hafta neleri yetiştirmeliyim?",
     )
+
+    const val SUGGESTED_TASK_LABEL = "Yeni görev"
+    const val SUGGESTED_MEETING_LABEL = "Yeni toplantı"
+    const val SUGGESTED_DATE_LABEL = "Tarih"
+    const val SUGGESTED_TIME_LABEL = "Saat"
+    const val SUGGESTED_TIME_NONE = "Belirtilmedi"
+    const val SUGGESTED_REMINDER_LABEL = "Hatırlatma"
+    const val SUGGESTED_REMINDER_NONE = "Yok"
+    const val SUGGESTED_EDIT_ACTION = "Düzenle"
+    const val SUGGESTED_ADD_ERROR = "Eklenemedi. Bağlantını kontrol edip tekrar dene."
+    const val PAST_TASK_TITLE = "Bu zaman geçmiş"
+    const val PAST_TASK_MESSAGE =
+        "Seçilen zaman ya da hatırlatması geçti, bu yüzden bildirim gelmeyebilir. Yine de eklemek istiyor musun?"
+    const val PAST_TASK_CONFIRM = "Yine de ekle"
+    const val PAST_TASK_DISMISS = "Vazgeç"
+
+    fun suggestedEditDescription(title: String) = "$title düzenle"
 
     fun remainingMessages(count: Int) = "Bugün $count mesaj hakkın kaldı"
 

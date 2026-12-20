@@ -26,6 +26,7 @@ import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
 import com.lifeos.app.core.presentation.CollectActions
 import com.lifeos.app.features.planner.domain.model.TaskCategory
+import com.lifeos.app.features.planner.domain.model.TaskDraft
 import com.lifeos.app.features.planner.domain.model.TaskPriority
 import com.lifeos.app.features.planner.domain.model.TaskType
 import kotlinx.datetime.LocalTime
@@ -54,13 +55,18 @@ import org.koin.core.parameter.parametersOf
  * split established by every other feature.
  *
  * With a [taskId] the same form edits that task (issue #39) instead of
- * creating a new one.
+ * creating a new one. With a [draft] a new task's form opens filled, and
+ * [onDraftSaved] is called instead of [onNavigateBack] once it is saved.
  */
 @Composable
 fun CreateTaskRoute(
     onNavigateBack: () -> Unit,
     taskId: String? = null,
-    viewModel: CreateTaskViewModel = koinViewModel(parameters = taskId?.let { id -> { parametersOf(id) } }),
+    draft: TaskDraft? = null,
+    onDraftSaved: () -> Unit = onNavigateBack,
+    viewModel: CreateTaskViewModel = koinViewModel(
+        parameters = (taskId ?: draft)?.let { start -> { parametersOf(start) } },
+    ),
 ) {
     val uiState by viewModel.uiState.collectAsState()
     val snackbarHostState = remember { SnackbarHostState() }
@@ -68,6 +74,7 @@ fun CreateTaskRoute(
     CollectActions(viewModel.actions) { action ->
         when (action) {
             CreateTaskAction.NavigateBack -> onNavigateBack()
+            CreateTaskAction.DraftSaved -> onDraftSaved()
             is CreateTaskAction.ShowMessage -> snackbarHostState.showSnackbar(action.message)
         }
     }

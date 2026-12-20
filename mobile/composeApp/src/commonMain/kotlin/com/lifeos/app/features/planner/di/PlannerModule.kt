@@ -2,6 +2,7 @@ package com.lifeos.app.features.planner.di
 
 import com.lifeos.app.features.planner.data.remote.PlannerRemoteDataSource
 import com.lifeos.app.features.planner.data.repository.PlannerRepositoryImpl
+import com.lifeos.app.features.planner.domain.model.TaskDraft
 import com.lifeos.app.features.planner.domain.repository.PlannerRepository
 import com.lifeos.app.features.planner.domain.usecase.CreateTaskUseCase
 import com.lifeos.app.features.planner.domain.usecase.UpdateTaskUseCase
@@ -52,13 +53,14 @@ val plannerModule: Module = module {
             deleteTask = get(),
         )
     }
-    // No parameter: Create Task. A task id (`parametersOf(taskId)`): Edit Task.
+    // No parameter: Create Task. A task id: Edit Task. A TaskDraft: Create Task, already filled.
     viewModel { params ->
         CreateTaskViewModel(
             createTask = get(),
             updateTask = get(),
             getTaskDetail = get(),
             taskId = params.getOrNull<String>(),
+            draft = params.getOrNull<TaskDraft>(),
         )
     }
     viewModel { CalendarViewModel(getCalendarMonth = get(), getTasksForDay = get()) }

@@ -25,29 +25,52 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import com.lifeos.app.core.designsystem.components.AppTopBar
+import com.lifeos.app.core.designsystem.components.ConfirmationDialog
 import com.lifeos.app.core.designsystem.components.EmptyState
 import com.lifeos.app.core.designsystem.components.SuggestionChip
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
+import com.lifeos.app.core.presentation.CollectActions
 import com.lifeos.app.features.ai.domain.model.ChatRole
 import com.lifeos.app.features.ai.presentation.chat.sections.ChatInputBar
 import com.lifeos.app.features.ai.presentation.chat.sections.ChatMessageBubble
+import com.lifeos.app.features.ai.presentation.chat.sections.SuggestedTaskCard
+import com.lifeos.app.features.planner.domain.model.TaskDraft
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 
-/** The chat screen's route: collects [AiChatViewModel]; back is plain navigation. */
+/**
+ * The chat screen's route: collects [AiChatViewModel]; back is plain navigation.
+ * [onEditDraft] opens Create Task filled with the suggested task, and
+ * [draftSaved] comes back true when it was saved there.
+ */
 @Composable
 fun AiChatRoute(
     onNavigateBack: () -> Unit,
+    onEditDraft: (TaskDraft) -> Unit,
+    draftSaved: Boolean,
+    onDraftSavedHandled: () -> Unit,
     viewModel: AiChatViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    CollectActions(viewModel.actions) { action ->
+        when (action) {
+            is AiChatAction.EditDraft -> onEditDraft(action.draft)
+        }
+    }
+    LaunchedEffect(draftSaved) {
+        if (draftSaved) {
+            viewModel.onEvent(AiChatEvent.EditedTaskSaved)
+            onDraftSavedHandled()
+        }
+    }
     AiChatScreen(uiState = uiState, onEvent = viewModel::onEvent, onNavigateBack = onNavigateBack)
 }
 
@@ -74,7 +97,7 @@ private fun AiChatScreen(
                     modifier = Modifier.weight(1f),
                 )
             } else {
-                ChatMessageList(uiState = uiState, modifier = Modifier.weight(1f))
+                ChatMessageList(uiState = uiState, onEvent = onEvent, modifier = Modifier.weight(1f))
             }
             ChatInputBar(
                 state = uiState,
@@ -84,15 +107,35 @@ private fun AiChatScreen(
             )
         }
     }
+
+    if (uiState.pastWarningMessageId != null) {
+        ConfirmationDialog(
+            title = AiChatStrings.PAST_TASK_TITLE,
+            message = AiChatStrings.PAST_TASK_MESSAGE,
+            confirmLabel = AiChatStrings.PAST_TASK_CONFIRM,
+            dismissLabel = AiChatStrings.PAST_TASK_DISMISS,
+            onConfirm = { onEvent(AiChatEvent.PastTaskConfirmed) },
+            onDismiss = { onEvent(AiChatEvent.PastTaskDismissed) },
+        )
+    }
 }
 
 @Composable
-private fun ChatMessageList(uiState: AiChatUiState, modifier: Modifier = Modifier) {
+private fun ChatMessageList(
+    uiState: AiChatUiState,
+    onEvent: (AiChatEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val listState = rememberLazyListState()
     val itemCount = uiState.messages.size + if (uiState.isSending) 1 else 0
 
-    // Keep the newest message (or the typing note) in view.
-    LaunchedEffect(itemCount) {
+    val focusManager = LocalFocusManager.current
+
+    // Keep the newest message (or the typing note) in view. An answer takes the typing note's
+    // place, so the item count alone would not change. A suggested task needs the room to show
+    // its buttons, so the keyboard closes for it.
+    LaunchedEffect(uiState.messages.size, uiState.isSending) {
+        if (uiState.messages.lastOrNull()?.suggestedTask != null) focusManager.clearFocus()
         if (itemCount > 0) listState.animateScrollToItem(itemCount - 1)
     }
 
@@ -102,7 +145,18 @@ private fun ChatMessageList(uiState: AiChatUiState, modifier: Modifier = Modifie
         contentPadding = PaddingValues(horizontal = LifeOSSpacing.lg, vertical = LifeOSSpacing.md),
         verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm),
     ) {
-        items(uiState.messages, key = { it.id }) { message -> ChatMessageBubble(message) }
+        items(uiState.messages, key = { it.id }) { message ->
+            Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm)) {
+                ChatMessageBubble(message)
+                message.suggestedTask?.let { task ->
+                    SuggestedTaskCard(
+                        task = task,
+                        onAddClick = { onEvent(AiChatEvent.AddSuggestedTaskClicked(message.id)) },
+                        onEditClick = { onEvent(AiChatEvent.EditSuggestedTaskClicked(message.id)) },
+                    )
+                }
+            }
+        }
         if (uiState.isSending) {
             item(key = "typing") {
                 Text(

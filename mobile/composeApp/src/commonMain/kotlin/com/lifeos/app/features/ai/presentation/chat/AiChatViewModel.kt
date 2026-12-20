@@ -6,11 +6,14 @@ import com.lifeos.app.features.ai.domain.model.AiQuotaExceededException
 import com.lifeos.app.features.ai.domain.model.ChatDailyLimitReachedException
 import com.lifeos.app.features.ai.domain.model.ChatRole
 import com.lifeos.app.features.ai.domain.model.ChatTurn
+import com.lifeos.app.features.ai.domain.usecase.AddSuggestedTaskUseCase
 import com.lifeos.app.features.ai.domain.usecase.SendChatMessageUseCase
 import com.lifeos.app.features.ai.presentation.AiAssistantStrings
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
@@ -24,15 +27,26 @@ import kotlinx.coroutines.launch
  * The two kinds of `429` are told apart: the daily chat limit closes the
  * input for today, while the AI provider's quota shows the same message as
  * the Daily Brief and still allows a retry.
+ *
+ * A task the assistant prepared becomes a real one only when the user taps
+ * "Ajandaya ekle" (or saves it in the form opened with "Düzenle"). Its status
+ * lives with the message, so a second tap can't add it again.
  */
 class AiChatViewModel(
     private val sendChatMessage: SendChatMessageUseCase,
+    private val addSuggestedTask: AddSuggestedTaskUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AiChatUiState())
     val uiState: StateFlow<AiChatUiState> = _uiState.asStateFlow()
 
+    private val _actions = Channel<AiChatAction>(Channel.BUFFERED)
+    val actions = _actions.receiveAsFlow()
+
     private var nextMessageId = 0L
+
+    /** The message whose suggested task is open in the form. */
+    private var editedMessageId: Long? = null
 
     fun onEvent(event: AiChatEvent) {
         when (event) {
@@ -42,7 +56,52 @@ class AiChatViewModel(
             AiChatEvent.SendClicked -> send(_uiState.value.input)
             is AiChatEvent.SuggestionClicked -> send(event.text)
             AiChatEvent.RetryClicked -> retry()
+            is AiChatEvent.AddSuggestedTaskClicked -> addTask(event.messageId)
+            is AiChatEvent.EditSuggestedTaskClicked -> editTask(event.messageId)
+            AiChatEvent.PastTaskConfirmed -> {
+                val messageId = _uiState.value.pastWarningMessageId ?: return
+                _uiState.update { it.copy(pastWarningMessageId = null) }
+                addTask(messageId, pastConfirmed = true)
+            }
+            AiChatEvent.PastTaskDismissed -> _uiState.update { it.copy(pastWarningMessageId = null) }
+            AiChatEvent.EditedTaskSaved -> {
+                editedMessageId?.let { setSuggestionStatus(it, SuggestionStatus.ADDED) }
+                editedMessageId = null
+            }
         }
+    }
+
+    private fun addTask(messageId: Long, pastConfirmed: Boolean = false) {
+        val task = addableTask(messageId) ?: return
+        if (!pastConfirmed && addSuggestedTask.isPast(task.draft)) {
+            _uiState.update { it.copy(pastWarningMessageId = messageId) }
+            return
+        }
+        setSuggestionStatus(messageId, SuggestionStatus.ADDING)
+        viewModelScope.launch {
+            addSuggestedTask(task.draft)
+                .onSuccess { setSuggestionStatus(messageId, SuggestionStatus.ADDED) }
+                .onFailure { setSuggestionStatus(messageId, SuggestionStatus.FAILED) }
+        }
+    }
+
+    private fun editTask(messageId: Long) {
+        val task = addableTask(messageId) ?: return
+        editedMessageId = messageId
+        viewModelScope.launch { _actions.send(AiChatAction.EditDraft(task.draft)) }
+    }
+
+    /** The message's suggested task, unless it is being added or already was. */
+    private fun addableTask(messageId: Long): SuggestedTaskUi? =
+        _uiState.value.messages.find { it.id == messageId }?.suggestedTask?.takeIf { it.canAdd }
+
+    private fun setSuggestionStatus(messageId: Long, status: SuggestionStatus) = _uiState.update { state ->
+        state.copy(
+            messages = state.messages.map { message ->
+                if (message.id != messageId) return@map message
+                message.copy(suggestedTask = message.suggestedTask?.copy(status = status))
+            },
+        )
     }
 
     private fun send(text: String) {
@@ -85,7 +144,12 @@ class AiChatViewModel(
             sendChatMessage(message.text, history)
                 .onSuccess { reply ->
                     _uiState.update {
-                        val answer = ChatMessageUi(id = nextMessageId++, role = ChatRole.ASSISTANT, text = reply.reply)
+                        val answer = ChatMessageUi(
+                            id = nextMessageId++,
+                            role = ChatRole.ASSISTANT,
+                            text = reply.reply,
+                            suggestedTask = reply.suggestion?.let { draft -> SuggestedTaskUi(draft) },
+                        )
                         it.copy(
                             messages = it.messages.withStatus(message.id, ChatMessageStatus.SENT) + answer,
                             isSending = false,

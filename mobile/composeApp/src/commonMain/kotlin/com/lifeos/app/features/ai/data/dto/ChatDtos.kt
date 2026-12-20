@@ -20,4 +20,16 @@ data class ChatTurnDto(
 data class ChatResponseDto(
     val reply: String,
     val remainingMessages: Int,
+    /** Null (or missing, from an older backend) when there is nothing to offer. */
+    val suggestion: ChatTaskSuggestionDto? = null,
+)
+
+/** `type` is `"TASK"` or `"MEETING"`, `date` `YYYY-MM-DD`, `time` `HH:mm`. */
+@Serializable
+data class ChatTaskSuggestionDto(
+    val type: String,
+    val title: String,
+    val date: String,
+    val time: String? = null,
+    val reminderMinutesBefore: Int? = null,
 )
