@@ -12,10 +12,11 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.Event
+import androidx.compose.material.icons.filled.EventBusy
+import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Photo
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -45,7 +46,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 /**
  * A single trip card, rendering either the Upcoming or Past visual variant
  * based on [trip]'s status (travel-list.png shows two distinct layouts:
- * countdown+weather+status for planned trips, a "COMPLETED" badge+photo
+ * countdown+status for planned trips, a "COMPLETED" badge+photo
  * count for finished ones). One composable with an internal branch, not two
  * near-duplicate components — the same pattern [com.lifeos.app.core.designsystem.components.AppSecondaryButton]
  * already uses for its `onGradient` variants.
@@ -74,8 +75,8 @@ private fun UpcomingTripContent(trip: Trip) {
     PhotoOverlayCard(
         imageUrl = trip.coverImageUrl,
         contentDescription = trip.destinationCity,
-        topStartContent = if (trip.isAiOptimized) {
-            { AiBadge(label = TravelStrings.AI_OPTIMIZED_BADGE, icon = Icons.Filled.AutoAwesome) }
+        topStartContent = if (trip.hasAiPlan) {
+            { AiBadge(label = TravelStrings.AI_PLAN_BADGE, icon = Icons.Filled.AutoAwesome) }
         } else {
             null
         },
@@ -95,18 +96,12 @@ private fun UpcomingTripContent(trip: Trip) {
         modifier = Modifier.fillMaxWidth().padding(all = LifeOSSpacing.lg),
         horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm),
     ) {
-        if (trip.weatherTemperatureCelsius != null) {
-            InfoChip(
-                icon = Icons.Filled.WbSunny,
-                label = TravelStrings.weatherLabel(trip.weatherTemperatureCelsius),
-                modifier = Modifier.weight(1f),
-            )
+        val (icon, label) = when (trip.status) {
+            TripStatus.ONGOING -> Icons.Filled.FlightTakeoff to TravelStrings.STATUS_ONGOING
+            TripStatus.CANCELLED -> Icons.Filled.EventBusy to TravelStrings.STATUS_CANCELLED
+            else -> Icons.Filled.Event to TravelStrings.STATUS_PLANNED
         }
-        InfoChip(
-            icon = Icons.Filled.CheckCircle,
-            label = TravelStrings.STATUS_CONFIRMED,
-            modifier = Modifier.weight(1f),
-        )
+        InfoChip(icon = icon, label = label, modifier = Modifier.weight(1f))
     }
 }
 
@@ -131,20 +126,22 @@ private fun PastTripContent(trip: Trip, onOptionsClick: (() -> Unit)?) {
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(text = trip.dateRangeLabel, style = MaterialTheme.typography.bodySmall)
-            Spacer(modifier = Modifier.height(LifeOSSpacing.xs))
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                AppIcon(
-                    imageVector = Icons.Filled.Photo,
-                    contentDescription = null,
-                    size = LifeOSSize.iconSmall,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(modifier = Modifier.width(LifeOSSpacing.xs))
-                Text(
-                    text = trip.photoCount?.let(TravelStrings::photoCountLabel).orEmpty(),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+            if (trip.photoCount != null) {
+                Spacer(modifier = Modifier.height(LifeOSSpacing.xs))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    AppIcon(
+                        imageVector = Icons.Filled.Photo,
+                        contentDescription = null,
+                        size = LifeOSSize.iconSmall,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    Spacer(modifier = Modifier.width(LifeOSSpacing.xs))
+                    Text(
+                        text = TravelStrings.photoCountLabel(trip.photoCount),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
             }
         }
         if (onOptionsClick != null) {
@@ -192,9 +189,8 @@ private fun TravelCardUpcomingPreview() {
                 dateRangeLabel = "12-18 Ekim · 7 Gün",
                 status = TripStatus.PLANNED,
                 coverImageUrl = null,
-                isAiOptimized = true,
+                hasAiPlan = true,
                 daysUntilStart = 14,
-                weatherTemperatureCelsius = 22,
                 photoCount = null,
             ),
             onClick = {},
@@ -214,9 +210,8 @@ private fun TravelCardPastPreview() {
                 dateRangeLabel = "05-12 Eylül · 7 Gün",
                 status = TripStatus.COMPLETED,
                 coverImageUrl = null,
-                isAiOptimized = false,
+                hasAiPlan = false,
                 daysUntilStart = null,
-                weatherTemperatureCelsius = null,
                 photoCount = 428,
             ),
             onClick = {},

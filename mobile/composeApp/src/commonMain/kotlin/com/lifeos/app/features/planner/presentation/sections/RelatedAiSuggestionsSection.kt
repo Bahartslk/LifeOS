@@ -32,7 +32,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
  * "Related AI Suggestions (placeholder)" (this task's requirement) — a
  * teaser for the future AI Assistant integration, reusing the exact
  * icon-bubble-plus-message-plus-button [GradientCard] shape
- * [ProgressSection] (Planner Dashboard's AI-insight card) already
+ * Home's hub card already
  * established for "AI-authored" surfaces, so this reads as the same
  * feature family rather than a new visual concept.
  */

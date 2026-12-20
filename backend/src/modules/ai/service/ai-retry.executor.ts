@@ -38,8 +38,11 @@ export class AiRetryExecutor {
 
   constructor(private readonly aiConfig: AiConfigService) {}
 
-  async execute<T>(operation: () => Promise<T>): Promise<RetryOutcome<T>> {
-    const maxRetries = this.aiConfig.retryCount;
+  /** `maxRetries` overrides `AI_RETRY_COUNT` for a call whose single attempt already takes long. */
+  async execute<T>(
+    operation: () => Promise<T>,
+    maxRetries: number = this.aiConfig.retryCount,
+  ): Promise<RetryOutcome<T>> {
     let attempt = 0;
 
     for (;;) {

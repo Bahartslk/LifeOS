@@ -1,9 +1,11 @@
 import { Body, Controller, HttpCode, HttpStatus, Post, UseGuards } from '@nestjs/common';
 import {
+  ApiBadRequestResponse,
   ApiBearerAuth,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
+  ApiResponse,
   ApiTags,
 } from '@nestjs/swagger';
 import { CurrentUser } from '../../../common/decorators/current-user.decorator';
@@ -19,10 +21,14 @@ import { TravelTagsInputDto } from './dto/travel-tags-input.dto';
 import { TravelTagsResponseDto } from './dto/travel-tags-response.dto';
 import { TripDraftResponseDto } from './dto/trip-draft-response.dto';
 import { TripIdInputDto } from './dto/trip-id-input.dto';
+import { TripPlanRequestDto } from './dto/trip-plan-request.dto';
+import { TripPlanResponseDto } from './dto/trip-plan-response.dto';
+import { TRIP_PLAN_DAILY_LIMIT_REACHED_CODE } from './exceptions/trip-plan-daily-limit-reached.exception';
 import { TravelAiService } from './travel-ai.service';
+import { TripPlanService } from './trip-plan.service';
 
 /**
- * Sprint 20 (Intelligent Travel) — six Travel-owned AI capability
+ * Sprint 20 (Intelligent Travel) — Travel-owned AI capability
  * endpoints under `/travel/ai/...`, distinct from `AiModule`'s own
  * `/ai/travel/suggest` (Sprint 18B) — this controller lives in, and is
  * registered by, `TravelModule`, per this sprint's explicit "Travel owns
@@ -41,7 +47,32 @@ import { TravelAiService } from './travel-ai.service';
 @UseGuards(JwtAuthGuard)
 @Controller('travel/ai')
 export class TravelAiController {
-  constructor(private readonly travelAiService: TravelAiService) {}
+  constructor(
+    private readonly travelAiService: TravelAiService,
+    private readonly tripPlanService: TripPlanService,
+  ) {}
+
+  @Post('trips/preview')
+  @HttpCode(HttpStatus.OK)
+  @ApiOperation({
+    summary:
+      'Generate a full trip plan from the planner form in one AI call: summary, day-by-day program, tips, budget split and packing list (not saved)',
+  })
+  @ApiOkResponse({ type: TripPlanResponseDto })
+  @ApiBadRequestResponse({
+    description: 'Invalid form, endDate before startDate, or a trip longer than 14 days.',
+  })
+  @ApiAiProviderErrorResponses()
+  @ApiResponse({
+    status: 429,
+    description: `The user's daily trip plan limit (AI_TRIP_PLAN_DAILY_LIMIT, default 3) is used up: the error body has \`code: "${TRIP_PLAN_DAILY_LIMIT_REACHED_CODE}"\`. A 429 without that code means the AI provider's own quota is used up.`,
+  })
+  previewTripPlan(
+    @CurrentUser() user: JwtPayload,
+    @Body() dto: TripPlanRequestDto,
+  ): Promise<TripPlanResponseDto> {
+    return this.tripPlanService.preview(user.sub, dto);
+  }
 
   @Post('trips/draft')
   @HttpCode(HttpStatus.OK)

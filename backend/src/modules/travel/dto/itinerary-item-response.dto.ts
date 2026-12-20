@@ -1,5 +1,10 @@
 import { ApiProperty } from '@nestjs/swagger';
-import { AccommodationType, ItineraryItemType, TransportationType } from '@prisma/client';
+import {
+  AccommodationType,
+  DayPeriod,
+  ItineraryItemType,
+  TransportationType,
+} from '@prisma/client';
 
 export class ItineraryItemResponseDto {
   @ApiProperty({ format: 'uuid' })
@@ -22,6 +27,13 @@ export class ItineraryItemResponseDto {
 
   @ApiProperty({ example: '08:00', nullable: true, type: String })
   endTime!: string | null;
+
+  @ApiProperty({
+    enum: DayPeriod,
+    nullable: true,
+    description: 'Set instead of a clock time for the suggestions of an AI plan.',
+  })
+  dayPeriod!: DayPeriod | null;
 
   @ApiProperty({ nullable: true, type: String })
   location!: string | null;

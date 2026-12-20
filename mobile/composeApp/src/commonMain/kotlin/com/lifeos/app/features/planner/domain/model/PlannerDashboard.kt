@@ -25,7 +25,6 @@ import kotlinx.datetime.LocalDate
  */
 data class PlannerDashboard(
     val date: LocalDate,
-    val aiInsightMessage: String,
     val overview: PlannerOverview,
     val calendar: PlannerCalendarMonth,
     val overdueTasks: List<Task>,
@@ -36,12 +35,8 @@ data class PlannerDashboard(
 /**
  * "Today's Overview" / "Today's Productivity" stats (planner.png: "Total
  * tasks 12", "Upcoming event 3", "Completed 8", "Productivity 92%").
- * [productivityPercent] is a distinct, independently-sourced metric from
- * [completedTaskCount]/[totalTaskCount] — not a derived ratio of them — the
- * same "AI score is its own number" precedent
- * [com.lifeos.app.features.home.domain.model.OverviewStats.productivityPercent]
- * already established (8/12 completed is 67%, yet Stitch shows 92%
- * productivity: two different metrics, not one computed from the other).
+ * [productivityPercent] is the share of today's tasks that are done, as
+ * computed by the backend.
  */
 data class PlannerOverview(
     val totalTaskCount: Int,

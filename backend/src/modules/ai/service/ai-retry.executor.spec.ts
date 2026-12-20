@@ -65,4 +65,12 @@ describe('AiRetryExecutor', () => {
       retryCount: 1,
     });
   });
+
+  it("uses the call's own retry cap instead of the configured count", async () => {
+    const error = new ProviderTimeoutException('gemini');
+    const operation = jest.fn().mockRejectedValue(error);
+
+    await expect(makeExecutor(2).execute(operation, 0)).rejects.toBe(error);
+    expect(operation).toHaveBeenCalledTimes(1);
+  });
 });

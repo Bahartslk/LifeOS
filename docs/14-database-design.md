@@ -75,6 +75,7 @@ erDiagram
         date end_date
         string status
         string cover_image_url
+        jsonb ai_plan
         timestamptz created_at
         timestamptz updated_at
         timestamptz deleted_at
@@ -88,6 +89,7 @@ erDiagram
         timestamptz end_time
         string location
         string notes
+        enum day_period
         boolean ai_generated
         timestamptz created_at
         timestamptz updated_at
@@ -139,8 +141,8 @@ erDiagram
 | --- | --- | --- | --- |
 | `users` | Authentication / Profile | Yes | Core account record; see FR-AUTH-01, FR-PROFILE-01. Sprint 17.0 added `bio`/`timezone`/`language`/`theme_preference`/`notification_preferences` directly here — no separate `user_preferences` table (see [Data Model Overview](#data-model-overview)). `role` (`UserRole` enum: `USER`/`ADMIN`, `NOT NULL DEFAULT 'USER'`) drives role-based authorization, per [15-api-design.md](15-api-design.md#roles); it is changed only by the `admin:promote` command-line tool, never through the API. |
 | `refresh_tokens` | Authentication | No (revoked, not deleted) | Revocation is tracked via `revoked_at` rather than deletion, preserving audit history (FR-AUTH-06, FR-PROFILE-05). Grouped by `family_id` to support rotation-reuse detection; see [Key Design Decisions](#key-design-decisions). |
-| `trips` | Travel | Yes | Soft delete per FR-TRAVEL-06. Sprint 16.0 split the original single `destination` column into `destination` (city) + `country`, per that sprint's explicit `TRIP MODEL`. |
-| `itinerary_items` | Travel | No (cascades with trip) | Child of `trips`; hard-deleted automatically when the parent trip is hard-purged. Not exposed independently of a trip. Sprint 16.0 replaced the original single `start_time`/`end_time` timestamptz pair with `date` + optional `start_time`/`end_time` (time-only) — matching the same "domain owns real dates, presentation formats them" split Sprint 15.0 applied to `tasks.due_date`/`due_time` — and added `order_index`, `type`/`transportation_type`/`accommodation_type`, and a nullable, unique `task_id` linking to the Planner task the item spawned, if any (see [12-project-architecture.md](12-project-architecture.md#integration-points)). |
+| `trips` | Travel | Yes | Soft delete per FR-TRAVEL-06. Sprint 16.0 split the original single `destination` column into `destination` (city) + `country`, per that sprint's explicit `TRIP MODEL`. `ai_plan` (nullable `jsonb`) holds the saved AI plan's summary, tips, budget split and packing list; it is always read and written as a whole and never queried, so it has no tables of its own. The plan's daily program is in `itinerary_items`. `weather_temperature_celsius`/`wind_speed_kmh` are deprecated: older app versions saved an invented forecast there, and the app no longer reads or sends them. |
+| `itinerary_items` | Travel | No (cascades with trip) | Child of `trips`; hard-deleted automatically when the parent trip is hard-purged. Not exposed independently of a trip. Sprint 16.0 replaced the original single `start_time`/`end_time` timestamptz pair with `date` + optional `start_time`/`end_time` (time-only) — matching the same "domain owns real dates, presentation formats them" split Sprint 15.0 applied to `tasks.due_date`/`due_time` — and added `order_index`, `type`/`transportation_type`/`accommodation_type`, and a nullable, unique `task_id` linking to the Planner task the item spawned, if any (see [12-project-architecture.md](12-project-architecture.md#integration-points)). `day_period` (nullable enum `MORNING`/`AFTERNOON`/`EVENING`) places an AI plan's suggestion, which has no exact time. |
 | `task_lists` | Planner | Yes | Deleting a list does not delete its tasks; see [Relationships](#relationships). |
 | `tasks` | Planner | Yes | Soft delete keeps completed/removed tasks available for the AI Assistant's context and for undo (FR-PLANNER-05). Week 4 added meetings as a kind of task rather than a separate table: `type` (`TASK`/`MEETING`, default `TASK`), nullable `duration_minutes`, `location` and `reminder_minutes_before` (see [15-api-design.md](15-api-design.md#tasks-planner)). A meeting or a reminder needs `due_time`, enforced by `PlannerService`. |
 | `ai_conversations` | AI Assistant | No | Retained for AI Conversation History (FR-AI-03). |
@@ -149,10 +151,11 @@ erDiagram
 | `device_tokens` | Notifications | No (deleted) | **Implemented.** One row per device that receives push notifications: `user_id`, unique `token` (the FCM registration token), `platform` (`ANDROID`/`IOS`), `created_at`, `last_seen_at`. A token belongs to one user at a time; rows are deleted at sign-out, when FCM reports the token dead, and when the user's password changes or is reset (see [15-api-design.md](15-api-design.md#notifications)). Indexed on `user_id`. |
 | `notification_deliveries` | Notifications | No | **Implemented.** One row per push the scheduler sent (`user_id`, `kind` `TASK_REMINDER`/`DAILY_SUMMARY`, unique `dedupe_key`, `scheduled_for`): the row is inserted before sending, so a push goes out at most once across restarts and parallel instances. Stores no message content. Rows aren't pruned yet (a few per user per day). |
 | `ai_chat_usage` | AI Assistant | No | **Implemented.** One row per user per day (`user_id`, `usage_date` as a `DATE` in the user's own time zone, `message_count`) for the AI chat daily limit, see [09-ai-features.md](09-ai-features.md#ai-chat). Unique `(user_id, usage_date)`; incremented with a single atomic upsert. Stores no message content. |
+| `ai_trip_plan_usage` | Travel | No | **Implemented.** The same daily counter for AI trip plans (`user_id`, `usage_date`, `plan_count`, unique together), see [09-ai-features.md](09-ai-features.md#ai-trip-planner). |
 
 ## Relationships
 
-- A `user` has many `trips`, `task_lists`, `tasks`, `refresh_tokens`, `password_reset_codes`, `ai_chat_usage` rows (one per day), and `ai_conversations`.
+- A `user` has many `trips`, `task_lists`, `tasks`, `refresh_tokens`, `password_reset_codes`, `ai_chat_usage` and `ai_trip_plan_usage` rows (one per day), and `ai_conversations`.
 - A `trip` has many `itinerary_items`; soft-deleting a trip does not delete its itinerary items, so a restored trip retains its itinerary.
 - A `task_list` has many `tasks`. `tasks.task_list_id` is nullable — a task may exist without belonging to any list (FR-PLANNER-01), and deleting a list detaches rather than deletes its tasks.
 - An `ai_conversation` has many `ai_messages`, ordered by `created_at`.
@@ -173,6 +176,7 @@ Every foreign key has an explicit `ON DELETE` behavior — none are left to the 
 | `device_tokens.user_id` | `users.id` | `CASCADE` | A deleted account's devices must stop receiving pushes. |
 | `password_reset_codes.user_id` | `users.id` | `CASCADE` | A reset code has no meaning without its user; removed together with the account. |
 | `ai_chat_usage.user_id` | `users.id` | `CASCADE` | A usage count has no meaning without its user; removed together with the account (account deletion). |
+| `ai_trip_plan_usage.user_id` | `users.id` | `CASCADE` | Same as `ai_chat_usage`. |
 | `itinerary_items.trip_id` | `trips.id` | `CASCADE` | Itinerary items are never accessed independently of a trip (per [05-screen-inventory.md](05-screen-inventory.md#travel)); a hard-purged trip should not leave orphaned items. |
 | `tasks.task_list_id` | `task_lists.id` | `SET NULL` | A task is a first-class record independent of its list (FR-PLANNER-01); deleting a list must not destroy its tasks. |
 | `itinerary_items.task_id` | `tasks.id` | `SET NULL` | Sprint 16.0's Planner integration link. `ItineraryItem` is the first-class record; if its linked `Task` is ever hard-deleted independently (not the normal path — Planner only soft-deletes), the item just loses its link rather than being destroyed. |
@@ -180,7 +184,7 @@ Every foreign key has an explicit `ON DELETE` behavior — none are left to the 
 
 `CASCADE` here applies to **hard deletes only**. Routine user-facing deletion of `trips`, `task_lists`, and `tasks` is a soft delete (`deleted_at` set), which does not trigger any `ON DELETE` behavior at all — cascades only activate for genuine row removal.
 
-**Account deletion is a hard delete.** `DELETE /api/v1/users/me` (see [15-api-design.md](15-api-design.md#users--profile)) removes the `users` row, and the cascades above remove every row the user owns in the same statement: `refresh_tokens`, `password_reset_codes`, `device_tokens`, `notification_deliveries`, `task_lists`, `tasks`, `trips` (and through them `itinerary_items`) and `ai_chat_usage`. Nothing is kept: the app stores and KVKK/GDPR expect the data to be gone, and a soft-deleted user would also block re-registering the same email, since the case-insensitive email index is not partial. No code path sets `users.deleted_at`, so the admin panel's deleted-user counts stay at zero.
+**Account deletion is a hard delete.** `DELETE /api/v1/users/me` (see [15-api-design.md](15-api-design.md#users--profile)) removes the `users` row, and the cascades above remove every row the user owns in the same statement: `refresh_tokens`, `password_reset_codes`, `device_tokens`, `notification_deliveries`, `task_lists`, `tasks`, `trips` (and through them `itinerary_items`), `ai_chat_usage` and `ai_trip_plan_usage`. Nothing is kept: the app stores and KVKK/GDPR expect the data to be gone, and a soft-deleted user would also block re-registering the same email, since the case-insensitive email index is not partial. No code path sets `users.deleted_at`, so the admin panel's deleted-user counts stay at zero.
 
 ## Schema
 

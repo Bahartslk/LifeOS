@@ -26,7 +26,6 @@ sealed interface PlannerEvent {
     data class TaskToggled(val taskId: String) : PlannerEvent
     data class TaskClicked(val taskId: String) : PlannerEvent
     data class CategorySelected(val category: TaskCategory?) : PlannerEvent
-    data object UpdatePlanClicked : PlannerEvent
     data object PreviousMonthClicked : PlannerEvent
     data object NextMonthClicked : PlannerEvent
     data class QuickActionClicked(val action: PlannerQuickAction) : PlannerEvent

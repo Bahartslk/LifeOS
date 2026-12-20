@@ -77,7 +77,6 @@ class PlannerTaskListsTest {
         upcoming: List<Task> = emptyList(),
     ) = PlannerDashboard(
         date = LocalDate(2026, 10, 2),
-        aiInsightMessage = "",
         overview = PlannerOverview(totalTaskCount = 0, upcomingEventCount = 0, completedTaskCount = 0, productivityPercent = 0),
         calendar = PlannerCalendarMonth(monthLabel = "Ekim 2026", weekdayLabels = emptyList(), days = emptyList()),
         overdueTasks = overdue,

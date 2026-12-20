@@ -31,7 +31,6 @@ sealed interface HomeEvent {
     data object RetryClicked : HomeEvent
     data object ScreenResumed : HomeEvent
     data object SettingsClicked : HomeEvent
-    data object CompleteChecklistClicked : HomeEvent
     data object ViewTripClicked : HomeEvent
     data object ManageAllPrioritiesClicked : HomeEvent
     data class QuickActionClicked(val action: HomeQuickAction) : HomeEvent

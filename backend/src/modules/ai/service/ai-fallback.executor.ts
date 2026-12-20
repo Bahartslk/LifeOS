@@ -24,6 +24,8 @@ export interface FallbackOutcome<T> {
 export interface FallbackExecutionOptions {
   /** Default `true`. `false` restricts this call to the chain's first candidate only, regardless of `AiConfigService.fallbackEnabled` — see `execute`'s doc comment for the full precedence. */
   fallbackAllowed?: boolean;
+  /** Retries per candidate after a transient failure; omitted = `AI_RETRY_COUNT`. */
+  maxRetries?: number;
 }
 
 /**
@@ -70,7 +72,10 @@ export class AiFallbackExecutor {
       attempted.push(provider.id);
 
       try {
-        const { result, retryCount } = await this.retryExecutor.execute(() => operation(provider));
+        const { result, retryCount } = await this.retryExecutor.execute(
+          () => operation(provider),
+          options.maxRetries,
+        );
         return {
           result,
           providerId: provider.id,

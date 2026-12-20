@@ -39,7 +39,7 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 
 | Screen | Description |
 | --- | --- |
-| Dashboard | The main landing screen after sign-in; surfaces upcoming trips, today's tasks, and AI-curated highlights. Quick actions: "Yeni Görev", "Seyahat Oluştur", "AI Asistanına Sor". The design's "Not Oluştur" tile is hidden: no notes screen exists. |
+| Dashboard | The main landing screen after sign-in; surfaces upcoming trips, today's tasks, and a daily highlight computed from them. Quick actions: "Yeni Görev", "Seyahat Oluştur", "AI Asistanına Sor". The design's "Not Oluştur" tile is hidden: no notes screen exists. |
 
 ### AI Assistant
 
@@ -53,8 +53,8 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 | Screen | Description |
 | --- | --- |
 | My Trips | List of the user's trips, grouped by status (upcoming, ongoing, past). |
-| Trip Details | Itinerary and details for a single trip. |
-| Create / Edit Trip | Form to create a new trip or edit an existing one. |
+| Trip Details | Itinerary and details for a single trip, with the saved AI plan's summary, tips, budget split and packing list. Sections without data are hidden. |
+| Create / Edit Trip | Form to create a new trip or edit an existing one. Creating uses the AI trip planner: form, generated preview, then save (see [09-ai-features.md](09-ai-features.md#ai-trip-planner)). |
 | Itinerary Item Editor | Form to add or edit a single itinerary item within a trip. |
 
 ### Planner

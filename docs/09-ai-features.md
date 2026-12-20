@@ -31,8 +31,8 @@ AI in LifeOS is not confined to a single chat screen. It is a cross-cutting capa
 | Surface | Behavior |
 | --- | --- |
 | AI Assistant (dedicated) | Free-form conversation with the assistant, aware of the user's trips and tasks. |
-| Home Dashboard | A short, AI-curated highlight summarizing what matters today (FR-HOME-03). |
-| Travel | AI-generated itinerary suggestions for a trip (FR-TRAVEL-05). |
+| Home Dashboard | A short highlight of what matters today (FR-HOME-03). Computed from the user's tasks and trips, not written by AI, and the app doesn't claim otherwise. |
+| Travel | The AI trip planner: a whole plan generated from a form before the trip is saved (FR-TRAVEL-05), see [AI trip planner](#ai-trip-planner). |
 | Planner | AI-assisted task suggestions surfaced through the AI Assistant when invoked from the Task List. |
 
 ## AI Capabilities
@@ -95,10 +95,31 @@ A short, **stateless** chat with the assistant: `POST /api/v1/ai/chat` with `{ m
 - A failed message stays in the list marked "Gönderilemedi", with the reason and a "Tekrar dene" button. A `429` without a code (the AI provider's quota) shows "Bugünlük yapay zeka hakkın doldu, yarın tekrar dene." and keeps the input open.
 - Colors come from the theme (dark mode). Screen readers hear who wrote each bubble ("Sen: …", "Asistan: …"); the send button, counter and example questions have their own descriptions, and errors and the typing note are announced.
 
+### AI trip planner
+
+"AI Seyahat Planlayıcı" turns a form (city, country, dates, style, budget and currency, companions, transportation, accommodation type, notes) into a plan the user can look at before saving anything: `POST /api/v1/travel/ai/trips/preview` (see [15-api-design.md](15-api-design.md#trip-plan-preview)).
+
+- **One AI call** returns a short summary, a morning/afternoon/evening suggestion for every day, tips, a budget split and a packing list. The call goes through the shared capability pipeline (`TRIP_PLAN_CAPABILITY`, prompt template, Zod schema).
+- **Limits:** a trip may last at most 14 days. The output token limit grows with the number of days so that long plans aren't cut off; an answer that misses a day or is cut short is rejected, never shown partially. Each AI model gets 40 seconds; then the next one in the chain is tried, so the app waits up to 130 seconds.
+- **What the server decides:** dates are computed by the server, not the AI. The budget split is adjusted so that its parts add up to exactly the amount the user entered.
+- **Tone and honesty:** Turkish, addressing the user with "sen". The prompt forbids claiming that anything is booked, and inventing weather, prices or specific hotel names. The budget is shown as a suggested split of the user's own amount, not as real prices or spending. The app adds that the plan is a suggestion to be checked.
+- **Prompt injection:** the place names and notes are passed as delimited, quoted data.
+- **Daily limit:** `AI_TRIP_PLAN_DAILY_LIMIT` plans per user per day (default 3), counted in the user's time zone in `ai_trip_plan_usage`. A plan is reserved before the AI call and given back when the call fails. When used up: `429` with `code: "TRIP_PLAN_DAILY_LIMIT_REACHED"`.
+- **Saving** is the user's decision: `POST /travel/trips` stores the trip, its plan (`trips.ai_plan`) and its program (itinerary items with a `day_period`) in one transaction. The AI layer never writes to the database.
+
+**On mobile** (`features/travel`, `CreateTripViewModel`):
+
+- The form is checked before the call, so a mistake doesn't use up a plan; taps during a running call are ignored.
+- States: generating, failed (reason and "Tekrar dene"), and daily limit reached ("Bugünlük plan hakkın doldu, yarın yeniden deneyebilirsin.", no button). After a plan the screen shows how many are left today.
+- There is **no fallback content**. A failed call shows an error and keeps the form; a failed "Yeniden Oluştur" also keeps the earlier plan.
+- Trip details show the saved summary, program, tips, budget split and packing list. A section without data is hidden: a trip has no weather, flight or hotel information unless the user really has some. Packing ticks last only while the screen is open, which the list says.
+- The cover photo is a decorative stock image.
+
 ## Data Requirements
 
 - The AI module reads only the requesting user's own trips, itinerary items, and tasks — no cross-user data is ever included in a prompt.
 - Data passed to Gemini is limited to what is relevant to the specific request (e.g., a single trip's destination and dates for itinerary suggestions), not the user's entire history.
+- A trip plan request sends only the form's fields. A preview isn't stored; only its daily count is (`ai_trip_plan_usage`).
 - AI chat stores no conversation content, only a per-user daily message count (`ai_chat_usage`). Persisting conversations and messages for AI Conversation History (FR-AI-03, see [14-database-design.md](14-database-design.md#entities)) is planned for after the presentation.
 
 ## Model Considerations

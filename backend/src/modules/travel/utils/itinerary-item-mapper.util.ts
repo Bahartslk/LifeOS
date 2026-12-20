@@ -19,6 +19,7 @@ export function toItineraryItemResponse(item: ItineraryItem): ItineraryItemRespo
     date: fromDbDate(item.date),
     startTime: fromDbTime(item.startTime),
     endTime: fromDbTime(item.endTime),
+    dayPeriod: item.dayPeriod,
     location: item.location,
     orderIndex: item.orderIndex,
     type: item.type,

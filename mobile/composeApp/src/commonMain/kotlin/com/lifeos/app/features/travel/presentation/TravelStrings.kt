@@ -1,5 +1,8 @@
 package com.lifeos.app.features.travel.presentation
 
+import com.lifeos.app.features.travel.domain.model.TripCurrency
+import com.lifeos.app.features.travel.domain.model.TripGenerationRequest
+
 /**
  * All Turkish UI copy for the Travel feature — both Travel List and Travel
  * Detail — centralized per the pattern established by
@@ -12,7 +15,7 @@ internal object TravelStrings {
 
     // Header — travel-list.png "World Journeys"
     const val TITLE = "Dünya Yolculukları"
-    const val SUBTITLE = "Küratörlü deneyimler ve gelecek anılar."
+    const val SUBTITLE = "Planladığın ve tamamladığın seyahatlerin."
     const val SEARCH_ACTION_DESCRIPTION = "Seyahatlerde ara"
     const val FILTER_ACTION_DESCRIPTION = "Seyahatleri filtrele"
 
@@ -30,10 +33,11 @@ internal object TravelStrings {
     const val STAT_UPCOMING_TRIPS = "YAKLAŞAN SEYAHAT"
 
     // Upcoming Journeys — no visible section title, per travel-list.png
-    const val AI_OPTIMIZED_BADGE = "AI Optimize Plan"
+    const val AI_PLAN_BADGE = "AI ile planlandı"
     fun daysUntilLabel(days: Int): String = "$days GÜN SONRA"
-    fun weatherLabel(celsius: Int): String = "$celsius°"
-    const val STATUS_CONFIRMED = "Onaylandı"
+    const val STATUS_PLANNED = "Planlandı"
+    const val STATUS_ONGOING = "Devam ediyor"
+    const val STATUS_CANCELLED = "İptal edildi"
 
     // Past Journeys
     const val PAST_SECTION_TITLE = "Anılar"
@@ -65,9 +69,8 @@ internal object TravelStrings {
     const val SHARE_COMING_SOON = "Paylaşma özelliği yakında kullanıma sunulacak."
 
     // AI Summary Card
-    const val AI_SUMMARY_TITLE = "AI Tahmini"
-    fun aiWeatherLabel(celsius: Int): String = "Hava: $celsius°C"
-    fun aiWindLabel(kmh: Int): String = "Rüzgar: $kmh km/s"
+    const val AI_SUMMARY_TITLE = "AI Plan Özeti"
+    const val AI_SUGGESTION_NOTE = "Bu plan bir öneridir; rezervasyon yapılmadı. Saat, fiyat ve kuralları gitmeden kontrol et."
 
     // Timeline Section
     const val TIMELINE_TITLE = "Günlük Program"
@@ -91,32 +94,34 @@ internal object TravelStrings {
     // Hotel Section
     const val HOTEL_TITLE = "Konaklama"
     const val HOTEL_ADDRESS_LABEL = "Adres"
-    const val HOTEL_ROOM_LABEL = "Oda Tipi"
     const val HOTEL_CHECK_IN_LABEL = "Giriş"
     const val HOTEL_CHECK_OUT_LABEL = "Çıkış"
 
-    // Weather Section
-    const val WEATHER_TITLE = "Hava Durumu Tahmini"
-
     // Budget Section
-    const val BUDGET_TITLE = "Bütçe Özeti"
-    const val BUDGET_SPENT_RING_LABEL = "HARCANAN"
-    fun budgetSpentLabel(symbol: String, amount: Int): String = "Harcanan: $symbol$amount"
-    fun budgetLimitLabel(symbol: String, amount: Int): String = "Limit: $symbol$amount"
+    const val BUDGET_TITLE = "Bütçe Dağılımı"
+    const val BUDGET_TOTAL_LABEL = "Toplam bütçen"
+    const val BUDGET_SUGGESTION_NOTE = "Girdiğin bütçe için AI'ın önerdiği dağılım. Gerçek fiyat veya harcama değildir."
     const val BUDGET_ACCOMMODATION_LABEL = "Konaklama"
     const val BUDGET_TRANSPORTATION_LABEL = "Ulaşım"
     const val BUDGET_FOOD_LABEL = "Yemek"
     const val BUDGET_ACTIVITIES_LABEL = "Aktiviteler"
+    const val BUDGET_MISCELLANEOUS_LABEL = "Diğer"
+
+    /** "60.000 ₺": Turkish thousands separators, symbol last. */
+    fun moneyLabel(amount: Int, currency: TripCurrency): String {
+        val grouped = amount.toString().reversed().chunked(3).joinToString(".").reversed()
+        return "$grouped ${currency.symbol}"
+    }
 
     // Packing Checklist Section
     const val PACKING_TITLE = "Paketleme Listesi"
     fun packingProgressLabel(checked: Int, total: Int): String = "$checked / $total"
-    const val PACKING_VIEW_FULL_LIST = "Tüm Listeyi Görüntüle"
+    const val PACKING_NOT_SAVED_NOTE = "İşaretlerin yalnızca bu ekran açıkken kalır, kaydedilmez."
 
     // Travel Tasks Section (Planner integration — Task is Planner's, Travel only references it)
     const val TASKS_TITLE = "Seyahat Görevleri"
-    const val TASKS_EMPTY_TITLE = "Bu seyahat için göreviniz yok"
-    const val TASKS_EMPTY_DESCRIPTION = "Hazırlık için bir görev oluşturun."
+    const val TASKS_EMPTY_TITLE = "Seyahat görevin yok"
+    const val TASKS_EMPTY_DESCRIPTION = "Hazırlık için bir görev oluşturabilirsin."
     const val TASKS_ADD_ACTION = "Görev Ekle"
 
     // Travel Documents Section
@@ -142,10 +147,10 @@ internal object TravelStrings {
     // --- Create Travel (AI) (create-travel.png) ---
 
     const val CREATE_TITLE = "AI Seyahat Planlayıcı"
-    const val CREATE_SUBTITLE = "Birkaç adımda size özel bir seyahat planı oluşturalım."
+    const val CREATE_SUBTITLE = "Formu doldur, yapay zeka sana bir plan önersin."
 
     // Destination Section
-    const val DESTINATION_TITLE = "Nereye gitmek istiyorsunuz?"
+    const val DESTINATION_TITLE = "Nereye gitmek istiyorsun?"
     const val DESTINATION_COUNTRY_LABEL = "Ülke"
     const val DESTINATION_COUNTRY_PLACEHOLDER = "örn. Japonya"
     const val DESTINATION_CITY_LABEL = "Şehir"
@@ -169,6 +174,13 @@ internal object TravelStrings {
     const val BUDGET_INPUT_TITLE = "Bütçe"
     const val BUDGET_INPUT_LABEL = "Tahmini Bütçe"
     const val BUDGET_INPUT_PLACEHOLDER = "örn. 15000"
+    const val BUDGET_CURRENCY_LABEL = "Para Birimi"
+    fun currencyOptionLabel(currency: TripCurrency): String = when (currency) {
+        TripCurrency.TRY -> "₺ TL"
+        TripCurrency.USD -> "$ Dolar"
+        TripCurrency.EUR -> "€ Euro"
+        TripCurrency.GBP -> "£ Sterlin"
+    }
 
     // Companion Section
     const val COMPANION_TITLE = "Seyahat Arkadaşları"
@@ -193,17 +205,21 @@ internal object TravelStrings {
 
     // Notes Section (Create Travel wording)
     const val CREATE_NOTES_LABEL = "Ek Notlar"
-    const val CREATE_NOTES_PLACEHOLDER = "Eklemek istediğiniz özel bir istek var mı?"
+    const val CREATE_NOTES_PLACEHOLDER = "Eklemek istediğin özel bir istek var mı?"
 
     // AI Generation Section
     const val AI_GENERATION_CARD_TITLE = "Yapay Zeka Seyahat Planlayıcı"
     const val AI_GENERATION_CARD_DESCRIPTION =
-        "Girdiğiniz bilgilere göre size özel bir itinerer, bütçe ve paketleme listesi oluşturalım."
+        "Girdiğin bilgilere göre gün gün program, bütçe dağılımı, ipuçları ve bavul listesi önerir."
     const val GENERATE_TRIP_BUTTON = "AI Seyahat Planı Oluştur"
-    const val GENERATING_LABEL = "İtinerer, paket listesi ve bütçe hazırlanıyor..."
+    const val GENERATING_LABEL = "Planın hazırlanıyor. Uzun seyahatlerde bir dakikayı bulabilir..."
+
+    const val RETRY_ACTION = "Tekrar dene"
+    const val PLAN_LIMIT_REACHED_MESSAGE = "Bugünlük plan hakkın doldu, yarın yeniden deneyebilirsin."
+    fun remainingPlans(count: Int): String = "Bugün $count plan hakkın kaldı"
 
     // Generated Preview
-    const val PREVIEW_TITLE = "Oluşturulan Seyahat Planı"
+    const val PREVIEW_TITLE = "Önerilen Seyahat Planı"
     const val TRAVEL_TIPS_TITLE = "Seyahat İpuçları"
 
     // Actions
@@ -212,7 +228,12 @@ internal object TravelStrings {
     const val ACTION_SAVE_TRIP = "Seyahati Kaydet"
 
     // Screen states
-    const val CREATE_VALIDATION_ERROR_MESSAGE = "Lütfen devam etmeden önce tüm zorunlu alanları doldurun."
-    const val CREATE_GENERATION_ERROR_MESSAGE = "Seyahat planı oluşturulamadı. Lütfen tekrar deneyin."
-    const val CREATE_SAVE_ERROR_MESSAGE = "Seyahat kaydedilemedi. Lütfen tekrar deneyin."
+    const val CREATE_DESTINATION_REQUIRED_MESSAGE = "Ülke ve şehri yaz."
+    const val CREATE_DATES_INVALID_MESSAGE = "Başlangıç ve bitiş tarihini GG.AA.YYYY olarak gir."
+    const val CREATE_DATE_ORDER_MESSAGE = "Bitiş tarihi başlangıçtan önce olamaz."
+    val CREATE_TOO_LONG_MESSAGE = "Plan en fazla ${TripGenerationRequest.MAX_DAYS} gün için hazırlanabilir."
+    const val CREATE_BUDGET_INVALID_MESSAGE = "Bütçeni 1 ile 100 milyon arasında bir sayı olarak gir."
+    const val CREATE_GENERATION_ERROR_MESSAGE = "Plan oluşturulamadı. Bağlantını kontrol edip tekrar dene."
+    const val CREATE_AI_QUOTA_MESSAGE = "Yapay zeka servisi şu an yoğun. Biraz sonra tekrar dene."
+    const val CREATE_SAVE_ERROR_MESSAGE = "Seyahat kaydedilemedi. Tekrar dene."
 }

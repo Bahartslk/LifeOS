@@ -10,8 +10,6 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Checklist
 import androidx.compose.material.icons.filled.FlightTakeoff
-import androidx.compose.material.icons.filled.PriorityHigh
-import androidx.compose.material.icons.filled.WbSunny
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -40,7 +38,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 @Composable
 fun IntelligentHubCard(
     highlights: List<HubHighlight>,
-    onCompleteChecklistClick: () -> Unit,
+    onViewTasksClick: () -> Unit,
     onViewTripClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -50,14 +48,18 @@ fun IntelligentHubCard(
         Text(text = HomeStrings.HUB_TITLE, style = MaterialTheme.typography.headlineMedium)
         Spacer(modifier = Modifier.height(LifeOSSpacing.lg))
 
-        Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.md)) {
-            highlights.forEach { highlight -> HighlightRow(highlight) }
+        if (highlights.isEmpty()) {
+            Text(text = HomeStrings.HUB_EMPTY, style = MaterialTheme.typography.bodyMedium, color = Color.White)
+        } else {
+            Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.md)) {
+                highlights.forEach { highlight -> HighlightRow(highlight) }
+            }
         }
 
         Spacer(modifier = Modifier.height(LifeOSSpacing.lg))
         AppSecondaryButton(
-            text = HomeStrings.HUB_COMPLETE_CHECKLIST,
-            onClick = onCompleteChecklistClick,
+            text = HomeStrings.HUB_VIEW_TASKS,
+            onClick = onViewTasksClick,
             onGradient = true,
         )
         Spacer(modifier = Modifier.height(LifeOSSpacing.sm))
@@ -89,9 +91,7 @@ private fun HighlightRow(highlight: HubHighlight) {
 
 private fun HubHighlightType.toIcon(): ImageVector = when (this) {
     HubHighlightType.TRIP -> Icons.Filled.FlightTakeoff
-    HubHighlightType.PACKING -> Icons.Filled.Checklist
-    HubHighlightType.TASK -> Icons.Filled.PriorityHigh
-    HubHighlightType.WEATHER -> Icons.Filled.WbSunny
+    HubHighlightType.TASK -> Icons.Filled.Checklist
 }
 
 @Preview
@@ -101,11 +101,9 @@ private fun IntelligentHubCardPreview() {
         IntelligentHubCard(
             highlights = listOf(
                 HubHighlight(HubHighlightType.TRIP, "Seyahatiniz 3 gün sonra başlıyor"),
-                HubHighlight(HubHighlightType.PACKING, "Paketleme listeniz %80 tamamlandı"),
-                HubHighlight(HubHighlightType.TASK, "Bugün için 2 önemli göreviniz var"),
-                HubHighlight(HubHighlightType.WEATHER, "Açık hava aktiviteleri için hava mükemmel görünüyor"),
+                HubHighlight(HubHighlightType.TASK, HomeStrings.hubTaskHighlight(2)),
             ),
-            onCompleteChecklistClick = {},
+            onViewTasksClick = {},
             onViewTripClick = {},
         )
     }

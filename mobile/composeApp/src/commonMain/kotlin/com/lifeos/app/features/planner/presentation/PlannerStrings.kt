@@ -12,23 +12,18 @@ internal object PlannerStrings {
     // Header — planner.png "Ajandam"
     const val BRAND_NAME = "LifeOS"
     const val TITLE = "Ajandam"
-    const val SUBTITLE = "Bugünkü planın yapay zeka tarafından optimize edildi."
+    const val SUBTITLE = "Bugünkü ve yaklaşan görevlerin."
     const val SETTINGS_CONTENT_DESCRIPTION = "Ayarlar"
 
     // Today's Overview
-    const val AI_PRODUCTIVITY_BADGE = "AI Verimlilik"
     const val STAT_TOTAL_TASKS = "TOPLAM GÖREV"
     const val STAT_UPCOMING_EVENTS = "YAKLAŞAN ETKİNLİK"
     const val STAT_COMPLETED = "TAMAMLANAN"
-    const val STAT_PRODUCTIVITY = "VERİMLİLİK %"
+    const val STAT_COMPLETION_RATE = "TAMAMLAMA ORANI"
 
     // Today's Productivity (TaskProgressIndicator)
     const val PROGRESS_LABEL = "Bugünkü İlerleme"
     fun progressCountLabel(completed: Int, total: Int): String = "$completed / $total"
-
-    // Progress Section (AI insight card)
-    const val UPDATE_PLAN_ACTION = "Planı Güncelle"
-    const val UPDATE_PLAN_COMING_SOON = "Plan güncelleme özelliği yakında kullanıma sunulacak."
 
     // Calendar Section
     const val CALENDAR_PREVIOUS_MONTH_DESCRIPTION = "Önceki ay"

@@ -4,6 +4,7 @@ import { AiConfigService } from '../../config/ai-config.service';
 import {
   InvalidProviderResponseException,
   ProviderRateLimitException,
+  ProviderTimeoutException,
   ProviderUnavailableException,
 } from '../../exceptions/ai.exceptions';
 import { GeminiProvider } from './gemini.provider';
@@ -98,6 +99,18 @@ describe('GeminiProvider', () => {
     expect(sentRequests()[0].config.maxOutputTokens).toBe(150);
   });
 
+  it('holds the model to a JSON schema only when the request has one', async () => {
+    const responseJsonSchema = { type: 'object' };
+    await makeProvider().generate({ ...REQUEST, options: { responseJsonSchema } });
+    await makeProvider().generate(REQUEST);
+
+    expect(sentRequests()[0].config).toMatchObject({
+      responseMimeType: 'application/json',
+      responseJsonSchema,
+    });
+    expect(sentRequests()[1].config).not.toHaveProperty('responseMimeType');
+  });
+
   describe('model chain', () => {
     it('uses only the first model when it answers, and reports it', async () => {
       const result = await makeProvider().generate(REQUEST);
@@ -132,6 +145,22 @@ describe('GeminiProvider', () => {
 
       expect(sentRequests().map((r) => r.model)).toEqual(CHAIN);
       expect(result.model).toBe('gemini-3.5-flash-lite');
+    });
+
+    it('moves on after a timeout only when the request asks for it', async () => {
+      const aborted = Object.assign(new Error('This operation was aborted'), {
+        name: 'AbortError',
+      });
+      generateContent.mockRejectedValueOnce(aborted);
+      await expect(makeProvider().generate(REQUEST)).rejects.toThrow(ProviderTimeoutException);
+      expect(sentRequests()).toHaveLength(1);
+
+      generateContent.mockRejectedValueOnce(aborted);
+      const result = await makeProvider().generate({
+        ...REQUEST,
+        options: { tryNextModelOnTimeout: true },
+      });
+      expect(result.model).toBe('gemini-2.5-flash');
     });
 
     it('throws ProviderRateLimitException when every model is out of quota', async () => {

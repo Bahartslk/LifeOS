@@ -2,7 +2,10 @@ package com.lifeos.app.features.travel.presentation
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lifeos.app.core.date.AppDateParser
+import com.lifeos.app.features.ai.domain.model.AiQuotaExceededException
 import com.lifeos.app.features.travel.domain.model.TripGenerationRequest
+import com.lifeos.app.features.travel.domain.model.TripPlanLimitReachedException
 import com.lifeos.app.features.travel.domain.usecase.GenerateTripUseCase
 import com.lifeos.app.features.travel.domain.usecase.SaveTripUseCase
 import kotlinx.coroutines.channels.Channel
@@ -13,19 +16,13 @@ import kotlinx.coroutines.flow.receiveAsFlow
 import kotlinx.coroutines.launch
 
 /**
- * "Create Travel (AI)"'s own ViewModel, alongside [TravelViewModel] and
- * [TravelDetailViewModel] in the same feature module — extending
- * `features/travel/` rather than a new module, per this task's scope.
+ * The AI trip planner: checks the form, asks the backend for a plan
+ * ([GenerateTripUseCase]) and saves the accepted draft ([SaveTripUseCase]).
  *
- * Depends only on [GenerateTripUseCase] and [SaveTripUseCase] — both of
- * which depend on repository *interfaces*
- * ([TripGenerationRepository][com.lifeos.app.features.travel.domain.repository.TripGenerationRepository],
- * [TravelRepository][com.lifeos.app.features.travel.domain.repository.TravelRepository]).
- * This class never imports anything from `data`, and never constructs
- * generated content itself — every piece of the generated draft's Turkish
- * copy lives in [FakeTripGenerationDataSource][com.lifeos.app.features.travel.data.datasource.FakeTripGenerationDataSource],
- * per this task's explicit "do not hardcode generated content inside the
- * ViewModel" rule.
+ * Every generated plan costs one of the user's daily plans, so the form is
+ * checked here first and taps during a running call are ignored. A failed
+ * call shows an error and keeps the form, and a failed regeneration also
+ * keeps the earlier plan. No text is ever made up to replace a missing plan.
  */
 class CreateTripViewModel(
     private val generateTrip: GenerateTripUseCase,
@@ -41,21 +38,28 @@ class CreateTripViewModel(
     fun onEvent(event: CreateTripEvent) {
         when (event) {
             CreateTripEvent.BackClicked -> sendAction(CreateTripAction.NavigateBack)
-            is CreateTripEvent.CountryChanged -> update { it.copy(destinationCountry = event.value) }
-            is CreateTripEvent.CityChanged -> update { it.copy(destinationCity = event.value) }
+            is CreateTripEvent.CountryChanged -> update {
+                it.copy(destinationCountry = event.value.take(TripGenerationRequest.MAX_PLACE_LENGTH))
+            }
+            is CreateTripEvent.CityChanged -> update {
+                it.copy(destinationCity = event.value.take(TripGenerationRequest.MAX_PLACE_LENGTH))
+            }
             is CreateTripEvent.StartDateChanged -> update { it.copy(startDate = event.value) }
             is CreateTripEvent.EndDateChanged -> update { it.copy(endDate = event.value) }
             is CreateTripEvent.StyleSelected -> update { it.copy(travelStyle = event.style) }
             is CreateTripEvent.BudgetAmountChanged -> update { it.copy(budgetAmountText = event.value) }
+            is CreateTripEvent.CurrencySelected -> update { it.copy(currency = event.currency) }
             is CreateTripEvent.CompanionsSelected -> update { it.copy(companions = event.companions) }
             is CreateTripEvent.TransportationSelected -> update { it.copy(transportation = event.transportation) }
             is CreateTripEvent.AccommodationPreferenceSelected -> {
                 update { it.copy(accommodationPreference = event.preference) }
             }
-            is CreateTripEvent.NotesChanged -> update { it.copy(additionalNotes = event.value) }
+            is CreateTripEvent.NotesChanged -> update {
+                it.copy(additionalNotes = event.value.take(TripGenerationRequest.MAX_NOTES_LENGTH))
+            }
             CreateTripEvent.GenerateClicked -> generateDraft()
             CreateTripEvent.RegenerateClicked -> generateDraft()
-            CreateTripEvent.EditClicked -> update { it.copy(generatedDraft = null) }
+            CreateTripEvent.EditClicked -> update { it.copy(generatedDraft = null, generationError = null) }
             CreateTripEvent.SaveClicked -> saveDraft()
             is CreateTripEvent.DayExpandToggled -> toggleDayExpanded(event.dayNumber)
             is CreateTripEvent.PackingItemToggled -> togglePackingItem(event.itemId)
@@ -63,32 +67,51 @@ class CreateTripViewModel(
     }
 
     private fun generateDraft() {
-        val request = _uiState.value.toGenerationRequestOrNull()
-        if (request == null) {
-            sendAction(CreateTripAction.ShowMessage(TravelStrings.CREATE_VALIDATION_ERROR_MESSAGE))
-            return
+        val state = _uiState.value
+        if (state.isGenerating || state.isSaving) return
+
+        val request = when (val form = state.validate()) {
+            is FormResult.Invalid -> {
+                sendAction(CreateTripAction.ShowMessage(form.message))
+                return
+            }
+            is FormResult.Valid -> form.request
         }
 
+        update { it.copy(isGenerating = true, generationError = null) }
         viewModelScope.launch {
-            update { it.copy(isGenerating = true) }
             generateTrip(request)
-                .onSuccess { detail ->
+                .onSuccess { draft ->
                     update {
-                        it.copy(isGenerating = false, generatedDraft = detail, expandedDayNumbers = emptySet())
+                        it.copy(
+                            isGenerating = false,
+                            generatedDraft = draft,
+                            remainingPlans = draft.remainingPlans,
+                            expandedDayNumbers = emptySet(),
+                        )
                     }
                 }
-                .onFailure {
-                    update { it.copy(isGenerating = false) }
-                    sendAction(CreateTripAction.ShowMessage(TravelStrings.CREATE_GENERATION_ERROR_MESSAGE))
-                }
+                .onFailure { error -> onGenerationFailed(error) }
+        }
+    }
+
+    private fun onGenerationFailed(error: Throwable) = update {
+        when (error) {
+            is TripPlanLimitReachedException -> it.copy(isGenerating = false, remainingPlans = 0)
+            is AiQuotaExceededException -> {
+                it.copy(isGenerating = false, generationError = TravelStrings.CREATE_AI_QUOTA_MESSAGE)
+            }
+            else -> it.copy(isGenerating = false, generationError = TravelStrings.CREATE_GENERATION_ERROR_MESSAGE)
         }
     }
 
     private fun saveDraft() {
-        val draft = _uiState.value.generatedDraft ?: return
+        val state = _uiState.value
+        val draft = state.generatedDraft ?: return
+        if (state.isSaving || state.isGenerating) return
 
+        update { it.copy(isSaving = true) }
         viewModelScope.launch {
-            update { it.copy(isSaving = true) }
             saveTrip(draft)
                 .onSuccess { savedTripId ->
                     update { it.copy(isSaving = false) }
@@ -128,28 +151,49 @@ class CreateTripViewModel(
     }
 }
 
-/**
- * `null` when any required field is missing/invalid — country, city, both
- * dates, and a positive numeric budget. [CreateTripViewModel] uses this to
- * decide whether to call [GenerateTripUseCase] at all or surface
- * [TravelStrings.CREATE_VALIDATION_ERROR_MESSAGE] instead.
- */
-private fun CreateTripUiState.toGenerationRequestOrNull(): TripGenerationRequest? {
-    val budgetAmount = budgetAmountText.toIntOrNull() ?: return null
-    if (destinationCountry.isBlank() || destinationCity.isBlank()) return null
-    if (startDate.isBlank() || endDate.isBlank()) return null
-    if (budgetAmount <= 0) return null
+private sealed interface FormResult {
+    data class Valid(val request: TripGenerationRequest) : FormResult
+    data class Invalid(val message: String) : FormResult
+}
 
-    return TripGenerationRequest(
-        destinationCity = destinationCity,
-        destinationCountry = destinationCountry,
-        startDateLabel = startDate,
-        endDateLabel = endDate,
+/** The form as a request, or the first thing the user has to fix. */
+private fun CreateTripUiState.validate(): FormResult {
+    val city = destinationCity.trim()
+    val country = destinationCountry.trim()
+    if (city.isEmpty() || country.isEmpty()) {
+        return FormResult.Invalid(TravelStrings.CREATE_DESTINATION_REQUIRED_MESSAGE)
+    }
+    val start = AppDateParser.parseNumericDate(startDate)
+    val end = AppDateParser.parseNumericDate(endDate)
+    if (start == null || end == null) return FormResult.Invalid(TravelStrings.CREATE_DATES_INVALID_MESSAGE)
+    if (end < start) return FormResult.Invalid(TravelStrings.CREATE_DATE_ORDER_MESSAGE)
+    val budget = parseBudget(budgetAmountText)
+        ?: return FormResult.Invalid(TravelStrings.CREATE_BUDGET_INVALID_MESSAGE)
+
+    val request = TripGenerationRequest(
+        destinationCity = city,
+        destinationCountry = country,
+        startDate = start,
+        endDate = end,
         travelStyle = travelStyle,
-        budgetAmount = budgetAmount,
+        budgetAmount = budget,
+        currency = currency,
         companions = companions,
         transportation = transportation,
         accommodationPreference = accommodationPreference,
-        additionalNotes = additionalNotes,
+        additionalNotes = additionalNotes.trim(),
     )
+    if (request.dayCount > TripGenerationRequest.MAX_DAYS) {
+        return FormResult.Invalid(TravelStrings.CREATE_TOO_LONG_MESSAGE)
+    }
+    return FormResult.Valid(request)
 }
+
+/** "15000" or "15.000" (Turkish thousands separators); anything else, or out of range, is `null`. */
+private fun parseBudget(text: String): Int? {
+    val trimmed = text.trim()
+    if (!BUDGET_PATTERN.matches(trimmed)) return null
+    return trimmed.replace(".", "").toIntOrNull()?.takeIf { it in 1..TripGenerationRequest.MAX_BUDGET }
+}
+
+private val BUDGET_PATTERN = Regex("""\d+|\d{1,3}(\.\d{3})+""")

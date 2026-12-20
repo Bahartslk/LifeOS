@@ -74,7 +74,7 @@ export class AiService {
             userPrompt: prompt.userPrompt,
             options: request.generateOptions,
           }),
-        { fallbackAllowed: request.fallbackAllowed },
+        { fallbackAllowed: request.fallbackAllowed, maxRetries: request.maxRetries },
       );
 
     this.logCall(

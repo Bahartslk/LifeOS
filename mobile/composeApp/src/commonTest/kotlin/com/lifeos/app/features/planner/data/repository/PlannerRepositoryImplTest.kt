@@ -99,7 +99,6 @@ class PlannerRepositoryImplTest {
         assertEquals(3, dashboard.overview.completedTaskCount)
         assertEquals(60, dashboard.overview.productivityPercent)
         assertEquals(1, dashboard.overview.upcomingEventCount)
-        assertEquals("", dashboard.aiInsightMessage)
 
         val today = dashboard.todayTasks.single()
         assertEquals(TASK_ID, today.id)

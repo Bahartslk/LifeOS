@@ -1,6 +1,8 @@
-import { Injectable } from '@nestjs/common';
+import { Injectable, Logger } from '@nestjs/common';
 import { AiService } from '../service/ai.service';
 import { parseAndValidateStructuredResponse } from './response-validation.util';
+import { toResponseJsonSchema } from './response-json-schema.util';
+import { ProviderId } from '../types/ai.types';
 import { AiCapabilityDefinition } from './capability.types';
 
 export interface AiCapabilityUsage {
@@ -48,6 +50,8 @@ export interface AiCapabilityResult<TResult> {
  */
 @Injectable()
 export class AiCapabilityService {
+  private readonly logger = new Logger(AiCapabilityService.name);
+
   constructor(private readonly aiService: AiService) {}
 
   async run<TResult>(
@@ -67,17 +71,19 @@ export class AiCapabilityService {
       capabilityId: definition.id,
       preferredProviderId: definition.preferredProvider,
       fallbackAllowed: definition.fallbackAllowed,
+      maxRetries: definition.maxRetries,
       generateOptions: {
         temperature: definition.temperature,
         maxTokens: definition.maxTokens,
+        timeoutMs: definition.timeoutMs,
+        tryNextModelOnTimeout: definition.tryNextModelOnTimeout,
+        responseJsonSchema: definition.enforceOutputSchema
+          ? toResponseJsonSchema(definition.outputSchema)
+          : undefined,
       },
     });
 
-    const result = parseAndValidateStructuredResponse(
-      generated.text,
-      definition.outputSchema,
-      generated.providerId,
-    );
+    const result = this.validate(definition, generated.text, generated.providerId, generated.model);
 
     return {
       provider: generated.providerId,
@@ -90,6 +96,23 @@ export class AiCapabilityService {
       },
       latencyMs: generated.latencyMs,
     };
+  }
+
+  /** Logs why an answer is rejected (field names and rules only, never the model's text), since callers only see a generic error. */
+  private validate<TResult>(
+    definition: AiCapabilityDefinition<TResult>,
+    text: string,
+    providerId: ProviderId,
+    model: string,
+  ): TResult {
+    try {
+      return parseAndValidateStructuredResponse(text, definition.outputSchema, providerId);
+    } catch (error) {
+      this.logger.warn(
+        `Capability "${definition.id}" rejected the answer of "${model}": ${(error as Error).message}`,
+      );
+      throw error;
+    }
   }
 
   private buildInstruction<TResult>(

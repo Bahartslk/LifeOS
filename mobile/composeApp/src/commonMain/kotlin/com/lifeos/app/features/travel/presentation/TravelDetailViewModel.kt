@@ -53,7 +53,6 @@ class TravelDetailViewModel(
             TravelDetailEvent.RetryClicked -> loadDetail()
             TravelDetailEvent.ShareClicked -> showMessage(TravelStrings.SHARE_COMING_SOON)
             TravelDetailEvent.ManageBookingClicked -> showMessage(TravelStrings.MANAGE_BOOKING_COMING_SOON)
-            TravelDetailEvent.ViewFullPackingListClicked -> showMessage(TravelStrings.PACKING_VIEW_FULL_LIST)
             is TravelDetailEvent.DocumentClicked -> showMessage(TravelStrings.DOCUMENT_COMING_SOON)
             is TravelDetailEvent.DayExpandToggled -> toggleDayExpanded(event.dayNumber)
             is TravelDetailEvent.PackingItemToggled -> togglePackingItem(event.itemId)

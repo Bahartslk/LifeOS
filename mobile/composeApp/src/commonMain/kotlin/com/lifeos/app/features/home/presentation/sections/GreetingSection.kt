@@ -14,7 +14,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
  * The personalized header (home.png: avatar, "Good morning, Bahar 👋",
- * AI-summary subtitle, settings shortcut). A thin composition of two
+ * a subtitle, settings shortcut). A thin composition of two
  * existing Design System pieces ([AppAvatar], [AppGreetingTopBar]) — no new
  * component was needed here beyond extending [AppGreetingTopBar] with a
  * leading-content slot.

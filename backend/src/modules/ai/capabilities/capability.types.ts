@@ -60,4 +60,12 @@ export interface AiCapabilityDefinition<TResult = unknown> {
   /** Per-capability generation parameter override — omitted fields fall through to `AiConfigService`'s global defaults, the same override chain `AiGenerateOptions` already supports per-call. */
   temperature?: number;
   maxTokens?: number;
+  /** Per-attempt timeout for a capability whose answer is long; omitted = `AI_TIMEOUT_MS`, sized for short answers. */
+  timeoutMs?: number;
+  /** See `AiGenerateOptions.tryNextModelOnTimeout`. The worst-case wait becomes `timeoutMs` times the number of models. */
+  tryNextModelOnTimeout?: boolean;
+  /** Also hold the model to `outputSchema` while it writes, for answers whose shape a model tends to get wrong (e.g. an exact number of items). */
+  enforceOutputSchema?: boolean;
+  /** Caps the retries after a transient failure; omitted = `AI_RETRY_COUNT`. Keeps a long capability from making the user wait for several full timeouts. */
+  maxRetries?: number;
 }

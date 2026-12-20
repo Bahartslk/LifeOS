@@ -38,7 +38,6 @@ sealed interface TravelDetailEvent {
     data class DayExpandToggled(val dayNumber: Int) : TravelDetailEvent
     data object ManageBookingClicked : TravelDetailEvent
     data class PackingItemToggled(val itemId: String) : TravelDetailEvent
-    data object ViewFullPackingListClicked : TravelDetailEvent
     data class DocumentClicked(val type: DocumentType) : TravelDetailEvent
     data class NotesChanged(val text: String) : TravelDetailEvent
     data class TaskClicked(val taskId: String) : TravelDetailEvent
