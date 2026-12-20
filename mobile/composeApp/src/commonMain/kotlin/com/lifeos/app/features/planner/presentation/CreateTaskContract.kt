@@ -6,15 +6,6 @@ import com.lifeos.app.features.planner.domain.model.TaskType
 import kotlinx.datetime.LocalTime
 
 /**
- * "Repeat Option" (Create Task's requirement — explicitly UI only). Lives
- * here, in the presentation layer, rather than `domain/model` — it is never
- * sent to [com.lifeos.app.features.planner.domain.model.CreateTaskRequest]
- * or stored anywhere, so treating it as a domain concept would misrepresent
- * what this app actually persists.
- */
-enum class RepeatOption { NONE, DAILY, WEEKLY, MONTHLY }
-
-/**
  * All form fields default to an empty/neutral "nothing chosen yet" state,
  * the same convention [com.lifeos.app.features.travel.presentation.CreateTripUiState]
  * established — except [priority]/[category], which (like
@@ -47,10 +38,6 @@ data class CreateTaskUiState(
     val reminderMinutesBefore: Int? = null,
     val priority: TaskPriority = TaskPriority.MEDIUM,
     val category: TaskCategory = TaskCategory.PERSONAL,
-    val tags: List<String> = emptyList(),
-    val tagInput: String = "",
-    val repeatOption: RepeatOption = RepeatOption.NONE,
-    val notes: String = "",
     val titleError: String? = null,
     val dueDateError: String? = null,
     val timeError: String? = null,
@@ -99,11 +86,6 @@ sealed interface CreateTaskEvent {
     data class ReminderSelected(val minutes: Int?) : CreateTaskEvent
     data class PrioritySelected(val priority: TaskPriority) : CreateTaskEvent
     data class CategorySelected(val category: TaskCategory) : CreateTaskEvent
-    data class TagInputChanged(val value: String) : CreateTaskEvent
-    data object TagAdded : CreateTaskEvent
-    data class TagRemoved(val tag: String) : CreateTaskEvent
-    data class RepeatOptionSelected(val option: RepeatOption) : CreateTaskEvent
-    data class NotesChanged(val value: String) : CreateTaskEvent
     data object SaveClicked : CreateTaskEvent
     data object RetryLoadClicked : CreateTaskEvent
     data object PastReminderSaveConfirmed : CreateTaskEvent

@@ -18,7 +18,6 @@ import androidx.compose.ui.unit.Dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.lifeos.app.core.designsystem.components.AppNotesField
 import com.lifeos.app.core.designsystem.components.AppOutlinedButton
 import com.lifeos.app.core.designsystem.components.AppSnackbarHost
 import com.lifeos.app.core.designsystem.components.ConfirmationDialog
@@ -31,15 +30,11 @@ import com.lifeos.app.core.presentation.CollectActions
 import com.lifeos.app.features.planner.data.datasource.FakePlannerDataSource
 import com.lifeos.app.features.planner.domain.model.TaskDetail
 import com.lifeos.app.features.planner.domain.model.TaskStatus
-import com.lifeos.app.features.planner.presentation.sections.AttachmentSection
 import com.lifeos.app.features.planner.presentation.sections.PrioritySection
-import com.lifeos.app.features.planner.presentation.sections.SubtaskSection
 import com.lifeos.app.features.planner.presentation.sections.TaskActionsSection
 import com.lifeos.app.features.planner.presentation.sections.TaskCategorySection
 import com.lifeos.app.features.planner.presentation.sections.TaskHeader
 import com.lifeos.app.features.planner.presentation.sections.TaskInfoCard
-import com.lifeos.app.features.planner.presentation.sections.TaskProgressSection
-import com.lifeos.app.features.planner.presentation.sections.TimelineSection
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -172,42 +167,6 @@ private fun TaskDetailContent(
             }
         }
         item {
-            SectionSpacer {
-                TaskProgressSection(subtasks = detail.subtasks)
-            }
-        }
-        item {
-            SectionSpacer {
-                SubtaskSection(
-                    subtasks = detail.subtasks,
-                    onSubtaskToggled = { subtaskId -> onEvent(TaskDetailEvent.SubtaskToggled(subtaskId)) },
-                )
-            }
-        }
-        item {
-            SectionSpacer {
-                AppNotesField(
-                    notes = uiState.notesText,
-                    onNotesChanged = { text -> onEvent(TaskDetailEvent.NotesChanged(text)) },
-                    label = PlannerStrings.TASK_NOTES_LABEL,
-                    placeholder = PlannerStrings.TASK_NOTES_PLACEHOLDER,
-                )
-            }
-        }
-        item {
-            SectionSpacer {
-                AttachmentSection(
-                    attachments = detail.attachments,
-                    onAddAttachmentClick = { onEvent(TaskDetailEvent.AddAttachmentClicked) },
-                )
-            }
-        }
-        item {
-            SectionSpacer {
-                TimelineSection(activity = detail.activity)
-            }
-        }
-        item {
             SectionSpacer(bottomPadding = LifeOSSpacing.xl) {
                 TaskActionsSection(
                     isCompleted = task.status == TaskStatus.DONE,
@@ -286,7 +245,6 @@ private fun TaskDetailScreenPreview() {
             uiState = TaskDetailUiState(
                 isLoading = false,
                 detail = detail,
-                notesText = detail?.notes.orEmpty(),
             ),
             snackbarHostState = remember { SnackbarHostState() },
             onEvent = {},
@@ -303,7 +261,6 @@ private fun TaskDetailScreenDeleteConfirmationPreview() {
             uiState = TaskDetailUiState(
                 isLoading = false,
                 detail = detail,
-                notesText = detail?.notes.orEmpty(),
                 isDeleteConfirmationVisible = true,
             ),
             snackbarHostState = remember { SnackbarHostState() },

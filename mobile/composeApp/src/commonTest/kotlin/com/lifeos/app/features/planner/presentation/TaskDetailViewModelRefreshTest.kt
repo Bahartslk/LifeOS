@@ -49,9 +49,8 @@ class TaskDetailViewModelRefreshTest {
     }
 
     @Test
-    fun comingBackFromEdit_showsTheEditedTask_withoutASkeleton_andKeepsTypedNotes() {
+    fun comingBackFromEdit_showsTheEditedTask_withoutASkeleton() {
         viewModel.onEvent(TaskDetailEvent.ScreenResumed)
-        viewModel.onEvent(TaskDetailEvent.NotesChanged("yazılıyor"))
         repository.task = TASK.copy(title = "Düzenlendi")
         val pending = CompletableDeferred<Result<TaskDetail>>()
         repository.nextDetail = pending
@@ -66,7 +65,6 @@ class TaskDetailViewModelRefreshTest {
         val state = viewModel.uiState.value
         assertEquals(2, repository.detailLoads)
         assertEquals("Düzenlendi", state.detail?.task?.title)
-        assertEquals("yazılıyor", state.notesText)
     }
 
     @Test
@@ -109,7 +107,6 @@ class TaskDetailViewModelRefreshTest {
             category = TaskCategory.PERSONAL,
             status = TaskStatus.TODO,
             source = TaskSource.PLANNER,
-            tags = emptyList(),
             createdAt = LocalDate(2026, 12, 1),
         )
     }

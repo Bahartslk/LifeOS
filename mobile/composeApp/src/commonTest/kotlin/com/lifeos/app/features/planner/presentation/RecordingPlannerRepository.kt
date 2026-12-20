@@ -12,7 +12,6 @@ import com.lifeos.app.features.planner.domain.repository.PlannerRepository
 import com.lifeos.app.features.planner.domain.usecase.CreateTaskUseCase
 import com.lifeos.app.features.planner.domain.usecase.DeleteTaskUseCase
 import com.lifeos.app.features.planner.domain.usecase.GetTaskDetailUseCase
-import com.lifeos.app.features.planner.domain.usecase.ToggleSubtaskCompletionUseCase
 import com.lifeos.app.features.planner.domain.usecase.ToggleTaskCompletionUseCase
 import com.lifeos.app.features.planner.domain.usecase.UpdateTaskUseCase
 import kotlinx.coroutines.CompletableDeferred
@@ -54,7 +53,6 @@ class RecordingPlannerRepository(var task: Task? = null) : PlannerRepository {
                 category = request.category,
                 status = TaskStatus.TODO,
                 source = TaskSource.PLANNER,
-                tags = request.tags,
                 createdAt = LocalDate(2026, 11, 1),
                 type = request.type,
                 durationMinutes = request.durationMinutes,
@@ -83,19 +81,12 @@ class RecordingPlannerRepository(var task: Task? = null) : PlannerRepository {
 
     override suspend fun getDashboard(): Result<PlannerDashboard> = error("unused")
     override suspend fun toggleTaskCompletion(taskId: String): Result<Unit> = error("unused")
-    override suspend fun toggleSubtaskCompletion(taskId: String, subtaskId: String): Result<Unit> = error("unused")
     override suspend fun deleteTask(taskId: String): Result<Unit> = error("unused")
     override suspend fun getCalendarMonth(year: Int, month: Int): Result<PlannerCalendarMonth> = error("unused")
     override suspend fun getTasksForDay(date: LocalDate): Result<List<Task>> = error("unused")
 }
 
-fun detailOf(task: Task) = TaskDetail(
-    task = task,
-    notes = "",
-    subtasks = emptyList(),
-    attachments = emptyList(),
-    activity = emptyList(),
-)
+fun detailOf(task: Task) = TaskDetail(task = task)
 
 /** The Create Task form; with a [taskId], the Edit Task form for that task. */
 /**
@@ -125,6 +116,5 @@ fun taskDetailViewModel(repository: PlannerRepository, taskId: String) = TaskDet
     taskId = taskId,
     getTaskDetail = GetTaskDetailUseCase(repository),
     toggleTaskCompletion = ToggleTaskCompletionUseCase(repository),
-    toggleSubtaskCompletion = ToggleSubtaskCompletionUseCase(repository),
     deleteTask = DeleteTaskUseCase(repository),
 )

@@ -231,7 +231,6 @@ class AiAssistantViewModelTest {
 
         override suspend fun toggleTaskCompletion(taskId: String): Result<Unit> = error("unused")
         override suspend fun getTaskDetail(taskId: String): Result<TaskDetail> = error("unused")
-        override suspend fun toggleSubtaskCompletion(taskId: String, subtaskId: String): Result<Unit> = error("unused")
         override suspend fun deleteTask(taskId: String): Result<Unit> = error("unused")
         val createdRequests = mutableListOf<CreateTaskRequest>()
         val createResults = ArrayDeque<Result<Task>>()
@@ -253,7 +252,6 @@ class AiAssistantViewModelTest {
             category = category,
             status = TaskStatus.TODO,
             source = TaskSource.AI_ASSISTANT,
-            tags = tags,
             createdAt = TODAY,
             type = type,
             reminderMinutesBefore = reminderMinutesBefore,

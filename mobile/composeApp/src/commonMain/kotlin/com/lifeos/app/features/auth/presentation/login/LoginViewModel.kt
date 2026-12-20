@@ -53,7 +53,6 @@ class LoginViewModel(
             LoginEvent.LoginClicked -> submit()
             LoginEvent.RegisterClicked -> sendAction(LoginAction.NavigateToRegister)
             LoginEvent.ForgotPasswordClicked -> sendAction(LoginAction.NavigateToForgotPassword)
-            LoginEvent.ContinueWithGoogleClicked -> sendAction(LoginAction.ShowMessage(AuthStrings.LOGIN_COMING_SOON))
         }
     }
 

@@ -68,7 +68,6 @@ private fun OverdueTasksSectionPreview() {
                     category = TaskCategory.FINANCE,
                     status = TaskStatus.TODO,
                     source = TaskSource.PLANNER,
-                    tags = emptyList(),
                     createdAt = LocalDate(2024, 10, 15),
                 ),
             ),

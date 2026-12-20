@@ -5,17 +5,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 
 /**
- * A labeled, multi-line free-text field — Travel Detail's and Task Detail's
- * personal-notes fields both need exactly this shape. Reuses [AppTextField]
- * with its `minLines` parameter rather than a new text-area component.
- * Originally feature-local to Travel (`NotesSection`); promoted here once
- * Planner needed the identical field, per this project's "only extract a
- * Design System component once it's reused by at least two features" rule.
- *
- * [label]/[placeholder] have no default — unlike a Design System component
- * with one obvious use (e.g. [SearchField]), "notes" copy is genuinely
- * feature-specific ("Notlarım" for a trip vs. "Notlar" for a task), so
- * every caller supplies its own rather than silently inheriting Travel's.
+ * A labeled, multi-line free-text field (Create Trip's "Ek Notlar"). Reuses
+ * [AppTextField] with its `minLines` parameter rather than a new text-area
+ * component. [label]/[placeholder] have no default: "notes" copy is
+ * feature-specific.
  */
 @Composable
 fun AppNotesField(

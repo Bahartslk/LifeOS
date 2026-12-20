@@ -56,10 +56,8 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
  * checkbox icon takes priority over the category icon, not the other way
  * around.
  *
- * The subtitle line is whichever is most relevant, in priority order:
- * completed status text, a high-priority badge, or a tag count (Stitch's
- * "+4" on "Ekip Toplantısı" — this app's [Task.tags] holds the four
- * attendee names, so the count is real data, not a magic string).
+ * The subtitle line is whichever is most relevant: completed status text or
+ * a high-priority badge.
  *
  * [isOverdue] is decided by the caller (the dashboard's `overdueTasks`
  * membership), never by [Task] itself: the date line then reads
@@ -127,11 +125,6 @@ private fun TaskCardSubtitle(task: Task, isCompleted: Boolean) {
                 contentColor = LifeOSStatusHighPriority,
             )
         }
-        task.tags.isNotEmpty() -> Text(
-            text = PlannerStrings.tagCountLabel(task.tags.size),
-            style = MaterialTheme.typography.bodySmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
     }
 }
 
@@ -189,7 +182,6 @@ private fun TaskCardCompletedPreview() {
                 category = TaskCategory.PERSONAL,
                 status = TaskStatus.DONE,
                 source = TaskSource.PLANNER,
-                tags = emptyList(),
                 createdAt = LocalDate(2024, 10, 20),
             ),
             onToggle = {},
@@ -212,7 +204,6 @@ private fun TaskCardActivePreview() {
                 category = TaskCategory.WORK,
                 status = TaskStatus.IN_PROGRESS,
                 source = TaskSource.PLANNER,
-                tags = listOf("Ayşe", "Mehmet", "Zeynep", "Can"),
                 reminderMinutesBefore = 10,
                 createdAt = LocalDate(2024, 10, 21),
             ),
@@ -236,7 +227,6 @@ private fun TaskCardHighPriorityPreview() {
                 category = TaskCategory.WORK,
                 status = TaskStatus.TODO,
                 source = TaskSource.PLANNER,
-                tags = emptyList(),
                 reminderMinutesBefore = 10,
                 createdAt = LocalDate(2024, 10, 18),
             ),

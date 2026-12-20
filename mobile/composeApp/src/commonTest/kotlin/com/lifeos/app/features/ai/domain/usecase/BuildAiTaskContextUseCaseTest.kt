@@ -107,7 +107,6 @@ class BuildAiTaskContextUseCaseTest {
         category = TaskCategory.PERSONAL,
         status = status,
         source = source,
-        tags = emptyList(),
         createdAt = LocalDate(2026, 9, 1),
     )
 }

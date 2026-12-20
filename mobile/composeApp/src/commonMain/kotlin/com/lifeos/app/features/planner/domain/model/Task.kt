@@ -17,11 +17,8 @@ import kotlinx.datetime.LocalTime
  *   records through the normal domain use cases" rule.
  *
  * Mirrors docs/14-database-design.md's `tasks` table columns
- * (`title`/`description`/`due_date`/`priority`/`status`) plus three
- * additions the current schema doesn't have yet but this task's screen
- * content requires: [category] (Quick Categories), [source] (provenance
- * once other features start creating tasks), and [tags] (planner.png's
- * "+4" attendee-style indicator; still client-only).
+ * (`title`/`description`/`due_date`/`priority`/`status`) plus [category]
+ * (Quick Categories) and [source] (which feature created the task).
  *
  * [dueDate]/[createdAt] are real domain date values, not pre-formatted
  * Turkish display strings — an architectural refactor sprint's requirement,
@@ -46,7 +43,6 @@ data class Task(
     val category: TaskCategory,
     val status: TaskStatus,
     val source: TaskSource,
-    val tags: List<String>,
     val createdAt: LocalDate,
     val type: TaskType = TaskType.TASK,
     val durationMinutes: Int? = null,

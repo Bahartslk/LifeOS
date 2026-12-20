@@ -36,9 +36,6 @@ import kotlinx.datetime.plus
  * own month strip) has no dedicated backend endpoint: it reads the user's
  * real tasks through `GET /planner/tasks?dueAfter=&dueBefore=` (paged, see
  * [fetchTasksInRange]) and lays them out with [CalendarMonthBuilder].
- *
- * [toggleSubtaskCompletion] has no backend counterpart (no subtask model
- * exists server-side) — it fails explicitly rather than faking success.
  */
 class PlannerRepositoryImpl(
     private val remoteDataSource: PlannerRemoteDataSource,
@@ -94,32 +91,12 @@ class PlannerRepositoryImpl(
     }
 
     override suspend fun getTaskDetail(taskId: String): Result<TaskDetail> = try {
-        val task = remoteDataSource.getTask(taskId).toDomain()
-        Result.success(
-            TaskDetail(
-                task = task,
-                // None of these have a backend counterpart yet (see the
-                // approved mismatch report) — left genuinely empty, not
-                // synthesized.
-                notes = "",
-                subtasks = emptyList(),
-                attachments = emptyList(),
-                activity = emptyList(),
-            ),
-        )
+        Result.success(TaskDetail(task = remoteDataSource.getTask(taskId).toDomain()))
     } catch (e: ApiException) {
         Result.failure(e.toDomainOrSelf(taskId))
     } catch (e: Exception) {
         Result.failure(e)
     }
-
-    /**
-     * Never reachable from real data today — [getTaskDetail] always returns
-     * an empty subtask list — but fails explicitly, with no network call,
-     * instead of reporting a success that changed nothing.
-     */
-    override suspend fun toggleSubtaskCompletion(taskId: String, subtaskId: String): Result<Unit> =
-        Result.failure(UnsupportedOperationException("Subtasks are not supported by the backend yet."))
 
     override suspend fun deleteTask(taskId: String): Result<Unit> = try {
         remoteDataSource.deleteTask(taskId)
@@ -132,7 +109,7 @@ class PlannerRepositoryImpl(
 
     override suspend fun createTask(request: CreateTaskRequest): Result<Task> = try {
         val dto = remoteDataSource.createTask(request.toDto())
-        Result.success(dto.toDomain(request))
+        Result.success(dto.toDomain())
     } catch (e: Exception) {
         Result.failure(e)
     }

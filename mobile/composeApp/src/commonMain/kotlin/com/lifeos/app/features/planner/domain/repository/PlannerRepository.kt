@@ -16,9 +16,8 @@ import kotlinx.datetime.LocalDate
  * changes when a real backend exists — see its KDoc for the replacement
  * plan.
  *
- * [toggleTaskCompletion], [toggleSubtaskCompletion], [deleteTask], and
- * [createTask] all round-trip through the repository (rather than a purely
- * local UI-state flip) because Planner is this app's source of truth for
+ * [toggleTaskCompletion], [deleteTask], and [createTask] all round-trip
+ * through the repository (rather than a purely local UI-state flip) because Planner is this app's source of truth for
  * tasks: once Home reads its "Today's Priorities" from here too, a change
  * made from any screen must be reflected everywhere a task is displayed.
  * Extended here for Task Detail and Create Task rather than a new
@@ -40,8 +39,6 @@ interface PlannerRepository {
     suspend fun toggleTaskCompletion(taskId: String): Result<Unit>
 
     suspend fun getTaskDetail(taskId: String): Result<TaskDetail>
-
-    suspend fun toggleSubtaskCompletion(taskId: String, subtaskId: String): Result<Unit>
 
     suspend fun deleteTask(taskId: String): Result<Unit>
 

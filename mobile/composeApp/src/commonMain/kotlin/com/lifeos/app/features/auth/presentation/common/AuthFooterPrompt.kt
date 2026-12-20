@@ -17,7 +17,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
  * The centered "prompt + tappable action" row repeated at the bottom of
- * Login ("Hesabınız yok mu? Hesap Oluştur") and Register ("Zaten hesabınız
+ * Login ("Hesabın yok mu? Hesap Oluştur") and Register ("Zaten hesabın
  * var mı? Giriş Yap") — identical structure, different copy and target
  * screen, extracted once both screens had copy-pasted it.
  */
@@ -48,7 +48,7 @@ fun AuthFooterPrompt(
 private fun AuthFooterPromptPreview() {
     LifeOSTheme {
         AuthFooterPrompt(
-            promptText = "Hesabınız yok mu?",
+            promptText = "Hesabın yok mu?",
             actionText = "Hesap Oluştur",
             onActionClick = {},
         )

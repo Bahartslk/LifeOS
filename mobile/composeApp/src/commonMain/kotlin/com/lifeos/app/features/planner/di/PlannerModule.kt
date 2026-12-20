@@ -11,7 +11,6 @@ import com.lifeos.app.features.planner.domain.usecase.GetCalendarMonthUseCase
 import com.lifeos.app.features.planner.domain.usecase.GetPlannerDashboardUseCase
 import com.lifeos.app.features.planner.domain.usecase.GetTaskDetailUseCase
 import com.lifeos.app.features.planner.domain.usecase.GetTasksForDayUseCase
-import com.lifeos.app.features.planner.domain.usecase.ToggleSubtaskCompletionUseCase
 import com.lifeos.app.features.planner.domain.usecase.ToggleTaskCompletionUseCase
 import com.lifeos.app.features.planner.presentation.CalendarViewModel
 import com.lifeos.app.features.planner.presentation.CreateTaskViewModel
@@ -37,7 +36,6 @@ val plannerModule: Module = module {
     factory { GetPlannerDashboardUseCase(plannerRepository = get()) }
     factory { ToggleTaskCompletionUseCase(plannerRepository = get()) }
     factory { GetTaskDetailUseCase(plannerRepository = get()) }
-    factory { ToggleSubtaskCompletionUseCase(plannerRepository = get()) }
     factory { DeleteTaskUseCase(plannerRepository = get()) }
     factory { CreateTaskUseCase(plannerRepository = get()) }
     factory { UpdateTaskUseCase(plannerRepository = get()) }
@@ -49,7 +47,6 @@ val plannerModule: Module = module {
             taskId = taskId,
             getTaskDetail = get(),
             toggleTaskCompletion = get(),
-            toggleSubtaskCompletion = get(),
             deleteTask = get(),
         )
     }

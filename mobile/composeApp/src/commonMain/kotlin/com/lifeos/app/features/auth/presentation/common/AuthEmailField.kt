@@ -46,6 +46,6 @@ private fun AuthEmailFieldPreview() {
 @Composable
 private fun AuthEmailFieldErrorPreview() {
     LifeOSTheme {
-        AuthEmailField(value = "invalid-email", onValueChange = {}, error = "Geçerli bir e-posta adresi girin.")
+        AuthEmailField(value = "invalid-email", onValueChange = {}, error = "Geçerli bir e-posta adresi gir.")
     }
 }

@@ -88,7 +88,6 @@ class AddReminderToAgendaUseCaseTest {
         override suspend fun getDashboard(): Result<PlannerDashboard> = error("unused")
         override suspend fun toggleTaskCompletion(taskId: String): Result<Unit> = error("unused")
         override suspend fun getTaskDetail(taskId: String): Result<TaskDetail> = error("unused")
-        override suspend fun toggleSubtaskCompletion(taskId: String, subtaskId: String): Result<Unit> = error("unused")
         override suspend fun deleteTask(taskId: String): Result<Unit> = error("unused")
         override suspend fun getCalendarMonth(year: Int, month: Int): Result<PlannerCalendarMonth> = error("unused")
         override suspend fun getTasksForDay(date: LocalDate): Result<List<Task>> = error("unused")

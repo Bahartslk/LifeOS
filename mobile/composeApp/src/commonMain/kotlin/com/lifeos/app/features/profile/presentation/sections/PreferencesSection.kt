@@ -8,8 +8,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material.icons.filled.Language
 import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material3.MaterialTheme
@@ -28,25 +26,19 @@ import com.lifeos.app.features.profile.presentation.ProfileStrings
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
- * "Preferences" (this sprint's requirement: Appearance, Language, AI
- * Preferences, Travel Preferences). [themeMode]/[onThemeModeSelected] are
- * the one genuinely working control on this screen — reused directly from
+ * "Preferences": Appearance. [themeMode] is reused directly from
  * [com.lifeos.app.core.storage.ThemeMode] (this sprint's real, persisted
  * feature: [com.lifeos.app.core.storage.ThemePreferenceStorage] existed
  * since the mobile bootstrap specifically waiting for this screen to call
  * it). [OptionChipRow] is used instead of a simple on/off switch — a
  * binary switch can't represent [ThemeMode.SYSTEM] as a genuine third
  * state, so this deliberately doesn't pixel-match profile.png's simpler
- * two-state toggle (see this sprint's design-decisions note). Language, AI
- * Preferences, and Travel Preferences remain placeholder rows.
+ * two-state toggle (see this sprint's design-decisions note).
  */
 @Composable
 fun PreferencesSection(
     themeMode: ThemeMode,
     onThemeModeSelected: (ThemeMode) -> Unit,
-    onLanguageClick: () -> Unit,
-    onAiPreferencesClick: () -> Unit,
-    onTravelPreferencesClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -70,25 +62,6 @@ fun PreferencesSection(
                     onOptionSelected = onThemeModeSelected,
                 )
             }
-            Spacer(modifier = Modifier.height(LifeOSSpacing.md))
-            Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.md)) {
-                ProfileSettingsRow(
-                    icon = Icons.Filled.Language,
-                    label = ProfileStrings.LANGUAGE_ACTION,
-                    trailingValue = ProfileStrings.LANGUAGE_VALUE,
-                    onClick = onLanguageClick,
-                )
-                ProfileSettingsRow(
-                    icon = Icons.Filled.AutoAwesome,
-                    label = ProfileStrings.AI_PREFERENCES_ACTION,
-                    onClick = onAiPreferencesClick,
-                )
-                ProfileSettingsRow(
-                    icon = Icons.Filled.FlightTakeoff,
-                    label = ProfileStrings.TRAVEL_PREFERENCES_ACTION,
-                    onClick = onTravelPreferencesClick,
-                )
-            }
         }
     }
 }
@@ -106,9 +79,6 @@ private fun PreferencesSectionPreview() {
         PreferencesSection(
             themeMode = ThemeMode.SYSTEM,
             onThemeModeSelected = {},
-            onLanguageClick = {},
-            onAiPreferencesClick = {},
-            onTravelPreferencesClick = {},
         )
     }
 }

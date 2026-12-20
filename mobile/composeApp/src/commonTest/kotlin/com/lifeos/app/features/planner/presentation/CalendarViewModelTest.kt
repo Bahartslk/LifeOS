@@ -265,7 +265,6 @@ class CalendarViewModelTest {
         category = TaskCategory.PERSONAL,
         status = TaskStatus.TODO,
         source = TaskSource.PLANNER,
-        tags = emptyList(),
         createdAt = date,
     )
 
@@ -296,7 +295,6 @@ class CalendarViewModelTest {
         override suspend fun getDashboard(): Result<PlannerDashboard> = error("unused")
         override suspend fun toggleTaskCompletion(taskId: String): Result<Unit> = error("unused")
         override suspend fun getTaskDetail(taskId: String): Result<TaskDetail> = error("unused")
-        override suspend fun toggleSubtaskCompletion(taskId: String, subtaskId: String): Result<Unit> = error("unused")
         override suspend fun deleteTask(taskId: String): Result<Unit> = error("unused")
         override suspend fun updateTask(taskId: String, changes: TaskChanges): Result<Task> = error("unused")
         override suspend fun createTask(request: CreateTaskRequest): Result<Task> = error("unused")

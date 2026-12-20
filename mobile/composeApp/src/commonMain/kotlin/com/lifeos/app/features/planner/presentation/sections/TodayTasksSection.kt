@@ -76,7 +76,6 @@ private fun TodayTasksSectionPreview() {
                     category = TaskCategory.PERSONAL,
                     status = TaskStatus.DONE,
                     source = TaskSource.PLANNER,
-                    tags = emptyList(),
                     createdAt = LocalDate(2024, 10, 20),
                 ),
                 Task(
@@ -88,7 +87,6 @@ private fun TodayTasksSectionPreview() {
                     category = TaskCategory.WORK,
                     status = TaskStatus.IN_PROGRESS,
                     source = TaskSource.PLANNER,
-                    tags = listOf("Ayşe", "Mehmet", "Zeynep", "Can"),
                     reminderMinutesBefore = 10,
                     createdAt = LocalDate(2024, 10, 21),
                 ),

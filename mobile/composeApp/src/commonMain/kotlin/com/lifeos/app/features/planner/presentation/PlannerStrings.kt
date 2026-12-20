@@ -31,11 +31,10 @@ internal object PlannerStrings {
 
     // Today's Tasks — "Günlük Akış"
     const val TODAY_TASKS_TITLE = "Günlük Akış"
-    const val TODAY_TASKS_EMPTY_TITLE = "Bugün için göreviniz yok"
-    const val TODAY_TASKS_EMPTY_DESCRIPTION = "Bugünü boş geçirin veya yeni bir görev ekleyin."
+    const val TODAY_TASKS_EMPTY_TITLE = "Bugün için görevin yok"
+    const val TODAY_TASKS_EMPTY_DESCRIPTION = "Bugünü boş geçir veya yeni bir görev ekle."
     const val STATUS_COMPLETED_LABEL = "Tamamlandı"
     const val PRIORITY_HIGH_LABEL = "Önemli"
-    fun tagCountLabel(count: Int): String = "+$count"
     const val TASK_TOGGLE_CONTENT_DESCRIPTION = "Görev durumunu değiştir"
     const val DUE_DATE_NOW_SUFFIX = "Şimdi"
 
@@ -48,7 +47,7 @@ internal object PlannerStrings {
     // Upcoming Tasks — "Yaklaşan Önemli Tarihler"
     const val UPCOMING_TASKS_TITLE = "Yaklaşan Önemli Tarihler"
     const val UPCOMING_TASKS_EMPTY_TITLE = "Yaklaşan önemli bir tarih yok"
-    const val UPCOMING_TASKS_EMPTY_DESCRIPTION = "Yeni bir görev veya seyahat eklediğinizde burada görünecek."
+    const val UPCOMING_TASKS_EMPTY_DESCRIPTION = "Yeni bir görev veya seyahat eklediğinde burada görünecek."
 
     // Quick Categories
     const val CATEGORIES_TITLE = "Hızlı Kategoriler"
@@ -63,18 +62,14 @@ internal object PlannerStrings {
     const val QUICK_ACTIONS_TITLE = "Hızlı İşlemler"
     const val QUICK_ACTION_NEW_TASK = "Yeni Görev"
     const val QUICK_ACTION_VIEW_CALENDAR = "Takvim"
-    const val QUICK_ACTION_REMINDERS = "Hatırlatıcılar"
-    const val QUICK_ACTION_VIEW_REPORT = "Raporu Görüntüle"
-    const val REMINDERS_COMING_SOON = "Hatırlatıcılar yakında kullanıma sunulacak."
-    const val REPORT_COMING_SOON = "Rapor görüntüleme yakında kullanıma sunulacak."
 
     // FAB
     const val FAB_NEW_TASK = "Yeni Görev"
 
     // Screen states
-    const val LOAD_ERROR_MESSAGE = "Ajanda yüklenemedi. Lütfen tekrar deneyin."
-    const val EMPTY_TITLE = "Henüz göreviniz yok"
-    const val EMPTY_DESCRIPTION = "İlk görevinizi oluşturarak ajandanızı planlamaya başlayın."
+    const val LOAD_ERROR_MESSAGE = "Ajanda yüklenemedi. Lütfen tekrar dene."
+    const val EMPTY_TITLE = "Henüz görevin yok"
+    const val EMPTY_DESCRIPTION = "İlk görevini oluşturarak ajandanı planlamaya başla."
 
     // --- Task Detail ---
 
@@ -92,7 +87,6 @@ internal object PlannerStrings {
     const val TIME_RANGE_LABEL = "Saat"
     const val LOCATION_LABEL = "Yer"
     const val STATUS_LABEL = "Durum"
-    const val TAGS_LABEL = "Etiketler"
     const val TASK_STATUS_TODO_LABEL = "Yapılacak"
     const val TASK_STATUS_IN_PROGRESS_LABEL = "Devam Ediyor"
 
@@ -105,48 +99,27 @@ internal object PlannerStrings {
     // Task Category Section
     const val TASK_CATEGORY_TITLE = "Kategori"
 
-    // Subtask Section
-    const val SUBTASKS_TITLE = "Alt Görevler"
-    const val SUBTASKS_EMPTY = "Bu görev için alt görev eklenmedi."
-    const val SUBTASK_TOGGLE_CONTENT_DESCRIPTION = "Alt görev durumunu değiştir"
-
-    // Task Progress Section
-    const val TASK_PROGRESS_TITLE = "İlerleme"
-
-    // Notes Section
-    const val TASK_NOTES_LABEL = "Notlar"
-    const val TASK_NOTES_PLACEHOLDER = "Bu görevle ilgili notlarınızı buraya ekleyin..."
-
-    // Attachment Section
-    const val ATTACHMENTS_TITLE = "Ekler"
-    const val ATTACHMENTS_EMPTY = "Henüz ek eklenmedi."
-    const val ADD_ATTACHMENT_ACTION = "Ek Ekle"
-    const val ATTACHMENT_COMING_SOON = "Ek ekleme özelliği yakında kullanıma sunulacak."
-
-    // Timeline Section (Activity)
-    const val ACTIVITY_TITLE = "Etkinlik Geçmişi"
-
     // Task Actions Section
     const val ACTION_MARK_COMPLETE = "Tamamlandı Olarak İşaretle"
     const val ACTION_MARK_INCOMPLETE = "Tamamlanmadı Olarak İşaretle"
     const val ACTION_DELETE = "Görevi Sil"
     const val ACTION_EDIT = "Düzenle"
     const val DELETE_CONFIRMATION_TITLE = "Görevi Sil"
-    const val DELETE_CONFIRMATION_MESSAGE = "Bu görevi silmek istediğinizden emin misiniz? Bu işlem geri alınamaz."
+    const val DELETE_CONFIRMATION_MESSAGE = "Bu görevi silmek istediğinden emin misin? Bu işlem geri alınamaz."
     const val DELETE_CONFIRMATION_CONFIRM = "Sil"
     const val DELETE_CONFIRMATION_DISMISS = "Vazgeç"
 
     // Screen states
-    const val DETAIL_LOAD_ERROR_MESSAGE = "Görev yüklenemedi. Lütfen tekrar deneyin."
+    const val DETAIL_LOAD_ERROR_MESSAGE = "Görev yüklenemedi. Lütfen tekrar dene."
     const val DETAIL_EMPTY_TITLE = "Görev bulunamadı"
     const val DETAIL_EMPTY_DESCRIPTION = "Bu görev kaldırılmış veya artık mevcut değil."
 
     // --- Create Task ---
 
     const val CREATE_TASK_TITLE = "Yeni Görev"
-    const val CREATE_TASK_SUBTITLE = "Yeni görevinizin ayrıntılarını girin."
+    const val CREATE_TASK_SUBTITLE = "Yeni görevinin ayrıntılarını gir."
     const val EDIT_TASK_TITLE = "Görevi Düzenle"
-    const val EDIT_TASK_SUBTITLE = "Değiştirmek istediğiniz alanları güncelleyin."
+    const val EDIT_TASK_SUBTITLE = "Değiştirmek istediğin alanları güncelle."
     const val EDIT_TIME_HINT = "Saat değiştirilebilir ama kaldırılamaz."
 
     // Task Title Field
@@ -155,7 +128,7 @@ internal object PlannerStrings {
     const val TITLE_REQUIRED_ERROR = "Görev başlığı zorunludur."
 
     // Description Field
-    const val DESCRIPTION_FIELD_PLACEHOLDER = "Görev hakkında kısa bir açıklama ekleyin..."
+    const val DESCRIPTION_FIELD_PLACEHOLDER = "Görev hakkında kısa bir açıklama ekle..."
 
     // Due Date Field
     const val DUE_DATE_FIELD_PLACEHOLDER = "Örn. Yarın, 14:00"
@@ -169,18 +142,18 @@ internal object PlannerStrings {
 
     // Time
     const val TIME_LABEL = "Saat"
-    const val TIME_PLACEHOLDER = "Saat seçin"
+    const val TIME_PLACEHOLDER = "Saat seç"
     const val TIME_OPTIONAL_HINT = "İsteğe bağlı; toplantı ve hatırlatma için gerekli."
-    const val TIME_PICKER_TITLE = "Saat seçin"
+    const val TIME_PICKER_TITLE = "Saat seç"
     const val TIME_PICKER_CONFIRM = "Tamam"
     const val TIME_PICKER_DISMISS = "Vazgeç"
     const val TIME_CLEAR = "Saati kaldır"
     const val TIME_FIELD_CONTENT_DESCRIPTION = "Saat seç"
-    const val MEETING_TIME_REQUIRED_ERROR = "Toplantı için saat seçin."
-    const val REMINDER_TIME_REQUIRED_ERROR = "Hatırlatma için saat seçin."
+    const val MEETING_TIME_REQUIRED_ERROR = "Toplantı için saat seç."
+    const val REMINDER_TIME_REQUIRED_ERROR = "Hatırlatma için saat seç."
     const val PAST_REMINDER_TITLE = "Hatırlatma zamanı geçmiş"
     const val PAST_REMINDER_MESSAGE =
-        "Seçtiğiniz hatırlatma zamanı geçti, bu yüzden bildirim gelmeyebilir. Yine de kaydetmek istiyor musunuz?"
+        "Seçtiğin hatırlatma zamanı geçti, bu yüzden bildirim gelmeyebilir. Yine de kaydetmek istiyor musun?"
     const val PAST_REMINDER_CONFIRM = "Yine de kaydet"
     const val PAST_REMINDER_DISMISS = "Düzenle"
 
@@ -216,29 +189,17 @@ internal object PlannerStrings {
     fun meetingLine(location: String?): String =
         if (location.isNullOrBlank()) TASK_TYPE_MEETING else "$TASK_TYPE_MEETING · $location"
 
-    // Repeat Section (UI only)
-    const val REPEAT_TITLE = "Tekrarlama"
-    const val REPEAT_NONE_LABEL = "Yok"
-    const val REPEAT_DAILY_LABEL = "Günlük"
-    const val REPEAT_WEEKLY_LABEL = "Haftalık"
-    const val REPEAT_MONTHLY_LABEL = "Aylık"
-
-    // Tags Section (Create Task's editable variant)
-    const val TAGS_INPUT_PLACEHOLDER = "Etiket ekle..."
-    const val TAGS_ADD_CONTENT_DESCRIPTION = "Etiket ekle"
-    const val TAGS_REMOVE_CONTENT_DESCRIPTION = "Etiketi kaldır"
-
     // Save Actions Section
     const val SAVE_ACTION = "Kaydet"
     const val CANCEL_ACTION = "İptal"
-    const val CREATE_TASK_SAVE_ERROR_MESSAGE = "Görev kaydedilemedi. Lütfen tekrar deneyin."
-    const val EDIT_TASK_SAVE_ERROR_MESSAGE = "Değişiklikler kaydedilemedi. Lütfen tekrar deneyin."
+    const val CREATE_TASK_SAVE_ERROR_MESSAGE = "Görev kaydedilemedi. Lütfen tekrar dene."
+    const val EDIT_TASK_SAVE_ERROR_MESSAGE = "Değişiklikler kaydedilemedi. Lütfen tekrar dene."
     const val EDIT_TASK_LOAD_ERROR_MESSAGE = "Görev düzenleme için yüklenemedi."
 
     // --- Planner Calendar ---
 
     const val CALENDAR_HEADER_TITLE = "Takvim"
-    const val CALENDAR_LOAD_ERROR_MESSAGE = "Takvim yüklenemedi. Lütfen tekrar deneyin."
+    const val CALENDAR_LOAD_ERROR_MESSAGE = "Takvim yüklenemedi. Lütfen tekrar dene."
 
     // Calendar Grid / Day cells
     fun calendarDayContentDescription(day: Int, taskCount: Int, isToday: Boolean): String = buildString {
@@ -250,6 +211,6 @@ internal object PlannerStrings {
     fun calendarTaskCountLabel(count: Int): String = if (count == 1) "1 görev" else "$count görev"
 
     // Selected Day Agenda
-    const val CALENDAR_AGENDA_EMPTY_TITLE = "Bu gün için göreviniz yok"
-    const val CALENDAR_AGENDA_EMPTY_DESCRIPTION = "Farklı bir gün seçin veya yeni bir görev oluşturun."
+    const val CALENDAR_AGENDA_EMPTY_TITLE = "Bu gün için görevin yok"
+    const val CALENDAR_AGENDA_EMPTY_DESCRIPTION = "Farklı bir gün seç veya yeni bir görev oluştur."
 }

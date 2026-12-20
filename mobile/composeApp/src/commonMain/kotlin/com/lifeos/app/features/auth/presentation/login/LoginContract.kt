@@ -16,7 +16,6 @@ sealed interface LoginEvent {
     data object LoginClicked : LoginEvent
     data object RegisterClicked : LoginEvent
     data object ForgotPasswordClicked : LoginEvent
-    data object ContinueWithGoogleClicked : LoginEvent
 }
 
 sealed interface LoginAction {

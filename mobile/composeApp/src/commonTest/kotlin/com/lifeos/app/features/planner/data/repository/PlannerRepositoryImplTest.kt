@@ -108,7 +108,6 @@ class PlannerRepositoryImplTest {
         assertEquals(TaskCategory.PERSONAL, today.category)
         assertEquals(TaskSource.PLANNER, today.source)
         assertEquals(LocalDate(2026, 10, 2), today.createdAt)
-        assertTrue(today.tags.isEmpty())
 
         val upcoming = dashboard.upcomingTasks.single()
         assertEquals(TaskDueDate(LocalDate(2026, 10, 5), null), upcoming.dueDate)
@@ -134,8 +133,6 @@ class PlannerRepositoryImplTest {
                 dueDate = TaskDueDate(LocalDate(2026, 10, 3), LocalTime(9, 5)),
                 priority = TaskPriority.HIGH,
                 category = TaskCategory.WORK,
-                tags = listOf("iş"),
-                notes = "not",
                 type = TaskType.MEETING,
                 durationMinutes = 30,
                 location = "  Ofis  ",
@@ -156,7 +153,6 @@ class PlannerRepositoryImplTest {
         assertEquals("30", body["durationMinutes"]?.jsonPrimitive?.content)
         assertEquals("Ofis", body["location"]?.jsonPrimitive?.content)
         assertEquals("10", body["reminderMinutesBefore"]?.jsonPrimitive?.content)
-        // Tags and notes have no backend column, so they are not sent.
         assertEquals(
             setOf(
                 "title", "description", "dueDate", "dueTime", "priority", "category", "taskListId",
@@ -169,8 +165,6 @@ class PlannerRepositoryImplTest {
         assertEquals(TaskDueDate(LocalDate(2026, 10, 3), LocalTime(9, 5)), task.dueDate)
         assertEquals(TaskPriority.HIGH, task.priority)
         assertEquals(TaskCategory.WORK, task.category)
-        // The returned task echoes the request's client-only tags.
-        assertEquals(listOf("iş"), task.tags)
     }
 
     @Test
@@ -302,17 +296,13 @@ class PlannerRepositoryImplTest {
     }
 
     @Test
-    fun getTaskDetail_mapsTask_andLeavesUnsupportedFieldsEmpty() = runTest {
+    fun getTaskDetail_mapsTask() = runTest {
         routes["GET planner/tasks/$TASK_ID"] = { respondJson("""{"data":${taskJson(id = TASK_ID, description = "\"Açıklama\"")}}""") }
 
         val detail = repository.getTaskDetail(TASK_ID).getOrThrow()
 
         assertEquals(TASK_ID, detail.task.id)
         assertEquals("Açıklama", detail.task.description)
-        assertEquals("", detail.notes)
-        assertTrue(detail.subtasks.isEmpty())
-        assertTrue(detail.attachments.isEmpty())
-        assertTrue(detail.activity.isEmpty())
     }
 
     @Test
@@ -680,22 +670,12 @@ class PlannerRepositoryImplTest {
         assertIs<TaskNotFoundException>(result.exceptionOrNull())
     }
 
-    @Test
-    fun toggleSubtaskCompletion_failsWithoutNetworkCall() = runTest {
-        val result = repository.toggleSubtaskCompletion(TASK_ID, "subtask-1")
-
-        assertIs<UnsupportedOperationException>(result.exceptionOrNull())
-        assertTrue(recordedRequests.isEmpty())
-    }
-
     private fun request(time: LocalTime?) = CreateTaskRequest(
         title = "Görev",
         description = null,
         dueDate = TaskDueDate(LocalDate(2026, 10, 2), time),
         priority = TaskPriority.MEDIUM,
         category = TaskCategory.PERSONAL,
-        tags = emptyList(),
-        notes = null,
     )
 
     private fun taskJson(

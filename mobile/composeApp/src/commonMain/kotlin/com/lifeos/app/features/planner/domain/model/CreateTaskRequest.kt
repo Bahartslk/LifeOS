@@ -16,12 +16,6 @@ import kotlin.time.Duration.Companion.minutes
  * assigns them once this request reaches it — the same
  * request-in/full-domain-object-out shape [com.lifeos.app.features.travel.domain.model.TripGenerationRequest]
  * already established for Travel's own creation flow.
- *
- * [notes] seeds [com.lifeos.app.features.planner.domain.model.TaskDetail.notes]
- * for this task specifically — Task Detail's own notes *editing* still never
- * persists past the session (see
- * [com.lifeos.app.features.planner.presentation.TaskDetailUiState]'s KDoc);
- * this is a one-time initial value, not a change to that rule.
  */
 data class CreateTaskRequest(
     val title: String,
@@ -29,8 +23,6 @@ data class CreateTaskRequest(
     val dueDate: TaskDueDate,
     val priority: TaskPriority,
     val category: TaskCategory,
-    val tags: List<String>,
-    val notes: String?,
     val type: TaskType = TaskType.TASK,
     val durationMinutes: Int? = null,
     val location: String? = null,

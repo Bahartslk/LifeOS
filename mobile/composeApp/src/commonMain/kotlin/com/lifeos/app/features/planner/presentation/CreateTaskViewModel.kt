@@ -30,10 +30,7 @@ import kotlinx.datetime.TimeZone
  *
  * Depends only on [CreateTaskUseCase], which depends on the
  * [com.lifeos.app.features.planner.domain.repository.PlannerRepository]
- * *interface* — this class never imports anything from `data`. [RepeatOption]
- * never leaves this class: it is read from [CreateTaskUiState] and written
- * back to it, but never appears in the [CreateTaskRequest] built for saving,
- * per this task's "Repeat Option is UI only" requirement.
+ * *interface* — this class never imports anything from `data`.
  *
  * [save] is also where [CreateTaskUiState.dueDate]'s free-typed text stops
  * being a string — [AppDateParser] turns it into a real
@@ -105,11 +102,6 @@ class CreateTaskViewModel(
                 update { it.copy(reminderMinutesBefore = event.minutes, timeError = null) }
             is CreateTaskEvent.PrioritySelected -> update { it.copy(priority = event.priority) }
             is CreateTaskEvent.CategorySelected -> update { it.copy(category = event.category) }
-            is CreateTaskEvent.TagInputChanged -> update { it.copy(tagInput = event.value) }
-            CreateTaskEvent.TagAdded -> addTag()
-            is CreateTaskEvent.TagRemoved -> update { it.copy(tags = it.tags - event.tag) }
-            is CreateTaskEvent.RepeatOptionSelected -> update { it.copy(repeatOption = event.option) }
-            is CreateTaskEvent.NotesChanged -> update { it.copy(notes = event.value) }
             CreateTaskEvent.SaveClicked -> save()
             CreateTaskEvent.PastReminderSaveConfirmed -> {
                 update { it.copy(isPastReminderWarningVisible = false) }
@@ -152,15 +144,6 @@ class CreateTaskViewModel(
             it.reminderMinutesBefore
         }
         it.copy(type = type, reminderMinutesBefore = reminder, timeError = null)
-    }
-
-    private fun addTag() {
-        val tag = _uiState.value.tagInput.trim()
-        if (tag.isEmpty() || tag in _uiState.value.tags) {
-            update { it.copy(tagInput = "") }
-            return
-        }
-        update { it.copy(tags = it.tags + tag, tagInput = "") }
     }
 
     private fun save(pastReminderConfirmed: Boolean = false) {
@@ -272,8 +255,6 @@ private fun CreateTaskUiState.toRequest(dueDate: TaskDueDate): CreateTaskRequest
     dueDate = dueDate,
     priority = priority,
     category = category,
-    tags = tags,
-    notes = notes.trim().ifBlank { null },
     type = type,
     durationMinutes = durationMinutes,
     // A place only describes a meeting; a plain task never sends one.

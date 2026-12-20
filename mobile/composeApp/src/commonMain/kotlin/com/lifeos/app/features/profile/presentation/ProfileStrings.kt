@@ -15,8 +15,6 @@ internal object ProfileStrings {
 
     // Account
     const val ACCOUNT_TITLE = "Hesap"
-    const val SECURITY_ACTION = "Güvenlik"
-    const val SECURITY_COMING_SOON = "Güvenlik ayarları yakında kullanıma sunulacak."
     const val CHANGE_PASSWORD_ACTION = "Şifre Değiştir"
 
     // Preferences
@@ -25,13 +23,6 @@ internal object ProfileStrings {
     const val APPEARANCE_SYSTEM = "Sistem"
     const val APPEARANCE_LIGHT = "Açık"
     const val APPEARANCE_DARK = "Koyu"
-    const val LANGUAGE_ACTION = "Dil"
-    const val LANGUAGE_VALUE = "Türkçe"
-    const val LANGUAGE_COMING_SOON = "Dil seçenekleri yakında kullanıma sunulacak."
-    const val AI_PREFERENCES_ACTION = "AI Tercihleri"
-    const val AI_PREFERENCES_COMING_SOON = "AI tercihleri yakında kullanıma sunulacak."
-    const val TRAVEL_PREFERENCES_ACTION = "Seyahat Tercihleri"
-    const val TRAVEL_PREFERENCES_COMING_SOON = "Seyahat tercihleri yakında kullanıma sunulacak."
 
     // Notifications
     const val NOTIFICATIONS_TITLE = "Bildirimler"
@@ -53,10 +44,6 @@ internal object ProfileStrings {
 
     // About
     const val ABOUT_TITLE = "Hakkında"
-    const val PRIVACY_POLICY_ACTION = "Gizlilik Politikası"
-    const val PRIVACY_POLICY_COMING_SOON = "Gizlilik politikası yakında kullanıma sunulacak."
-    const val TERMS_OF_SERVICE_ACTION = "Kullanım Şartları"
-    const val TERMS_OF_SERVICE_COMING_SOON = "Kullanım şartları yakında kullanıma sunulacak."
     const val APP_VERSION_LABEL = "Uygulama Sürümü"
     const val APP_VERSION_VALUE = "1.0.0"
 
@@ -64,11 +51,11 @@ internal object ProfileStrings {
     const val SESSION_TITLE = "Oturum"
     const val LOGOUT_ACTION = "Çıkış Yap"
     const val LOGOUT_CONFIRMATION_TITLE = "Çıkış Yap"
-    const val LOGOUT_CONFIRMATION_MESSAGE = "Hesabınızdan çıkış yapmak istediğinizden emin misiniz?"
+    const val LOGOUT_CONFIRMATION_MESSAGE = "Hesabından çıkış yapmak istediğinden emin misin?"
     const val LOGOUT_CONFIRMATION_CONFIRM = "Çıkış Yap"
     const val LOGOUT_CONFIRMATION_DISMISS = "Vazgeç"
     const val LOGOUT_IN_PROGRESS = "Çıkış yapılıyor..."
-    const val LOGOUT_ERROR_MESSAGE = "Çıkış yapılamadı. Lütfen tekrar deneyin."
+    const val LOGOUT_ERROR_MESSAGE = "Çıkış yapılamadı. Lütfen tekrar dene."
 
     // Edit name dialog
     const val EDIT_NAME_TITLE = "Adını düzenle"
@@ -119,5 +106,5 @@ internal object ProfileStrings {
     const val DELETE_ACCOUNT_ERROR = "Hesap silinemedi. Bağlantını kontrol edip tekrar dene."
 
     // Screen states
-    const val LOAD_ERROR_MESSAGE = "Profil yüklenemedi. Lütfen tekrar deneyin."
+    const val LOAD_ERROR_MESSAGE = "Profil yüklenemedi. Lütfen tekrar dene."
 }

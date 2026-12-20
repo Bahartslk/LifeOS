@@ -17,15 +17,9 @@ import com.lifeos.app.core.designsystem.theme.LifeOSTheme
 import com.lifeos.app.features.profile.presentation.ProfileStrings
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
-/**
- * "Account" (this sprint's requirement: Edit Profile, Security, Change
- * Password) — Edit Profile itself lives on [ProfileHeader]'s own button,
- * not repeated here; this card covers the remaining two, both placeholder
- * actions ("Do NOT implement real editing").
- */
+/** "Account": Change Password. Edit Profile lives on [ProfileHeader]'s own button. */
 @Composable
 fun AccountSection(
-    onSecurityClick: () -> Unit,
     onChangePasswordClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -34,11 +28,6 @@ fun AccountSection(
         Spacer(modifier = Modifier.height(LifeOSSpacing.md))
         AppCard(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.md)) {
-                ProfileSettingsRow(
-                    icon = Icons.Filled.Security,
-                    label = ProfileStrings.SECURITY_ACTION,
-                    onClick = onSecurityClick,
-                )
                 ProfileSettingsRow(
                     icon = Icons.Filled.Lock,
                     label = ProfileStrings.CHANGE_PASSWORD_ACTION,
@@ -53,6 +42,6 @@ fun AccountSection(
 @Composable
 private fun AccountSectionPreview() {
     LifeOSTheme {
-        AccountSection(onSecurityClick = {}, onChangePasswordClick = {})
+        AccountSection(onChangePasswordClick = {})
     }
 }

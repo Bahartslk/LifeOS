@@ -31,10 +31,8 @@ import kotlinx.serialization.json.put
  * established.
  *
  * `category` and the meeting fields round-trip through real backend
- * columns, the same as `priority`/`status`/`source`. The backend's `Task`
- * still has no `tags` column (a mobile-only enrichment — see [Task]'s own
- * KDoc); [toDomain] fills it with a neutral, non-fake default. No AI content or activity history is synthesized anywhere in
- * this file — per this iteration's explicit instruction, an absent backend
+ * columns, the same as `priority`/`status`/`source`. No AI content is
+ * synthesized anywhere in this file — per this iteration's explicit instruction, an absent backend
  * value stays absent (empty list / blank string), never a made-up
  * placeholder.
  */
@@ -50,7 +48,6 @@ fun TaskDto.toDomain(): Task = Task(
     category = TaskCategory.valueOf(category),
     status = TaskStatus.valueOf(status),
     source = TaskSource.valueOf(source),
-    tags = emptyList(),
     // createdAt is a full ISO-8601 instant on the wire; Task.createdAt is a
     // bare LocalDate, so only the date component is kept.
     createdAt = LocalDate.parse(createdAt.substring(0, 10)),
@@ -61,16 +58,6 @@ fun TaskDto.toDomain(): Task = Task(
     reminderMinutesBefore = reminderMinutesBefore,
 )
 
-/**
- * [request]'s remaining form-only field ([CreateTaskRequest.tags]) has
- * nowhere to persist server-side — spliced back onto the freshly-created
- * [Task] so it looks exactly as entered for the rest of this session. A later reload from the backend (dashboard refresh, app
- * restart) won't have them anymore, since the server never stored them —
- * approved graceful-degradation behavior, not a bug.
- */
-fun TaskDto.toDomain(request: CreateTaskRequest): Task = toDomain().copy(tags = request.tags)
-
-/** [CreateTaskRequest.notes] is dropped here for the same reason `TaskDetail.notes` is always blank when read back — the backend has nowhere to store it. */
 fun CreateTaskRequest.toDto(): CreateTaskRequestDto = CreateTaskRequestDto(
     title = title,
     description = description,

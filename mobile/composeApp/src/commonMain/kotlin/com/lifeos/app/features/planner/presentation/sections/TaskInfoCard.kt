@@ -1,9 +1,6 @@
 package com.lifeos.app.features.planner.presentation.sections
 
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -14,7 +11,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.lifeos.app.core.designsystem.components.AppCard
 import com.lifeos.app.core.designsystem.components.InfoRow
-import com.lifeos.app.core.designsystem.components.StatusChip
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
 import com.lifeos.app.features.planner.domain.model.Task
@@ -31,7 +27,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
  * "Task Information" (this task's requirement): Description, Due Date,
- * Reminder, Status, and Tags — the general-purpose facts about a task that
+ * Reminder and Status — the general-purpose facts about a task that
  * don't warrant their own dedicated card the way Priority and Category do
  * (both already have a rich visual treatment elsewhere in this feature).
  * Reuses [InfoRow] for every "label above value" fact, the same component
@@ -91,26 +87,6 @@ fun TaskInfoCard(
         }
         Spacer(modifier = Modifier.height(LifeOSSpacing.lg))
         InfoRow(label = PlannerStrings.STATUS_LABEL, value = task.status.toLabel())
-        if (task.tags.isNotEmpty()) {
-            Spacer(modifier = Modifier.height(LifeOSSpacing.lg))
-            TagsRow(tags = task.tags)
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun TagsRow(tags: List<String>) {
-    Column {
-        Text(
-            text = PlannerStrings.TAGS_LABEL,
-            style = MaterialTheme.typography.labelMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(modifier = Modifier.height(LifeOSSpacing.xs))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm)) {
-            tags.forEach { tag -> StatusChip(label = tag) }
-        }
     }
 }
 
@@ -137,7 +113,6 @@ private fun TaskInfoCardPreview() {
                 category = TaskCategory.WORK,
                 status = TaskStatus.IN_PROGRESS,
                 source = TaskSource.PLANNER,
-                tags = listOf("Ayşe", "Mehmet", "Zeynep", "Can"),
                 createdAt = LocalDate(2024, 10, 21),
                 type = TaskType.MEETING,
                 durationMinutes = 60,
@@ -163,7 +138,6 @@ private fun TaskInfoCardWithEstimatedDurationPreview() {
                 category = TaskCategory.WORK,
                 status = TaskStatus.TODO,
                 source = TaskSource.PLANNER,
-                tags = emptyList(),
                 reminderMinutesBefore = 15,
                 createdAt = LocalDate(2024, 10, 24),
                 durationMinutes = 45,
