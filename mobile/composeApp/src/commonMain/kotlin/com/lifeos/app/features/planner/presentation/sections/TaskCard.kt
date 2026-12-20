@@ -155,9 +155,12 @@ internal fun TaskCategory.toIcon(): ImageVector = when (this) {
  * "10:00 – Şimdi" on "Ekip Toplantısı"). That suffix is a status
  * decision, not a date-formatting one, so it's applied here rather than
  * inside [RelativeDateFormatter] itself, which has no [Task] knowledge.
+ *
+ * Task Detail passes [alwaysShowDay], so a task due today reads
+ * "Bugün, 15:50" there instead of only the time.
  */
-internal fun Task.dueDateDisplayLabel(): String {
-    val base = RelativeDateFormatter.format(dueDate.date, dueDate.time) + endTimeSuffix()
+internal fun Task.dueDateDisplayLabel(alwaysShowDay: Boolean = false): String {
+    val base = RelativeDateFormatter.format(dueDate.date, dueDate.time, alwaysShowDay = alwaysShowDay) + endTimeSuffix()
     return if (status == TaskStatus.IN_PROGRESS) "$base – ${PlannerStrings.DUE_DATE_NOW_SUFFIX}" else base
 }
 

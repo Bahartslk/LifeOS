@@ -30,12 +30,9 @@ import com.lifeos.app.core.designsystem.theme.LifeOSTheme
 import com.lifeos.app.core.presentation.CollectActions
 import com.lifeos.app.features.planner.data.datasource.FakePlannerDataSource
 import com.lifeos.app.features.planner.domain.model.TaskDetail
-import com.lifeos.app.features.planner.domain.model.TaskSource
 import com.lifeos.app.features.planner.domain.model.TaskStatus
 import com.lifeos.app.features.planner.presentation.sections.AttachmentSection
 import com.lifeos.app.features.planner.presentation.sections.PrioritySection
-import com.lifeos.app.features.planner.presentation.sections.RelatedAiSuggestionsSection
-import com.lifeos.app.features.planner.presentation.sections.RelatedTripSection
 import com.lifeos.app.features.planner.presentation.sections.SubtaskSection
 import com.lifeos.app.features.planner.presentation.sections.TaskActionsSection
 import com.lifeos.app.features.planner.presentation.sections.TaskCategorySection
@@ -205,20 +202,6 @@ private fun TaskDetailContent(
                 )
             }
         }
-        if (task.source == TaskSource.TRAVEL) {
-            item {
-                SectionSpacer {
-                    RelatedTripSection(onViewTripClick = { onEvent(TaskDetailEvent.ViewRelatedTripClicked) })
-                }
-            }
-        }
-        item {
-            SectionSpacer {
-                RelatedAiSuggestionsSection(
-                    onViewSuggestionsClick = { onEvent(TaskDetailEvent.ViewAiSuggestionsClicked) },
-                )
-            }
-        }
         item {
             SectionSpacer {
                 TimelineSection(activity = detail.activity)
@@ -299,24 +282,6 @@ private fun TaskDetailScreenEmptyPreview() {
 private fun TaskDetailScreenPreview() {
     LifeOSTheme {
         val detail = FakePlannerDataSource().getTaskDetail("task-project-work")
-        TaskDetailScreen(
-            uiState = TaskDetailUiState(
-                isLoading = false,
-                detail = detail,
-                notesText = detail?.notes.orEmpty(),
-            ),
-            snackbarHostState = remember { SnackbarHostState() },
-            onEvent = {},
-        )
-    }
-}
-
-/** A task whose [TaskSource] is `TRAVEL`, so [RelatedTripSection] renders — [PrioritySection]/etc. still apply. */
-@Preview
-@Composable
-private fun TaskDetailScreenWithRelatedTripPreview() {
-    LifeOSTheme {
-        val detail = FakePlannerDataSource().getTaskDetail("task-cappadocia-trip")
         TaskDetailScreen(
             uiState = TaskDetailUiState(
                 isLoading = false,

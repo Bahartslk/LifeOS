@@ -60,8 +60,6 @@ class TaskDetailViewModel(
                 _uiState.value = _uiState.value.copy(notesText = event.text)
             }
             TaskDetailEvent.AddAttachmentClicked -> showMessage(PlannerStrings.ATTACHMENT_COMING_SOON)
-            TaskDetailEvent.ViewRelatedTripClicked -> showMessage(PlannerStrings.RELATED_TRIP_COMING_SOON)
-            TaskDetailEvent.ViewAiSuggestionsClicked -> showMessage(PlannerStrings.AI_SUGGESTIONS_COMING_SOON)
             TaskDetailEvent.DeleteClicked -> {
                 _uiState.value = _uiState.value.copy(isDeleteConfirmationVisible = true)
             }

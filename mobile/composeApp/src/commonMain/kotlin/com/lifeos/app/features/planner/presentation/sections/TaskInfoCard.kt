@@ -55,7 +55,7 @@ fun TaskInfoCard(
         Row(horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.lg)) {
             InfoRow(
                 label = PlannerStrings.DUE_DATE_LABEL,
-                value = task.dueDateDisplayLabel(),
+                value = task.dueDateDisplayLabel(alwaysShowDay = true),
                 modifier = Modifier.weight(1f),
             )
             InfoRow(

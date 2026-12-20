@@ -123,18 +123,6 @@ internal object PlannerStrings {
     const val ADD_ATTACHMENT_ACTION = "Ek Ekle"
     const val ATTACHMENT_COMING_SOON = "Ek ekleme özelliği yakında kullanıma sunulacak."
 
-    // Related Trip Section (placeholder)
-    const val RELATED_TRIP_TITLE = "İlgili Seyahat"
-    const val RELATED_TRIP_DESCRIPTION = "Bu görev bir seyahatle ilişkilendirildi."
-    const val RELATED_TRIP_ACTION = "Seyahati Görüntüle"
-    const val RELATED_TRIP_COMING_SOON = "Bu görev için seyahat görüntüleme yakında kullanıma sunulacak."
-
-    // Related AI Suggestions Section (placeholder)
-    const val AI_SUGGESTIONS_TITLE = "AI Önerileri"
-    const val AI_SUGGESTIONS_DESCRIPTION = "Yapay zeka bu görev için öneriler sunabilir."
-    const val AI_SUGGESTIONS_ACTION = "Önerileri Gör"
-    const val AI_SUGGESTIONS_COMING_SOON = "AI önerileri yakında kullanıma sunulacak."
-
     // Timeline Section (Activity)
     const val ACTIVITY_TITLE = "Etkinlik Geçmişi"
 

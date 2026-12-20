@@ -21,17 +21,27 @@ import kotlinx.datetime.daysUntil
  */
 object RelativeDateFormatter {
 
-    fun format(date: LocalDate, time: LocalTime? = null, today: LocalDate = AppToday.date): String {
+    /**
+     * A timed item due today is only its time ("15:50"), enough in a list
+     * that is already about today; [alwaysShowDay] gives "Bugün, 15:50" for
+     * places that stand on their own, like Task Detail.
+     */
+    fun format(
+        date: LocalDate,
+        time: LocalTime? = null,
+        today: LocalDate = AppToday.date,
+        alwaysShowDay: Boolean = false,
+    ): String {
         val daysFromToday = today.daysUntil(date)
         val base = when {
-            daysFromToday == 0 -> time?.let { AppDateFormatter.toTimeLabel(it) } ?: TODAY_LABEL
+            daysFromToday == 0 && time != null && !alwaysShowDay -> return AppDateFormatter.toTimeLabel(time)
+            daysFromToday == 0 -> TODAY_LABEL
             daysFromToday == 1 -> TOMORROW_LABEL
             daysFromToday in 2..DAYS_TREATED_AS_THIS_WEEK -> AppDateFormatter.toWeekdayLabel(date)
             date.year == today.year -> AppDateFormatter.toShortLabel(date)
             else -> AppDateFormatter.toFullLabel(date)
         }
-        val needsTimeSuffix = daysFromToday != 0 && time != null
-        return if (needsTimeSuffix) "$base, ${AppDateFormatter.toTimeLabel(requireNotNull(time))}" else base
+        return if (time != null) "$base, ${AppDateFormatter.toTimeLabel(time)}" else base
     }
 
     private const val TODAY_LABEL = "Bugün"
