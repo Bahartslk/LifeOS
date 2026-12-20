@@ -8,18 +8,15 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.lifeos.app.core.designsystem.components.AppSecondaryButton
-import com.lifeos.app.core.designsystem.components.AppSnackbarHost
 import com.lifeos.app.core.designsystem.components.EmptyState
 import com.lifeos.app.core.designsystem.components.ErrorView
 import com.lifeos.app.core.designsystem.components.SkeletonListContent
@@ -31,9 +28,7 @@ import com.lifeos.app.features.travel.domain.model.TravelListData
 import com.lifeos.app.features.travel.domain.model.TravelStatistics
 import com.lifeos.app.features.travel.presentation.sections.PastJourneysSection
 import com.lifeos.app.features.travel.presentation.sections.TravelFab
-import com.lifeos.app.features.travel.presentation.sections.TravelFilters
 import com.lifeos.app.features.travel.presentation.sections.TravelHeader
-import com.lifeos.app.features.travel.presentation.sections.TravelSearchBar
 import com.lifeos.app.features.travel.presentation.sections.TravelStatisticsSection
 import com.lifeos.app.features.travel.presentation.sections.UpcomingJourneysSection
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -42,7 +37,7 @@ import org.koin.compose.viewmodel.koinViewModel
 /**
  * Stateful entry point wired into `core/navigation/MainNavGraph.kt` —
  * collects [TravelViewModel] and forwards its one-shot [TravelAction]s to
- * either navigation or a snackbar, per the same Route/Screen split
+ * navigation, per the same Route/Screen split
  * established by Authentication and Home. Trip taps and the FAB both
  * navigate to real screens now (Travel Detail and Create Travel (AI)).
  *
@@ -60,13 +55,11 @@ fun TravelRoute(
     viewModel: TravelViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
 
     CollectActions(viewModel.actions) { action ->
         when (action) {
             is TravelAction.NavigateToTripDetail -> onNavigateToTripDetail(action.tripId)
             TravelAction.NavigateToCreateTravel -> onNavigateToCreateTravel()
-            is TravelAction.ShowMessage -> snackbarHostState.showSnackbar(action.message)
         }
     }
 
@@ -83,7 +76,6 @@ fun TravelRoute(
 
     TravelScreen(
         uiState = uiState,
-        snackbarHostState = snackbarHostState,
         onEvent = viewModel::onEvent,
     )
 }
@@ -95,11 +87,9 @@ fun TravelRoute(
 @Composable
 private fun TravelScreen(
     uiState: TravelUiState,
-    snackbarHostState: SnackbarHostState,
     onEvent: (TravelEvent) -> Unit,
 ) {
     Scaffold(
-        snackbarHost = { AppSnackbarHost(snackbarHostState) },
         floatingActionButton = {
             TravelFab(onClick = { onEvent(TravelEvent.CreateTripClicked) })
         },
@@ -149,26 +139,7 @@ private fun TravelContent(
         verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.xl),
     ) {
         item {
-            TravelHeader(
-                onSearchClick = { onEvent(TravelEvent.SearchIconClicked) },
-                onFilterClick = { onEvent(TravelEvent.FilterIconClicked) },
-            )
-        }
-        if (uiState.isSearchBarVisible) {
-            item {
-                TravelSearchBar(
-                    query = uiState.searchQuery,
-                    onQueryChange = { onEvent(TravelEvent.SearchQueryChanged(it)) },
-                )
-            }
-        }
-        if (uiState.isFilterRowVisible) {
-            item {
-                TravelFilters(
-                    selectedFilter = uiState.selectedFilter,
-                    onFilterSelected = { onEvent(TravelEvent.FilterSelected(it)) },
-                )
-            }
+            TravelHeader()
         }
         item {
             TravelStatisticsSection(
@@ -184,15 +155,13 @@ private fun TravelContent(
                 )
             }
         }
-        item {
-            PastJourneysSection(
-                trips = data.pastTrips,
-                archivedTripCount = data.archivedTripCount,
-                archivedYearRangeLabel = data.archivedYearRangeLabel,
-                onTripClick = { tripId -> onEvent(TravelEvent.TripClicked(tripId)) },
-                onTripOptionsClick = { tripId -> onEvent(TravelEvent.TripOptionsClicked(tripId)) },
-                onViewArchivedTripsClick = { onEvent(TravelEvent.ViewArchivedTripsClicked) },
-            )
+        if (data.pastTrips.isNotEmpty()) {
+            item {
+                PastJourneysSection(
+                    trips = data.pastTrips,
+                    onTripClick = { tripId -> onEvent(TravelEvent.TripClicked(tripId)) },
+                )
+            }
         }
     }
 }
@@ -205,7 +174,6 @@ private fun TravelScreenLoadingPreview() {
     LifeOSTheme {
         TravelScreen(
             uiState = TravelUiState(isLoading = true),
-            snackbarHostState = remember { SnackbarHostState() },
             onEvent = {},
         )
     }
@@ -217,7 +185,6 @@ private fun TravelScreenErrorPreview() {
     LifeOSTheme {
         TravelScreen(
             uiState = TravelUiState(isLoading = false, errorMessage = TravelStrings.LOAD_ERROR_MESSAGE),
-            snackbarHostState = remember { SnackbarHostState() },
             onEvent = {},
         )
     }
@@ -234,11 +201,8 @@ private fun TravelScreenEmptyPreview() {
                     upcomingTrips = emptyList(),
                     pastTrips = emptyList(),
                     statistics = TravelStatistics(totalTripCount = 0, countriesVisitedCount = 0, upcomingTripCount = 0),
-                    archivedTripCount = 0,
-                    archivedYearRangeLabel = "",
                 ),
             ),
-            snackbarHostState = remember { SnackbarHostState() },
             onEvent = {},
         )
     }
@@ -251,7 +215,6 @@ private fun TravelScreenPreview() {
     LifeOSTheme {
         TravelScreen(
             uiState = TravelUiState(isLoading = false, data = FakeTravelDataSource().getTravelList()),
-            snackbarHostState = remember { SnackbarHostState() },
             onEvent = {},
         )
     }

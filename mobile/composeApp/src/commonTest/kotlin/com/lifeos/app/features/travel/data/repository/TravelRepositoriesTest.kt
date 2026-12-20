@@ -8,6 +8,7 @@ import com.lifeos.app.features.travel.data.remote.TravelRemoteDataSource
 import com.lifeos.app.features.travel.data.remote.TripGenerationRemoteDataSource
 import com.lifeos.app.features.travel.domain.model.DayPeriod
 import com.lifeos.app.features.travel.domain.model.TripPlanLimitReachedException
+import com.lifeos.app.features.travel.domain.model.TripStatus
 import com.lifeos.app.features.travel.testDraft
 import com.lifeos.app.features.travel.testRequest
 import io.ktor.client.engine.mock.MockEngine
@@ -22,6 +23,7 @@ import io.ktor.http.content.OutgoingContent
 import io.ktor.http.encodedPath
 import io.ktor.http.headersOf
 import kotlinx.coroutines.test.runTest
+import kotlinx.datetime.LocalDate
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonArray
@@ -51,7 +53,8 @@ class TravelRepositoriesTest {
         },
     )
     private val generation = TripGenerationRepositoryImpl(TripGenerationRemoteDataSource(httpClient))
-    private val travel = TravelRepositoryImpl(TravelRemoteDataSource(httpClient))
+    private var today = LocalDate(2026, 12, 20)
+    private val travel = TravelRepositoryImpl(TravelRemoteDataSource(httpClient), today = { today })
 
     @Test
     fun generateTrip_sendsTheWholeForm_andMapsThePlan() = runTest {
@@ -177,7 +180,76 @@ class TravelRepositoriesTest {
         assertNull(detail.budget)
         assertNull(detail.accommodation)
         assertNull(detail.flight)
-        assertTrue(detail.itinerary.isEmpty() && detail.packingCategories.isEmpty() && detail.documents.isEmpty())
+        assertTrue(detail.itinerary.isEmpty() && detail.packingCategories.isEmpty())
+    }
+
+    @Test
+    fun aPlannedTrip_readsAsOngoingThenCompleted_asItsDatesPass() = runTest {
+        respondTo = { request ->
+            val isItinerary = request.url.encodedPath.endsWith("/itinerary")
+            respondJson(if (isItinerary) """{"data":[]}""" else """{"data":${tripJson(start = "2026-12-21", end = "2026-12-23")}}""")
+        }
+        suspend fun tripOn(day: Int) = travel.run {
+            today = LocalDate(2026, 12, day)
+            getTripDetail("trip-1").getOrThrow().trip
+        }
+
+        assertEquals(TripStatus.PLANNED to 1, tripOn(20).let { it.status to it.daysUntilStart })
+        assertEquals(TripStatus.ONGOING to 0, tripOn(21).let { it.status to it.daysUntilStart })
+        assertEquals(TripStatus.ONGOING to null, tripOn(23).let { it.status to it.daysUntilStart })
+        assertEquals(TripStatus.COMPLETED to null, tripOn(24).let { it.status to it.daysUntilStart })
+    }
+
+    @Test
+    fun travelList_movesPassedTripsToThePast_andKeepsCancelledOnesCancelled() = runTest {
+        respondTo = { request ->
+            if (request.url.encodedPath.endsWith("/dashboard")) {
+                respondJson(
+                    """{"data":{"upcomingTrips":[
+                    ${tripJson(id = "older", start = "2026-11-01", end = "2026-11-05")},
+                    ${tripJson(id = "newer", start = "2026-12-10", end = "2026-12-19")},
+                    ${tripJson(id = "now", start = "2026-12-18", end = "2026-12-20")},
+                    ${tripJson(id = "next", start = "2027-01-05", end = "2027-01-09")}
+                    ],"activeTrips":[],"completedTrips":[
+                    ${tripJson(id = "early", start = "2027-02-01", end = "2027-02-02", status = "COMPLETED")}
+                    ],"tripCount":6}}""",
+                )
+            } else {
+                val cancelled = tripJson(id = "cancelled", start = "2026-10-01", end = "2026-10-03", status = "CANCELLED")
+                respondJson("""{"data":[$cancelled],"meta":{"nextCursor":null,"limit":100,"hasMore":false}}""")
+            }
+        }
+
+        val list = travel.getTravelList().getOrThrow()
+
+        assertEquals(
+            listOf("now" to TripStatus.ONGOING, "next" to TripStatus.PLANNED),
+            list.upcomingTrips.map { it.id to it.status },
+        )
+        assertEquals(
+            listOf(
+                "early" to TripStatus.COMPLETED,
+                "newer" to TripStatus.COMPLETED,
+                "older" to TripStatus.COMPLETED,
+                "cancelled" to TripStatus.CANCELLED,
+            ),
+            list.pastTrips.map { it.id to it.status },
+        )
+        assertEquals(2, list.statistics.upcomingTripCount)
+    }
+
+    @Test
+    fun tripDetail_knowsTheTasksLinkedToItsItinerary() = runTest {
+        respondTo = { request ->
+            if (request.url.encodedPath.endsWith("/itinerary")) {
+                val linked = item(0, "Uçuş", "MORNING").replace(""""type":"ACTIVITY"""", """"type":"ACTIVITY","taskId":"task-1"""")
+                respondJson("""{"data":[$linked,${item(1, "Yürüyüş", "EVENING")}]}""")
+            } else {
+                respondJson("""{"data":${tripJson()}}""")
+            }
+        }
+
+        assertEquals(listOf("task-1"), travel.getTripDetail("trip-1").getOrThrow().linkedTaskIds)
     }
 
     @Test

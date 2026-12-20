@@ -13,7 +13,6 @@ data class ItineraryDay(
     val title: String,
     val activities: List<ItineraryActivity>,
     val photoUrls: List<String>,
-    val bookingActionLabel: String?,
 )
 
 data class ItineraryActivity(

@@ -39,7 +39,6 @@ private fun testDay(number: Int, title: String) = ItineraryDay(
         ItineraryActivity(DayPeriod.EVENING, "Akşam $number"),
     ),
     photoUrls = emptyList(),
-    bookingActionLabel = null,
 )
 
 internal val testDraft = TripDraft(

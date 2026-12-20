@@ -6,11 +6,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Inventory2
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
-import com.lifeos.app.core.designsystem.components.AppOutlinedButton
 import com.lifeos.app.core.designsystem.components.EmptyState
 import com.lifeos.app.core.designsystem.components.SectionHeader
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
@@ -29,11 +26,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 @Composable
 fun PastJourneysSection(
     trips: List<Trip>,
-    archivedTripCount: Int,
-    archivedYearRangeLabel: String,
     onTripClick: (String) -> Unit,
-    onTripOptionsClick: (String) -> Unit,
-    onViewArchivedTripsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth().padding(horizontal = LifeOSSpacing.lg)) {
@@ -45,25 +38,8 @@ fun PastJourneysSection(
                 TravelCard(
                     trip = trip,
                     onClick = { onTripClick(trip.id) },
-                    onOptionsClick = { onTripOptionsClick(trip.id) },
                 )
             }
-        }
-
-        if (archivedTripCount > 0) {
-            Spacer(modifier = Modifier.height(LifeOSSpacing.md))
-            EmptyState(
-                title = TravelStrings.ARCHIVE_TITLE,
-                description = TravelStrings.archiveDescription(archivedTripCount, archivedYearRangeLabel),
-                icon = Icons.Filled.Inventory2,
-                bordered = true,
-                action = {
-                    AppOutlinedButton(
-                        text = TravelStrings.ARCHIVE_VIEW_ACTION,
-                        onClick = onViewArchivedTripsClick,
-                    )
-                },
-            )
         }
     }
 }
@@ -86,11 +62,7 @@ private fun PastJourneysSectionPreview() {
                     photoCount = 428,
                 ),
             ),
-            archivedTripCount = 12,
-            archivedYearRangeLabel = "2022-2023",
             onTripClick = {},
-            onTripOptionsClick = {},
-            onViewArchivedTripsClick = {},
         )
     }
 }

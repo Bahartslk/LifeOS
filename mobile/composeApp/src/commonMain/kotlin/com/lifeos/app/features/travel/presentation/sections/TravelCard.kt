@@ -15,9 +15,7 @@ import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material.icons.filled.Event
 import androidx.compose.material.icons.filled.EventBusy
 import androidx.compose.material.icons.filled.FlightTakeoff
-import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Photo
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -56,7 +54,6 @@ fun TravelCard(
     trip: Trip,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
-    onOptionsClick: (() -> Unit)? = null,
 ) {
     AppCard(
         modifier = modifier.fillMaxWidth(),
@@ -64,7 +61,7 @@ fun TravelCard(
         contentPadding = PaddingValues(0.dp),
     ) {
         when (trip.status) {
-            TripStatus.COMPLETED -> PastTripContent(trip = trip, onOptionsClick = onOptionsClick)
+            TripStatus.COMPLETED -> PastTripContent(trip = trip)
             else -> UpcomingTripContent(trip = trip)
         }
     }
@@ -106,7 +103,7 @@ private fun UpcomingTripContent(trip: Trip) {
 }
 
 @Composable
-private fun PastTripContent(trip: Trip, onOptionsClick: (() -> Unit)?) {
+private fun PastTripContent(trip: Trip) {
     PhotoOverlayCard(
         imageUrl = trip.coverImageUrl,
         contentDescription = trip.destinationCity,
@@ -142,14 +139,6 @@ private fun PastTripContent(trip: Trip, onOptionsClick: (() -> Unit)?) {
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-        }
-        if (onOptionsClick != null) {
-            IconButton(onClick = onOptionsClick) {
-                AppIcon(
-                    imageVector = Icons.Filled.MoreVert,
-                    contentDescription = TravelStrings.TRIP_OPTIONS_DESCRIPTION,
-                )
             }
         }
     }
@@ -215,7 +204,6 @@ private fun TravelCardPastPreview() {
                 photoCount = 428,
             ),
             onClick = {},
-            onOptionsClick = {},
         )
     }
 }

@@ -28,8 +28,7 @@ import com.lifeos.app.features.travel.presentation.TravelRoute
  * back stack, not sixth/seventh bottom-nav items. Home Dashboard, Travel
  * (List, Detail, Create Travel AI), Planner Dashboard, and AI Assistant
  * (its Planner-backed context dashboard — no LLM provider wired yet), and
- * Profile (settings + real local theme persistence, everything else a
- * placeholder action) all register their real screens now, the same way
+ * Profile all register their real screens now, the same way
  * `features/auth/presentation/navigation/AuthNavGraph.kt` registers
  * Authentication's real screens.
  *
@@ -75,7 +74,6 @@ fun NavGraphBuilder.mainGraph(
             onNavigateToTaskDetail = { taskId ->
                 navController.navigate(Destination.TaskDetail.createRoute(taskId))
             },
-            onNavigateToCreateTask = { navController.navigate(Destination.CreateTask.route) },
         )
     }
     composable(Destination.CreateTravel.route) {

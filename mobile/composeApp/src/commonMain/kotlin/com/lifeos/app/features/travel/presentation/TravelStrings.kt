@@ -16,16 +16,6 @@ internal object TravelStrings {
     // Header — travel-list.png "World Journeys"
     const val TITLE = "Dünya Yolculukları"
     const val SUBTITLE = "Planladığın ve tamamladığın seyahatlerin."
-    const val SEARCH_ACTION_DESCRIPTION = "Seyahatlerde ara"
-    const val FILTER_ACTION_DESCRIPTION = "Seyahatleri filtrele"
-
-    // Search
-    const val SEARCH_PLACEHOLDER = "Seyahat veya şehir ara"
-
-    // Filters
-    const val FILTER_ALL = "Tümü"
-    const val FILTER_UPCOMING = "Yaklaşan"
-    const val FILTER_PAST = "Geçmiş"
 
     // Quick Statistics
     const val STAT_TOTAL_TRIPS = "TOPLAM SEYAHAT"
@@ -34,7 +24,7 @@ internal object TravelStrings {
 
     // Upcoming Journeys — no visible section title, per travel-list.png
     const val AI_PLAN_BADGE = "AI ile planlandı"
-    fun daysUntilLabel(days: Int): String = "$days GÜN SONRA"
+    fun daysUntilLabel(days: Int): String = if (days == 0) "BUGÜN" else "$days GÜN SONRA"
     const val STATUS_PLANNED = "Planlandı"
     const val STATUS_ONGOING = "Devam ediyor"
     const val STATUS_CANCELLED = "İptal edildi"
@@ -43,30 +33,19 @@ internal object TravelStrings {
     const val PAST_SECTION_TITLE = "Anılar"
     const val COMPLETED_BADGE = "TAMAMLANDI"
     fun photoCountLabel(count: Int): String = "$count Fotoğraf"
-    const val TRIP_OPTIONS_DESCRIPTION = "Seyahat seçenekleri"
-    const val TRIP_OPTIONS_COMING_SOON = "Seyahat seçenekleri yakında kullanıma sunulacak."
-
-    // Past Archives teaser card
-    const val ARCHIVE_TITLE = "Geçmiş Arşiv"
-    const val ARCHIVE_VIEW_ACTION = "Görüntüle"
-    fun archiveDescription(count: Int, yearRange: String): String =
-        "$yearRange yıllarından $count eski yolculuğu görüntüleyin"
 
     // FAB
     const val FAB_NEW_TRIP = "Yeni Seyahat"
 
     // Screen states
-    const val LOAD_ERROR_MESSAGE = "Seyahatler yüklenemedi. Lütfen tekrar deneyin."
-    const val EMPTY_TITLE = "Henüz seyahatiniz yok"
-    const val EMPTY_DESCRIPTION = "İlk seyahatinizi oluşturarak yolculuğunuza başlayın."
-    const val TRIP_DETAIL_COMING_SOON = "Seyahat detayı yakında kullanıma sunulacak."
+    const val LOAD_ERROR_MESSAGE = "Seyahatler yüklenemedi. Lütfen tekrar dene."
+    const val EMPTY_TITLE = "Henüz seyahatin yok"
+    const val EMPTY_DESCRIPTION = "İlk seyahatini oluşturarak yolculuğuna başla."
 
     // --- Travel Detail (travel-details.png) ---
 
     // Hero Section
     const val BACK_CONTENT_DESCRIPTION = "Geri"
-    const val SHARE_CONTENT_DESCRIPTION = "Paylaş"
-    const val SHARE_COMING_SOON = "Paylaşma özelliği yakında kullanıma sunulacak."
 
     // AI Summary Card
     const val AI_SUMMARY_TITLE = "AI Plan Özeti"
@@ -79,7 +58,6 @@ internal object TravelStrings {
     const val PERIOD_EVENING = "Akşam"
     const val EXPAND_DAY_DESCRIPTION = "Günü genişlet"
     const val COLLAPSE_DAY_DESCRIPTION = "Günü daralt"
-    const val MANAGE_BOOKING_COMING_SOON = "Rezervasyon yönetimi yakında kullanıma sunulacak."
 
     // Flight Section
     const val FLIGHT_TITLE = "Uçuş Bilgileri"
@@ -120,27 +98,9 @@ internal object TravelStrings {
 
     // Travel Tasks Section (Planner integration — Task is Planner's, Travel only references it)
     const val TASKS_TITLE = "Seyahat Görevleri"
-    const val TASKS_EMPTY_TITLE = "Seyahat görevin yok"
-    const val TASKS_EMPTY_DESCRIPTION = "Hazırlık için bir görev oluşturabilirsin."
-    const val TASKS_ADD_ACTION = "Görev Ekle"
-
-    // Travel Documents Section
-    const val DOCUMENTS_TITLE = "Seyahat Belgeleri"
-    const val DOCUMENT_PASSPORT = "Pasaport"
-    const val DOCUMENT_VISA = "Vize"
-    const val DOCUMENT_INSURANCE = "Seyahat Sigortası"
-    const val DOCUMENT_BOARDING_PASS = "Biniş Kartı"
-    const val DOCUMENT_STATUS_READY = "Hazır"
-    const val DOCUMENT_STATUS_PENDING = "Beklemede"
-    const val DOCUMENT_STATUS_MISSING = "Eksik"
-    const val DOCUMENT_COMING_SOON = "Belge görüntüleyici yakında kullanıma sunulacak."
-
-    // Notes Section
-    const val NOTES_TITLE = "Notlarım"
-    const val NOTES_PLACEHOLDER = "Bu seyahatle ilgili notlarınızı buraya ekleyin..."
 
     // Screen states
-    const val DETAIL_LOAD_ERROR_MESSAGE = "Seyahat detayı yüklenemedi. Lütfen tekrar deneyin."
+    const val DETAIL_LOAD_ERROR_MESSAGE = "Seyahat detayı yüklenemedi. Lütfen tekrar dene."
     const val DETAIL_EMPTY_TITLE = "Seyahat bulunamadı"
     const val DETAIL_EMPTY_DESCRIPTION = "Bu seyahat kaldırılmış veya artık mevcut değil."
 

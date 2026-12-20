@@ -7,16 +7,12 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SnackbarHostState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
-import com.lifeos.app.core.designsystem.components.AppNotesField
 import com.lifeos.app.core.designsystem.components.AppOutlinedButton
-import com.lifeos.app.core.designsystem.components.AppSnackbarHost
 import com.lifeos.app.core.designsystem.components.EmptyState
 import com.lifeos.app.core.designsystem.components.ErrorView
 import com.lifeos.app.core.designsystem.components.SkeletonListContent
@@ -34,7 +30,6 @@ import com.lifeos.app.features.travel.presentation.sections.HeroSection
 import com.lifeos.app.features.travel.presentation.sections.HotelSection
 import com.lifeos.app.features.travel.presentation.sections.PackingChecklistSection
 import com.lifeos.app.features.travel.presentation.sections.TimelineSection
-import com.lifeos.app.features.travel.presentation.sections.TravelDocumentsSection
 import com.lifeos.app.features.travel.presentation.sections.TravelTasksSection
 import com.lifeos.app.features.travel.presentation.sections.TravelTipsSection
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -45,7 +40,7 @@ import org.koin.core.parameter.parametersOf
  * Stateful entry point wired into `core/navigation/MainNavGraph.kt` —
  * collects [TravelDetailViewModel] (created with [tripId] via Koin
  * parameter injection) and forwards its one-shot [TravelDetailAction]s to
- * navigation or a snackbar, per the same Route/Screen split established by
+ * navigation, per the same Route/Screen split established by
  * every other feature.
  */
 @Composable
@@ -53,24 +48,19 @@ fun TravelDetailRoute(
     tripId: String,
     onNavigateBack: () -> Unit,
     onNavigateToTaskDetail: (String) -> Unit,
-    onNavigateToCreateTask: () -> Unit,
     viewModel: TravelDetailViewModel = koinViewModel(parameters = { parametersOf(tripId) }),
 ) {
     val uiState by viewModel.uiState.collectAsState()
-    val snackbarHostState = remember { SnackbarHostState() }
 
     CollectActions(viewModel.actions) { action ->
         when (action) {
             TravelDetailAction.NavigateBack -> onNavigateBack()
             is TravelDetailAction.NavigateToTaskDetail -> onNavigateToTaskDetail(action.taskId)
-            TravelDetailAction.NavigateToCreateTask -> onNavigateToCreateTask()
-            is TravelDetailAction.ShowMessage -> snackbarHostState.showSnackbar(action.message)
         }
     }
 
     TravelDetailScreen(
         uiState = uiState,
-        snackbarHostState = snackbarHostState,
         onEvent = viewModel::onEvent,
     )
 }
@@ -83,12 +73,9 @@ fun TravelDetailRoute(
 @Composable
 private fun TravelDetailScreen(
     uiState: TravelDetailUiState,
-    snackbarHostState: SnackbarHostState,
     onEvent: (TravelDetailEvent) -> Unit,
 ) {
-    Scaffold(
-        snackbarHost = { AppSnackbarHost(snackbarHostState) },
-    ) { paddingValues ->
+    Scaffold { paddingValues ->
         when {
             uiState.isNotFound -> EmptyState(
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
@@ -133,7 +120,6 @@ private fun TravelDetailContent(
             HeroSection(
                 trip = detail.trip,
                 onBackClick = { onEvent(TravelDetailEvent.BackClicked) },
-                onShareClick = { onEvent(TravelDetailEvent.ShareClicked) },
             )
         }
         if (detail.aiSummary != null) {
@@ -150,7 +136,6 @@ private fun TravelDetailContent(
                         days = detail.itinerary,
                         expandedDayNumbers = uiState.expandedDayNumbers,
                         onDayExpandToggle = { day -> onEvent(TravelDetailEvent.DayExpandToggled(day)) },
-                        onManageBookingClick = { onEvent(TravelDetailEvent.ManageBookingClicked) },
                     )
                 }
             }
@@ -193,33 +178,14 @@ private fun TravelDetailContent(
                 }
             }
         }
-        item {
-            SectionSpacer {
-                TravelTasksSection(
-                    tasks = uiState.relatedTasks,
-                    onTaskClick = { taskId -> onEvent(TravelDetailEvent.TaskClicked(taskId)) },
-                    onAddTaskClick = { onEvent(TravelDetailEvent.AddTaskClicked) },
-                )
-            }
-        }
-        if (detail.documents.isNotEmpty()) {
+        if (uiState.relatedTasks.isNotEmpty()) {
             item {
                 SectionSpacer {
-                    TravelDocumentsSection(
-                        documents = detail.documents,
-                        onDocumentClick = { type -> onEvent(TravelDetailEvent.DocumentClicked(type)) },
+                    TravelTasksSection(
+                        tasks = uiState.relatedTasks,
+                        onTaskClick = { taskId -> onEvent(TravelDetailEvent.TaskClicked(taskId)) },
                     )
                 }
-            }
-        }
-        item {
-            SectionSpacer(bottomPadding = LifeOSSpacing.xl) {
-                AppNotesField(
-                    notes = uiState.notesText,
-                    onNotesChanged = { text -> onEvent(TravelDetailEvent.NotesChanged(text)) },
-                    label = TravelStrings.NOTES_TITLE,
-                    placeholder = TravelStrings.NOTES_PLACEHOLDER,
-                )
             }
         }
     }
@@ -251,7 +217,6 @@ private fun TravelDetailScreenLoadingPreview() {
     LifeOSTheme {
         TravelDetailScreen(
             uiState = TravelDetailUiState(isLoading = true),
-            snackbarHostState = remember { SnackbarHostState() },
             onEvent = {},
         )
     }
@@ -263,7 +228,6 @@ private fun TravelDetailScreenErrorPreview() {
     LifeOSTheme {
         TravelDetailScreen(
             uiState = TravelDetailUiState(isLoading = false, errorMessage = TravelStrings.DETAIL_LOAD_ERROR_MESSAGE),
-            snackbarHostState = remember { SnackbarHostState() },
             onEvent = {},
         )
     }
@@ -275,7 +239,6 @@ private fun TravelDetailScreenEmptyPreview() {
     LifeOSTheme {
         TravelDetailScreen(
             uiState = TravelDetailUiState(isLoading = false, isNotFound = true),
-            snackbarHostState = remember { SnackbarHostState() },
             onEvent = {},
         )
     }
@@ -297,12 +260,10 @@ private fun TravelDetailScreenPreview() {
             uiState = TravelDetailUiState(
                 isLoading = false,
                 detail = detail,
-                notesText = detail.notes,
                 expandedDayNumbers = setOf(2),
                 relatedTasks = (plannerDashboard.todayTasks + plannerDashboard.upcomingTasks)
                     .filter { it.source == TaskSource.TRAVEL },
             ),
-            snackbarHostState = remember { SnackbarHostState() },
             onEvent = {},
         )
     }
