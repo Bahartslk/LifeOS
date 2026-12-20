@@ -108,7 +108,7 @@ private fun TextFieldsPreview() = LifeOSPreview {
         notes = notes,
         onNotesChanged = { notes = it },
         label = "Notlar",
-        placeholder = "Notlarınızı buraya ekleyin...",
+        placeholder = "Notlarını buraya ekle...",
     )
     InfoRow(label = "Son Tarih", value = "Yarın, 14:00")
 }
@@ -161,14 +161,14 @@ private fun TilesPreview() = LifeOSPreview {
 @Composable
 private fun StatesPreview() = LifeOSPreview {
     EmptyState(
-        title = "Henüz seyahatiniz yok",
-        description = "İlk seyahatinizi oluşturun ve planlamaya başlayın.",
+        title = "Henüz seyahatin yok",
+        description = "İlk seyahatini oluştur ve planlamaya başla.",
         icon = Icons.Filled.FlightTakeoff,
     )
     LoadingIndicator(modifier = Modifier.height(LOADING_INDICATOR_PREVIEW_HEIGHT))
     AiThinkingIndicator()
     SkeletonCard()
-    ErrorView(description = "İnternet bağlantınızı kontrol edin.", onRetry = {})
+    ErrorView(description = "İnternet bağlantını kontrol et.", onRetry = {})
 }
 
 @Preview

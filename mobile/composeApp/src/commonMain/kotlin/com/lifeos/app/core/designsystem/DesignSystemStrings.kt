@@ -29,10 +29,10 @@ internal object DesignSystemStrings {
     const val ERROR_TITLE = "Bir şeyler ters gitti"
     const val ERROR_RETRY = "Tekrar Dene"
 
-    const val BOTTOM_SHEET_DISMISS = "Kapatmak için aşağı kaydırın"
+    const val BOTTOM_SHEET_DISMISS = "Kapatmak için aşağı kaydır"
     const val DIALOG_CLOSE = "Kapat"
 
-    const val DATE_PICKER_TITLE = "Tarih seçin"
+    const val DATE_PICKER_TITLE = "Tarih seç"
     const val DATE_PICKER_CONFIRM = "Tamam"
     const val DATE_PICKER_DISMISS = "İptal"
     const val DATE_PICKER_OPEN = "Takvimi aç"
