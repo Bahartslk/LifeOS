@@ -89,7 +89,7 @@ A forgotten password is reset with a 6-digit code sent by email (FR-AUTH-04).
 
 **Time zone rule** (`timezone` in `PATCH /users/me` and `PATCH /users/preferences`): any IANA time zone name the server's `Intl` knows, up to 64 characters. That includes aliases such as `UTC`, `Etc/UTC` and `GMT`, and names with more than one slash such as `America/Argentina/Buenos_Aires`. UTC offsets (`+03:00`, `GMT+03:00`) and unknown names are a `400`. The value is stored as sent; every server-side use (the user's "today", the chat limit day, the AI prompt date) goes through `Intl`, which understands the aliases.
 
-`DELETE /users/me` permanently deletes the caller's account and **all** of its data: tasks, task lists, trips and their itinerary items, sessions (refresh tokens) and the AI chat counter (`ai_chat_usage`). It is a hard delete through the database's `ON DELETE CASCADE` rules (see [14-database-design.md](14-database-design.md#foreign-keys-and-cascade-rules)), so the email can be used for a new sign-up afterwards.
+`DELETE /users/me` permanently deletes the caller's account and **all** of its data: tasks, task lists, trips and their itinerary items, sessions (refresh tokens) and the AI usage counters (`ai_chat_usage`, `ai_trip_plan_usage`). It is a hard delete through the database's `ON DELETE CASCADE` rules (see [14-database-design.md](14-database-design.md#foreign-keys-and-cascade-rules)), so the email can be used for a new sign-up afterwards.
 
 - **Body:** `{ "password": string }`, the current password, to confirm. Unknown fields → `400`.
 - **Responses:** `200 { "success": true }`; `400` missing or empty password; `401` no or invalid token; **`403` wrong password** (nothing is deleted; `403`, not `401`, because the session itself is valid and a `401` would make clients try to refresh their token); `404` the account no longer exists.
@@ -254,6 +254,13 @@ Implemented in Sprint 16.0 (Travel Backend) under `/travel/...`, not the bare `/
 | GET | `/api/v1/travel/dashboard` | FR-TRAVEL-02, FR-HOME-01 | Yes |
 | POST | `/api/v1/travel/trips/:id/ai-suggestions` | FR-TRAVEL-05 | Yes |
 
+`POST /travel/trips` can save an AI plan together with the trip, in one transaction:
+
+- `aiPlan` (optional): `{ summary, tips, budget, packing }`, as returned by the [trip plan preview](#trip-plan-preview).
+- `itinerary` (optional): `[{ date, period, text }]`, where `period` is `MORNING`, `AFTERNOON` or `EVENING`, `text` is at most 300 characters and `date` lies within the trip. Each entry becomes an `ACTIVITY` itinerary item.
+
+`PATCH` accepts neither. Trip responses include `aiPlan` and itinerary item responses `dayPeriod`, both `null` when there is none. `weatherTemperatureCelsius` and `windSpeedKmh` are deprecated and accepted only for older app versions.
+
 `POST /api/v1/travel/trips/:id/ai-suggestions` (FR-TRAVEL-05) remains
 undelivered from this document's original spec — see
 [Travel AI Capabilities](#travel-ai-capabilities) below for what Sprint 20
@@ -273,6 +280,7 @@ uses the same normalized envelope as [AI Capabilities](#ai-capabilities):
 | Method | Path | Body | Auth Required |
 | --- | --- | --- | --- |
 | POST | `/api/v1/travel/ai/trips/draft` | `{ text: string }` | Yes |
+| POST | `/api/v1/travel/ai/trips/preview` | See [Trip plan preview](#trip-plan-preview) | Yes |
 | POST | `/api/v1/travel/ai/itinerary` | `{ tripId: string, notes?: string }` | Yes |
 | POST | `/api/v1/travel/ai/budget-analysis` | `{ tripId: string, notes?: string }` | Yes |
 | POST | `/api/v1/travel/ai/packing-list` | `{ tripId: string, notes?: string }` | Yes |
@@ -289,6 +297,25 @@ additionally reads the trip's itinerary via `ItineraryService.getItinerary`
 missing transportation, not just the trip's own fields. `result`'s shape
 is schema-validated (the same Zod-based pipeline Sprint 18B.5 built)
 before the response is ever sent.
+
+#### Trip plan preview
+
+`POST /api/v1/travel/ai/trips/preview` generates a full plan from the planner form without saving anything (see [09-ai-features.md](09-ai-features.md#ai-trip-planner)).
+
+| Field | Rule |
+| --- | --- |
+| `destination`, `country` | Required, at most 100 characters |
+| `startDate`, `endDate` | `YYYY-MM-DD`; at most 14 days, both ends included |
+| `category` | `RELAX`, `ADVENTURE`, `LUXURY`, `FAMILY`, `BUSINESS` |
+| `budgetAmount`, `currency` | Whole number from 1 to 100,000,000; `TRY`, `USD`, `EUR`, `GBP` |
+| `companions` | `SOLO`, `COUPLE`, `FAMILY`, `FRIENDS` |
+| `transportation` | `FLIGHT`, `TRAIN`, `CAR`, `ANY` |
+| `accommodation` | `HOTEL`, `RESORT`, `BOUTIQUE`, `HOSTEL` |
+| `notes` | Optional, at most 500 characters |
+
+The response is the usual envelope plus `remainingPlans`. `result` is `{ summary, tips[], budget: { currency, total, accommodation, transportation, food, activities, miscellaneous, note }, packing: [{ category, items[] }], days: [{ day, date, morning, afternoon, evening }] }`; `days` covers every day of the trip and the budget's parts add up to `total`.
+
+Each user may generate `AI_TRIP_PLAN_DAILY_LIMIT` plans a day (default 3, in the user's time zone); then the answer is `429` with `code: "TRIP_PLAN_DAILY_LIMIT_REACHED"`. A failed AI call doesn't use up a plan. The call can take a minute or more, so clients need a longer timeout than usual.
 
 ### Tasks (Planner)
 
@@ -764,7 +791,7 @@ All error responses use a consistent envelope:
 
 `error` is NestJS's `HttpStatus` enum reverse-mapping (`HttpStatus[statusCode]`), so it's always UPPER_SNAKE_CASE (`BAD_REQUEST`, `NOT_FOUND`, `UNAUTHORIZED`, `CONFLICT`, ...) — see `AllExceptionsFilter`, `src/common/filters/all-exceptions.filter.ts`.
 
-Some errors add an optional, machine-readable `code` so a client can tell two errors with the same status apart. It is present only when the error sets one; today that is `CHAT_DAILY_LIMIT_REACHED` (`429` from `POST /ai/chat` when the user's daily chat messages are used up, as opposed to a `429` from the AI provider's quota, which has no `code`).
+Some errors add an optional, machine-readable `code` so a client can tell two errors with the same status apart. It is present only when the error sets one; today that is `CHAT_DAILY_LIMIT_REACHED` (`429` from `POST /ai/chat` when the user's daily chat messages are used up, as opposed to a `429` from the AI provider's quota, which has no `code`), and `TRIP_PLAN_DAILY_LIMIT_REACHED` (the same for `POST /travel/ai/trips/preview`).
 
 | Status Code | Meaning | Example |
 | --- | --- | --- |
@@ -773,7 +800,7 @@ Some errors add an optional, machine-readable `code` so a client can tell two er
 | 403 | Authenticated but not authorized | The account's role does not permit the action, e.g. a regular user calling an `/admin/*` route (see [Roles](#roles)). Distinct from ownership — see [Authorization](#authorization), which uses 404. |
 | 404 | Resource not found | Trip ID does not exist or belongs to another user. |
 | 409 | Conflict | Registering with an email that already exists. |
-| 429 | Rate limit exceeded | Too many requests from one client IP, e.g. more than 10 sign-in attempts in a minute (see [Rate Limiting](#rate-limiting)); the AI provider's quota used up; or the user's daily chat messages used up (`code: "CHAT_DAILY_LIMIT_REACHED"`). |
+| 429 | Rate limit exceeded | Too many requests from one client IP, e.g. more than 10 sign-in attempts in a minute (see [Rate Limiting](#rate-limiting)); the AI provider's quota used up; or the user's daily chat messages or trip plans used up (`code: "CHAT_DAILY_LIMIT_REACHED"` / `"TRIP_PLAN_DAILY_LIMIT_REACHED"`). |
 | 502 / 504 | Upstream AI provider failure | Gemini API timeout or error, surfaced per [12-project-architecture.md](12-project-architecture.md#error-handling). |
 
 ## Versioning

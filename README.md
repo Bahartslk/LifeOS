@@ -175,7 +175,7 @@ Planned next:
 
 5. ⏳ Profile backend integration — wire the existing `GET/PATCH /api/v1/users/me` and `PATCH /api/v1/users/preferences` endpoints into the Profile UI
 6. 🔶 AI Assistant backend integration — Daily Brief is connected; chat and proactive reminders (`/api/v1/proactive-assistant/...`) are still pending
-7. ⏳ Real week-over-week productivity history (currently an honest empty state — no backend endpoint tracks it yet)
+7. ⏳ Real week-over-week completion history (not shown in the app — no backend endpoint tracks it yet)
 8. ⏳ Subtask persistence against the real backend (no backend model yet; toggling a subtask fails explicitly). Planner Calendar already reads the user's real tasks via `GET /api/v1/planner/tasks?dueAfter=&dueBefore=`
 9. ⏳ iOS build verification (source sets exist; not yet built/tested on this project)
 
