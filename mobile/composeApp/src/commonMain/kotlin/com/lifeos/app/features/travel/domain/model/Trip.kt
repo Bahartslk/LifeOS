@@ -9,10 +9,12 @@ package com.lifeos.app.features.travel.domain.model
  * this model needs no reshaping once a real Travel backend exists.
  *
  * Fields only meaningful for one status are nullable rather than split
- * into two types: [daysUntilStart] and [weatherTemperatureCelsius] apply to
- * [TripStatus.PLANNED] trips (travel-list.png's countdown/weather chips);
- * [photoCount] applies to [TripStatus.COMPLETED] trips (the "428 Photos"
+ * into two types: [daysUntilStart] applies to
+ * [TripStatus.PLANNED] trips (travel-list.png's countdown chip); [photoCount] applies to [TripStatus.COMPLETED] trips (the "428 Photos"
  * indicator on Memories cards).
+ *
+ * [hasAiPlan] is true only for a trip saved with a plan the AI really
+ * generated.
  *
  * [travelStyle] is the "Seyahat Tarzı" chosen in Create Travel (AI) —
  * persisted on the backend `trips.category` column so it survives a
@@ -27,9 +29,8 @@ data class Trip(
     val dateRangeLabel: String,
     val status: TripStatus,
     val coverImageUrl: String?,
-    val isAiOptimized: Boolean,
+    val hasAiPlan: Boolean,
     val daysUntilStart: Int?,
-    val weatherTemperatureCelsius: Int?,
     val photoCount: Int?,
     val travelStyle: TravelStyle = TravelStyle.RELAX,
 )

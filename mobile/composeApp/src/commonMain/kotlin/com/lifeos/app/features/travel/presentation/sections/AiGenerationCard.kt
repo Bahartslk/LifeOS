@@ -1,69 +1,37 @@
 package com.lifeos.app.features.travel.presentation.sections
 
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AutoAwesome
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import com.lifeos.app.core.designsystem.components.AiThinkingIndicator
 import com.lifeos.app.core.designsystem.components.AppCard
-import com.lifeos.app.core.designsystem.components.AppIcon
 import com.lifeos.app.core.designsystem.components.AppPrimaryButton
-import com.lifeos.app.core.designsystem.theme.LifeOSSize
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
-import com.lifeos.app.core.designsystem.theme.LifeOSVioletBase
 import com.lifeos.app.features.travel.presentation.TravelStrings
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
- * "AI Generation Section" (this task's screen content): the
- * "AI Seyahat Planı Oluştur" trigger, plus [AiThinkingIndicator] while
- * [isGenerating]. Reuses the same icon-bubble + violet-title language
- * [AiSummaryCard] already established for "this content came from AI",
- * rather than inventing a new visual treatment.
+ * The planner form's generate step and its states: ready, generating, failed
+ * (the button becomes "Tekrar dene"), and out of today's plans (no button,
+ * since another try can't succeed before tomorrow).
  */
 @Composable
 fun AiGenerationCard(
     isGenerating: Boolean,
     onGenerateClicked: () -> Unit,
     modifier: Modifier = Modifier,
+    errorMessage: String? = null,
+    remainingPlans: Int? = null,
 ) {
     AppCard(modifier = modifier.fillMaxWidth()) {
-        Row(verticalAlignment = Alignment.Top) {
-            Box(
-                modifier = Modifier
-                    .size(LifeOSSize.avatarSmall)
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                AppIcon(
-                    imageVector = Icons.Filled.AutoAwesome,
-                    contentDescription = null,
-                    tint = LifeOSVioletBase,
-                    size = LifeOSSize.iconSmall,
-                )
-            }
-            Spacer(modifier = Modifier.width(LifeOSSpacing.md))
-            Text(
-                text = TravelStrings.AI_GENERATION_CARD_TITLE,
-                style = MaterialTheme.typography.titleMedium,
-                color = LifeOSVioletBase,
-            )
-        }
+        AiCardHeader(title = TravelStrings.AI_GENERATION_CARD_TITLE)
         Spacer(modifier = Modifier.height(LifeOSSpacing.md))
         Text(
             text = TravelStrings.AI_GENERATION_CARD_DESCRIPTION,
@@ -73,13 +41,38 @@ fun AiGenerationCard(
         if (isGenerating) {
             AiThinkingIndicator(label = TravelStrings.GENERATING_LABEL)
         } else {
-            AppPrimaryButton(
-                text = TravelStrings.GENERATE_TRIP_BUTTON,
-                onClick = onGenerateClicked,
-                trailingIcon = Icons.Filled.AutoAwesome,
-            )
+            PlanGenerationStatus(errorMessage = errorMessage, remainingPlans = remainingPlans)
+            if (remainingPlans != 0) {
+                AppPrimaryButton(
+                    text = if (errorMessage != null) TravelStrings.RETRY_ACTION else TravelStrings.GENERATE_TRIP_BUTTON,
+                    onClick = onGenerateClicked,
+                    trailingIcon = Icons.Filled.AutoAwesome,
+                )
+            }
         }
     }
+}
+
+/** The last generation's error, or today's remaining plans; nothing until either is known. */
+@Composable
+internal fun PlanGenerationStatus(errorMessage: String?, remainingPlans: Int?) {
+    val isLimitReached = remainingPlans == 0
+    val text = when {
+        isLimitReached -> TravelStrings.PLAN_LIMIT_REACHED_MESSAGE
+        errorMessage != null -> errorMessage
+        remainingPlans != null -> TravelStrings.remainingPlans(remainingPlans)
+        else -> return
+    }
+    Text(
+        text = text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = if (errorMessage != null && !isLimitReached) {
+            MaterialTheme.colorScheme.error
+        } else {
+            MaterialTheme.colorScheme.onSurfaceVariant
+        },
+    )
+    Spacer(modifier = Modifier.height(LifeOSSpacing.md))
 }
 
 @Preview
@@ -95,5 +88,25 @@ private fun AiGenerationCardIdlePreview() {
 private fun AiGenerationCardGeneratingPreview() {
     LifeOSTheme {
         AiGenerationCard(isGenerating = true, onGenerateClicked = {})
+    }
+}
+
+@Preview
+@Composable
+private fun AiGenerationCardErrorPreview() {
+    LifeOSTheme {
+        AiGenerationCard(
+            isGenerating = false,
+            onGenerateClicked = {},
+            errorMessage = TravelStrings.CREATE_GENERATION_ERROR_MESSAGE,
+        )
+    }
+}
+
+@Preview
+@Composable
+private fun AiGenerationCardLimitReachedPreview() {
+    LifeOSTheme {
+        AiGenerationCard(isGenerating = false, onGenerateClicked = {}, remainingPlans = 0)
     }
 }

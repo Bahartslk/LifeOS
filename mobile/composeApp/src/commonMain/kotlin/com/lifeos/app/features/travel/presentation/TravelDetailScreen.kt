@@ -36,7 +36,7 @@ import com.lifeos.app.features.travel.presentation.sections.PackingChecklistSect
 import com.lifeos.app.features.travel.presentation.sections.TimelineSection
 import com.lifeos.app.features.travel.presentation.sections.TravelDocumentsSection
 import com.lifeos.app.features.travel.presentation.sections.TravelTasksSection
-import com.lifeos.app.features.travel.presentation.sections.WeatherSection
+import com.lifeos.app.features.travel.presentation.sections.TravelTipsSection
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -77,7 +77,8 @@ fun TravelDetailRoute(
 
 /**
  * The stateless, previewable screen. Composed entirely from section
- * composables (per this feature's "no single huge screen" rule).
+ * composables (per this feature's "no single huge screen" rule). A section
+ * without real data is left out rather than shown empty.
  */
 @Composable
 private fun TravelDetailScreen(
@@ -135,19 +136,30 @@ private fun TravelDetailContent(
                 onShareClick = { onEvent(TravelDetailEvent.ShareClicked) },
             )
         }
-        item {
-            SectionSpacer {
-                AiSummaryCard(summary = detail.aiSummary)
+        if (detail.aiSummary != null) {
+            item {
+                SectionSpacer {
+                    AiSummaryCard(summary = detail.aiSummary.highlightMessage)
+                }
             }
         }
-        item {
-            SectionSpacer {
-                TimelineSection(
-                    days = detail.itinerary,
-                    expandedDayNumbers = uiState.expandedDayNumbers,
-                    onDayExpandToggle = { day -> onEvent(TravelDetailEvent.DayExpandToggled(day)) },
-                    onManageBookingClick = { onEvent(TravelDetailEvent.ManageBookingClicked) },
-                )
+        if (detail.itinerary.isNotEmpty()) {
+            item {
+                SectionSpacer {
+                    TimelineSection(
+                        days = detail.itinerary,
+                        expandedDayNumbers = uiState.expandedDayNumbers,
+                        onDayExpandToggle = { day -> onEvent(TravelDetailEvent.DayExpandToggled(day)) },
+                        onManageBookingClick = { onEvent(TravelDetailEvent.ManageBookingClicked) },
+                    )
+                }
+            }
+        }
+        if (detail.aiSummary != null && detail.aiSummary.travelTips.isNotEmpty()) {
+            item {
+                SectionSpacer {
+                    TravelTipsSection(tips = detail.aiSummary.travelTips)
+                }
             }
         }
         if (detail.flight != null) {
@@ -157,28 +169,28 @@ private fun TravelDetailContent(
                 }
             }
         }
-        item {
-            SectionSpacer {
-                HotelSection(accommodation = detail.accommodation)
+        if (detail.accommodation != null) {
+            item {
+                SectionSpacer {
+                    HotelSection(accommodation = detail.accommodation)
+                }
             }
         }
-        item {
-            SectionSpacer {
-                WeatherSection(forecast = detail.weatherForecast)
+        if (detail.budget != null) {
+            item {
+                SectionSpacer {
+                    BudgetSection(budget = detail.budget)
+                }
             }
         }
-        item {
-            SectionSpacer {
-                BudgetSection(budget = detail.budget)
-            }
-        }
-        item {
-            SectionSpacer {
-                PackingChecklistSection(
-                    categories = detail.packingCategories,
-                    onItemToggled = { itemId -> onEvent(TravelDetailEvent.PackingItemToggled(itemId)) },
-                    onViewFullListClick = { onEvent(TravelDetailEvent.ViewFullPackingListClicked) },
-                )
+        if (detail.packingCategories.isNotEmpty()) {
+            item {
+                SectionSpacer {
+                    PackingChecklistSection(
+                        categories = detail.packingCategories,
+                        onItemToggled = { itemId -> onEvent(TravelDetailEvent.PackingItemToggled(itemId)) },
+                    )
+                }
             }
         }
         item {
@@ -190,12 +202,14 @@ private fun TravelDetailContent(
                 )
             }
         }
-        item {
-            SectionSpacer {
-                TravelDocumentsSection(
-                    documents = detail.documents,
-                    onDocumentClick = { type -> onEvent(TravelDetailEvent.DocumentClicked(type)) },
-                )
+        if (detail.documents.isNotEmpty()) {
+            item {
+                SectionSpacer {
+                    TravelDocumentsSection(
+                        documents = detail.documents,
+                        onDocumentClick = { type -> onEvent(TravelDetailEvent.DocumentClicked(type)) },
+                    )
+                }
             }
         }
         item {
@@ -277,13 +291,13 @@ private fun TravelDetailScreenEmptyPreview() {
 @Composable
 private fun TravelDetailScreenPreview() {
     LifeOSTheme {
-        val detail = FakeTravelDataSource().getTripDetail("trip-cappadocia")
+        val detail = FakeTravelDataSource().getTripDetail()
         val plannerDashboard = FakePlannerDataSource().getDashboard()
         TravelDetailScreen(
             uiState = TravelDetailUiState(
                 isLoading = false,
                 detail = detail,
-                notesText = detail?.notes.orEmpty(),
+                notesText = detail.notes,
                 expandedDayNumbers = setOf(2),
                 relatedTasks = (plannerDashboard.todayTasks + plannerDashboard.upcomingTasks)
                     .filter { it.source == TaskSource.TRAVEL },

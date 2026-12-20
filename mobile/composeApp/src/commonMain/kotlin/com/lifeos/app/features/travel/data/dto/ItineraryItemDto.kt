@@ -12,6 +12,7 @@ data class ItineraryItemDto(
     val date: String,
     val startTime: String? = null,
     val endTime: String? = null,
+    val dayPeriod: String? = null,
     val location: String? = null,
     val orderIndex: Int,
     val type: String,

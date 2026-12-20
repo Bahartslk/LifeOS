@@ -1,6 +1,7 @@
 package com.lifeos.app.features.travel.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -22,19 +23,15 @@ import com.lifeos.app.core.designsystem.components.AppTopBar
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
 import com.lifeos.app.core.presentation.CollectActions
-import com.lifeos.app.features.travel.data.datasource.FakeTripGenerationDataSource
-import com.lifeos.app.features.travel.domain.model.AccommodationPreference
-import com.lifeos.app.features.travel.domain.model.TransportationType
-import com.lifeos.app.features.travel.domain.model.TravelCompanions
-import com.lifeos.app.features.travel.domain.model.TravelStyle
-import com.lifeos.app.features.travel.domain.model.TripDetail
-import com.lifeos.app.features.travel.domain.model.TripGenerationRequest
+import com.lifeos.app.features.travel.data.datasource.FakeTravelDataSource
+import com.lifeos.app.features.travel.domain.model.TripDraft
 import com.lifeos.app.features.travel.presentation.sections.AccommodationSection
 import com.lifeos.app.features.travel.presentation.sections.ActionButtons
 import com.lifeos.app.features.travel.presentation.sections.AiGenerationCard
 import com.lifeos.app.features.travel.presentation.sections.CompanionSection
 import com.lifeos.app.features.travel.presentation.sections.DestinationSection
 import com.lifeos.app.features.travel.presentation.sections.GeneratedTripPreview
+import com.lifeos.app.features.travel.presentation.sections.PlanGenerationStatus
 import com.lifeos.app.features.travel.presentation.sections.TransportationSection
 import com.lifeos.app.features.travel.presentation.sections.TravelBudgetInputSection
 import com.lifeos.app.features.travel.presentation.sections.TravelDatesSection
@@ -77,9 +74,9 @@ fun CreateTripRoute(
  * is `null` switches between the input form and [GeneratedTripPreview] —
  * there is no separate loading/empty/error full-screen state: the form is
  * always the screen's natural "nothing generated yet" state, generation
- * progress is shown inline by [AiGenerationCard], and every failure
- * (validation, generation, save) surfaces as a snackbar rather than
- * replacing the form the user already filled in.
+ * progress and a failed generation are shown inline by [AiGenerationCard],
+ * and validation or save failures as a snackbar, so nothing ever replaces
+ * the form the user already filled in.
  */
 @Composable
 private fun CreateTripScreen(
@@ -156,6 +153,8 @@ private fun CreateTripFormContent(
             TravelBudgetInputSection(
                 budgetAmountText = uiState.budgetAmountText,
                 onBudgetAmountChanged = { onEvent(CreateTripEvent.BudgetAmountChanged(it)) },
+                currency = uiState.currency,
+                onCurrencySelected = { onEvent(CreateTripEvent.CurrencySelected(it)) },
             )
         }
         item {
@@ -188,6 +187,8 @@ private fun CreateTripFormContent(
             AiGenerationCard(
                 isGenerating = uiState.isGenerating,
                 onGenerateClicked = { onEvent(CreateTripEvent.GenerateClicked) },
+                errorMessage = uiState.generationError,
+                remainingPlans = uiState.remainingPlans,
             )
         }
     }
@@ -196,7 +197,7 @@ private fun CreateTripFormContent(
 @Composable
 private fun CreateTripPreviewContent(
     uiState: CreateTripUiState,
-    draft: TripDetail,
+    draft: TripDraft,
     onEvent: (CreateTripEvent) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -207,7 +208,7 @@ private fun CreateTripPreviewContent(
     ) {
         item {
             GeneratedTripPreview(
-                detail = draft,
+                draft = draft,
                 expandedDayNumbers = uiState.expandedDayNumbers,
                 onDayExpandToggle = { onEvent(CreateTripEvent.DayExpandToggled(it)) },
                 onPackingItemToggled = { onEvent(CreateTripEvent.PackingItemToggled(it)) },
@@ -217,12 +218,19 @@ private fun CreateTripPreviewContent(
             if (uiState.isGenerating) {
                 AiGenerationCard(isGenerating = true, onGenerateClicked = {})
             } else {
-                ActionButtons(
-                    onEditClicked = { onEvent(CreateTripEvent.EditClicked) },
-                    onRegenerateClicked = { onEvent(CreateTripEvent.RegenerateClicked) },
-                    onSaveClicked = { onEvent(CreateTripEvent.SaveClicked) },
-                    isSaving = uiState.isSaving,
-                )
+                Column {
+                    PlanGenerationStatus(
+                        errorMessage = uiState.generationError,
+                        remainingPlans = uiState.remainingPlans,
+                    )
+                    ActionButtons(
+                        onEditClicked = { onEvent(CreateTripEvent.EditClicked) },
+                        onRegenerateClicked = { onEvent(CreateTripEvent.RegenerateClicked) },
+                        onSaveClicked = { onEvent(CreateTripEvent.SaveClicked) },
+                        isSaving = uiState.isSaving,
+                        canRegenerate = uiState.remainingPlans != 0,
+                    )
+                }
             }
         }
     }
@@ -259,28 +267,13 @@ private fun CreateTripScreenGeneratingPreview() {
     }
 }
 
-/** The complete Generated Preview state — reuses [FakeTripGenerationDataSource] directly. */
+/** The complete Generated Preview state — reuses [FakeTravelDataSource] directly. */
 @Preview
 @Composable
 private fun CreateTripScreenPreviewModePreview() {
     LifeOSTheme {
-        val draft = FakeTripGenerationDataSource().generateTripDetail(
-            request = TripGenerationRequest(
-                destinationCity = "Kyoto",
-                destinationCountry = "Japonya",
-                startDateLabel = "15.09.2026",
-                endDateLabel = "22.09.2026",
-                travelStyle = TravelStyle.ADVENTURE,
-                budgetAmount = 15000,
-                companions = TravelCompanions.COUPLE,
-                transportation = TransportationType.FLIGHT,
-                accommodationPreference = AccommodationPreference.BOUTIQUE,
-                additionalNotes = "",
-            ),
-            tripId = "trip-preview",
-        )
         CreateTripScreen(
-            uiState = CreateTripUiState(generatedDraft = draft),
+            uiState = CreateTripUiState(generatedDraft = FakeTravelDataSource().getTripDraft()),
             snackbarHostState = remember { SnackbarHostState() },
             onEvent = {},
         )

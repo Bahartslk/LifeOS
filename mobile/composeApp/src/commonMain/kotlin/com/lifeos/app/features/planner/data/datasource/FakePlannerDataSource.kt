@@ -186,8 +186,6 @@ class FakePlannerDataSource {
 
     fun getDashboard(): PlannerDashboard = PlannerDashboard(
         date = AppToday.date,
-        aiInsightMessage = "Bugün yoğun bir günün var. Saat 15:30'daki görevin öncesinde kısa bir mola " +
-            "vermeni öneriyorum.",
         overview = PlannerOverview(
             // Total/completed intentionally count more than todayTasks/upcomingTasks show —
             // this dashboard only ever renders "today" plus the next few important dates,
@@ -261,8 +259,7 @@ class FakePlannerDataSource {
      * Builds and stores a brand-new [Task] from Create Task's form input —
      * this data source (not the ViewModel) assigns every field the form
      * itself has no way to know: [Task.id] (a stable, unique-per-session
-     * suffix, the same [nextGeneratedTripId][com.lifeos.app.features.travel.data.datasource.FakeTravelDataSource.nextGeneratedTripId]
-     * pattern Travel already established), [Task.status] (always `TODO` —
+     * suffix), [Task.status] (always `TODO` —
      * a task is never created already done), [Task.source] (always
      * `PLANNER` — only Planner's own Create Task flow calls this), and
      * [Task.createdAt] (this app's fake "today", [AppToday.date]).

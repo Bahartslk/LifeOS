@@ -9,6 +9,10 @@ import kotlinx.serialization.Serializable
  * must not depend on a serialization library); `features/travel/data/mapper/TravelMappers.kt`
  * converts it via `valueOf`, safe because the values are identical between
  * mobile and backend.
+ *
+ * The response also carries the deprecated `weatherTemperatureCelsius`/
+ * `windSpeedKmh`, an invented forecast older app versions saved; the app no
+ * longer reads them.
  */
 @Serializable
 data class TripDto(
@@ -21,9 +25,8 @@ data class TripDto(
     val endDate: String,
     val status: String,
     val category: String,
-    val weatherTemperatureCelsius: Int? = null,
-    val windSpeedKmh: Int? = null,
     val coverImageUrl: String? = null,
+    val aiPlan: TripAiPlanDto? = null,
     val createdAt: String,
     val updatedAt: String,
 )

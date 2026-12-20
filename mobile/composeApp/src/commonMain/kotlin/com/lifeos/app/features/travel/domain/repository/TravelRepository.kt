@@ -2,6 +2,7 @@ package com.lifeos.app.features.travel.domain.repository
 
 import com.lifeos.app.features.travel.domain.model.TravelListData
 import com.lifeos.app.features.travel.domain.model.TripDetail
+import com.lifeos.app.features.travel.domain.model.TripDraft
 import com.lifeos.app.features.travel.domain.model.UpdateTripRequest
 
 /**
@@ -31,16 +32,16 @@ import com.lifeos.app.features.travel.domain.model.UpdateTripRequest
  *
  * Generating a *new* draft is deliberately a separate concern — see
  * [com.lifeos.app.features.travel.domain.repository.TripGenerationRepository] —
- * this interface only ever reads or persists trips that already exist as a
- * concrete [TripDetail], whether fetched from a backend or produced by
- * generation and confirmed via [saveTrip].
+ * this interface reads existing trips, and persists a generated [TripDraft]
+ * (with its program, budget, tips and packing list) once the user confirms
+ * it via [saveTrip].
  */
 interface TravelRepository {
     suspend fun getTravelList(): Result<TravelListData>
 
     suspend fun getTripDetail(tripId: String): Result<TripDetail>
 
-    suspend fun saveTrip(detail: TripDetail): Result<String>
+    suspend fun saveTrip(draft: TripDraft): Result<String>
 
     suspend fun updateTrip(tripId: String, request: UpdateTripRequest): Result<Unit>
 

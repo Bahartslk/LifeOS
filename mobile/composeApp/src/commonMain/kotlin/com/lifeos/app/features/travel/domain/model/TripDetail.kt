@@ -10,20 +10,18 @@ package com.lifeos.app.features.travel.domain.model
  * every list-row use (list rows never show a flight number or a packing
  * checklist).
  *
- * [flight] is nullable: a trip fresh out of "Create Travel (AI)" is a
- * generated draft with no booked flight yet, which is a real, honest state
- * — not a missing-data bug — so the type reflects it rather than forcing a
- * placeholder [FlightInfo]. [documents] being an empty list already covers
- * the equivalent "no documents yet" case without a type change.
+ * Everything the trip may not have is nullable or an empty list, and Travel
+ * Detail leaves out its section: [aiSummary], [budget] and
+ * [packingCategories] exist only for a trip saved with an AI plan, [flight]
+ * and [accommodation] only when the user really has one.
  */
 data class TripDetail(
     val trip: Trip,
-    val aiSummary: AiTripSummary,
+    val aiSummary: AiTripSummary?,
     val itinerary: List<ItineraryDay>,
     val flight: FlightInfo?,
-    val accommodation: AccommodationInfo,
-    val weatherForecast: List<DailyWeather>,
-    val budget: BudgetSummary,
+    val accommodation: AccommodationInfo?,
+    val budget: BudgetSummary?,
     val packingCategories: List<PackingCategory>,
     val documents: List<TravelDocument>,
     val notes: String,

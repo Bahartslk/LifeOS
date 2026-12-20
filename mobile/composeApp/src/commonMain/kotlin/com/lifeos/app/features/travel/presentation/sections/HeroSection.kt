@@ -55,8 +55,8 @@ fun HeroSection(
             imageUrl = trip.coverImageUrl,
             contentDescription = trip.destinationCity,
             height = LifeOSSize.cardImageHeightLarge,
-            topStartContent = if (trip.isAiOptimized) {
-                { AiBadge(label = TravelStrings.AI_OPTIMIZED_BADGE, icon = Icons.Filled.AutoAwesome) }
+            topStartContent = if (trip.hasAiPlan) {
+                { AiBadge(label = TravelStrings.AI_PLAN_BADGE, icon = Icons.Filled.AutoAwesome) }
             } else {
                 null
             },
@@ -92,9 +92,8 @@ private fun HeroSectionPreview() {
                 dateRangeLabel = "12 Kasım · 4 Gün",
                 status = TripStatus.PLANNED,
                 coverImageUrl = null,
-                isAiOptimized = true,
+                hasAiPlan = true,
                 daysUntilStart = 4,
-                weatherTemperatureCelsius = 12,
                 photoCount = null,
             ),
             onBackClick = {},

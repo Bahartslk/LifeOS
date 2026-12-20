@@ -1,24 +1,18 @@
 package com.lifeos.app.features.travel.domain.repository
 
-import com.lifeos.app.features.travel.domain.model.TripDetail
+import com.lifeos.app.features.travel.domain.model.TripDraft
 import com.lifeos.app.features.travel.domain.model.TripGenerationRequest
 
 /**
- * Abstracts AI trip generation, per this task's "isolate AI-specific logic
- * from the UI" requirement — [com.lifeos.app.features.travel.presentation.CreateTripViewModel]
- * depends only on this interface, never on how a draft is actually produced.
+ * Generates a trip plan without saving it. Separate from [TravelRepository]:
+ * producing a new draft from a form is a different capability from reading
+ * and saving trips.
  *
- * A separate interface from [TravelRepository] (rather than one more method
- * on it): generating a *new* draft from a free-form request is a distinct
- * capability from reading/saving *existing* trips, and — critically for
- * "minimal changes to add a real LLM provider" — swapping the
- * implementation here must never risk touching `getTravelList`/
- * `getTripDetail`/`saveTrip`'s already-working fake behavior.
- *
- * See [com.lifeos.app.features.travel.data.repository.FakeTripGenerationRepository]'s
- * KDoc for the concrete plan to replace the fake implementation with a real
- * backend-backed one.
+ * Fails with [com.lifeos.app.features.travel.domain.model.TripPlanLimitReachedException]
+ * when the user's daily plans are used up, and with
+ * [com.lifeos.app.features.ai.domain.model.AiQuotaExceededException] when the
+ * AI service itself is out of quota. There is no fallback content.
  */
 interface TripGenerationRepository {
-    suspend fun generateTrip(request: TripGenerationRequest): Result<TripDetail>
+    suspend fun generateTrip(request: TripGenerationRequest): Result<TripDraft>
 }

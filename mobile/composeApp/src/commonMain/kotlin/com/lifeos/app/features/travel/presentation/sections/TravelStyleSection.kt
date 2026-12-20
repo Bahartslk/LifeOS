@@ -18,10 +18,8 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 /**
  * "Travel Style" (create-travel.png / this task's screen content: Relax,
  * Adventure, Luxury, Family, Business). A single-choice [OptionChipRow] over
- * [TravelStyle] — the same domain enum
- * [com.lifeos.app.features.travel.data.datasource.FakeTripGenerationDataSource]
- * branches on to pick itinerary/packing templates, so the UI's choice and
- * the AI generation logic can never drift out of sync.
+ * [TravelStyle], whose names are the values the backend's AI plan request
+ * and trips use.
  */
 @Composable
 fun TravelStyleSection(

@@ -18,6 +18,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
  * Seyahati Kaydet) — shown once a draft exists. [onSaveClicked] is the
  * single primary action per docs/06-design-system.md's "one primary CTA per
  * screen" rule; Edit/Regenerate are secondary, equal-weight choices.
+ * Regenerate is left out ([canRegenerate]) once today's plans are used up.
  */
 @Composable
 fun ActionButtons(
@@ -26,6 +27,7 @@ fun ActionButtons(
     onSaveClicked: () -> Unit,
     modifier: Modifier = Modifier,
     isSaving: Boolean = false,
+    canRegenerate: Boolean = true,
 ) {
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.md)) {
         Row(
@@ -37,11 +39,13 @@ fun ActionButtons(
                 onClick = onEditClicked,
                 modifier = Modifier.weight(1f),
             )
-            AppOutlinedButton(
-                text = TravelStrings.ACTION_REGENERATE,
-                onClick = onRegenerateClicked,
-                modifier = Modifier.weight(1f),
-            )
+            if (canRegenerate) {
+                AppOutlinedButton(
+                    text = TravelStrings.ACTION_REGENERATE,
+                    onClick = onRegenerateClicked,
+                    modifier = Modifier.weight(1f),
+                )
+            }
         }
         AppPrimaryButton(
             text = TravelStrings.ACTION_SAVE_TRIP,
