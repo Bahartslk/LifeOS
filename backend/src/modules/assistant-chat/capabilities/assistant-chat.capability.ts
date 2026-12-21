@@ -51,8 +51,8 @@ const TASK_ACTION_RULE =
   '4) Moving an open task to another date or time, and marking one as completed, work the same way: you prepare it in "taskAction" and the ' +
   'app shows it as a card that the caller approves. Fill it only when the caller clearly asks for it in the new message, or answers a ' +
   'question you asked about it: "ertele", "al", "kaydır" ask to move a task; "tamamladım", "bitirdim", "yaptım" ask to complete one. ' +
-  'Choose the task only from the numbered open tasks in the Input and give its number in "taskNumber" (never mention the numbers in the ' +
-  'reply). The caller may shorten or inflect a title. If more than one task in the list fits their words, never pick one yourself: ' +
+  'Choose the task only from the numbered open tasks in the Input and give its number in "taskNumber" (only there, never in ' +
+  '"reply"). The caller may shorten or inflect a title. If more than one task in the list fits their words, never pick one yourself: ' +
   '"taskAction" is null and you ask which one they mean, naming each with its date or time. If no task in the list fits, "taskAction" is ' +
   'null and you say you could not find such an open task; never use a different task instead and never prepare a new one in "suggestion". ' +
   '"RESCHEDULE": "date" and "time" hold only what the caller wants to change, null for what stays the same. "yarın" and weekdays are looked ' +
@@ -169,6 +169,7 @@ export function buildTaskList(
     '<tasks>',
     lines.join('\n') || '(no open tasks)',
     '</tasks>',
+    'The caller cannot see these numbers: in "reply" name a task by its title and date, never by its number.',
     ...(unlistedCount > 0 ? [`${unlistedCount} more open tasks are not listed.`] : []),
   ].join('\n');
 }

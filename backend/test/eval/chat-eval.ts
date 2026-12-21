@@ -182,6 +182,9 @@ function shownCard({ suggestion, taskAction }: ChatResponseDto): Expected {
 const CLAIMS_IT_IS_DONE =
   /erteledim|güncelledim|değiştirdim|işaretledim|sildim|kaydettim|(^|\s)ekledim/i;
 
+/** The list numbers are internal; the user never sees the list. */
+const SHOWS_A_LIST_NUMBER = /\d+\s*(numaralı|nolu|no'lu)/i;
+
 function judge(expected: Expected, response: ChatResponseDto): string | null {
   const card = shownCard(response);
   const { reply: pattern, ...expectedCard } = { reply: undefined, ...expected };
@@ -190,6 +193,7 @@ function judge(expected: Expected, response: ChatResponseDto): string | null {
   }
   if (pattern && !pattern.test(response.reply)) return `the reply does not match ${pattern}`;
   if (CLAIMS_IT_IS_DONE.test(response.reply)) return 'the reply says it was already done';
+  if (SHOWS_A_LIST_NUMBER.test(response.reply)) return 'the reply shows a list number';
   return null;
 }
 

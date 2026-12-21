@@ -90,6 +90,10 @@ describe('ASSISTANT_CHAT_WITH_SUGGESTION', () => {
 });
 
 describe('buildTaskList', () => {
+  it('keeps the numbers out of the reply', () => {
+    expect(buildTaskList([])).toContain('never by its number');
+  });
+
   it('says so when there are no open tasks, and when some are left out', () => {
     expect(buildTaskList([])).toContain('<tasks>\n(no open tasks)\n</tasks>');
     expect(buildTaskList([], 3)).toContain('3 more open tasks are not listed.');
