@@ -14,6 +14,7 @@ import com.lifeos.app.features.travel.domain.usecase.GetTripDetailUseCase
 import com.lifeos.app.features.travel.domain.usecase.SaveTripUseCase
 import com.lifeos.app.features.travel.domain.usecase.UpdateTripUseCase
 import com.lifeos.app.features.travel.presentation.CreateTripViewModel
+import com.lifeos.app.features.travel.presentation.EditTripViewModel
 import com.lifeos.app.features.travel.presentation.TravelDetailViewModel
 import com.lifeos.app.features.travel.presentation.TravelViewModel
 import io.ktor.client.HttpClient
@@ -54,7 +55,8 @@ val travelModule: Module = module {
     factory { GenerateTripUseCase(tripGenerationRepository = get()) }
     viewModel { TravelViewModel(getTravelList = get()) }
     viewModel { (tripId: String) ->
-        TravelDetailViewModel(tripId = tripId, getTripDetail = get(), getTaskDetail = get())
+        TravelDetailViewModel(tripId = tripId, getTripDetail = get(), getTaskDetail = get(), deleteTrip = get())
     }
+    viewModel { (tripId: String) -> EditTripViewModel(tripId = tripId, getTripDetail = get(), updateTrip = get()) }
     viewModel { CreateTripViewModel(generateTrip = get(), saveTrip = get()) }
 }

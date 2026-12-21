@@ -28,9 +28,10 @@ fun DestinationSection(
     city: String,
     onCityChanged: (String) -> Unit,
     modifier: Modifier = Modifier,
+    title: String = TravelStrings.DESTINATION_TITLE,
 ) {
     AppCard(modifier = modifier.fillMaxWidth()) {
-        Text(text = TravelStrings.DESTINATION_TITLE, style = MaterialTheme.typography.titleLarge)
+        Text(text = title, style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(LifeOSSpacing.lg))
         Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.lg)) {
             AppTextField(

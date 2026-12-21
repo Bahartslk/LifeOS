@@ -102,6 +102,7 @@ class TravelRemoteDataSource(private val httpClient: HttpClient) {
             request.endDate?.let { put("endDate", it.toString()) }
             request.coverImageUrl?.let { put("coverImageUrl", it) }
             request.status?.let { put("status", it.name) }
+            if (request.removeItineraryOutsideDates) put("removeItineraryOutsideDates", true)
         }
         val response = httpClient.patch(endpoint("travel/trips/$tripId")) {
             contentType(ContentType.Application.Json)

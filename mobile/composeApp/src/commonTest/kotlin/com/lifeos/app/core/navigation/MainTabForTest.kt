@@ -13,6 +13,7 @@ class MainTabForTest {
             Destination.WeeklyReport to Destination.Dashboard,
             Destination.Travel to Destination.Travel,
             Destination.TripDetail to Destination.Travel,
+            Destination.EditTrip to Destination.Travel,
             Destination.CreateTravel to Destination.Travel,
             Destination.Planner to Destination.Planner,
             Destination.TaskDetail to Destination.Planner,

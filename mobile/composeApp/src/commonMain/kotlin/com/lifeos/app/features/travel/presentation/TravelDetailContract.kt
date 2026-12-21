@@ -15,6 +15,8 @@ data class TravelDetailUiState(
     val isNotFound: Boolean = false,
     val expandedDayNumbers: Set<Int> = emptySet(),
     val relatedTasks: List<Task> = emptyList(),
+    val isDeleteConfirmationVisible: Boolean = false,
+    val isDeleting: Boolean = false,
 )
 
 sealed interface TravelDetailEvent {
@@ -23,9 +25,18 @@ sealed interface TravelDetailEvent {
     data class DayExpandToggled(val dayNumber: Int) : TravelDetailEvent
     data class PackingItemToggled(val itemId: String) : TravelDetailEvent
     data class TaskClicked(val taskId: String) : TravelDetailEvent
+    data object EditClicked : TravelDetailEvent
+    data object DeleteClicked : TravelDetailEvent
+    data object DeleteConfirmed : TravelDetailEvent
+    data object DeleteDismissed : TravelDetailEvent
+
+    /** Dispatched on `ON_RESUME`, so an edit shows up on return. */
+    data object ScreenResumed : TravelDetailEvent
 }
 
 sealed interface TravelDetailAction {
     data object NavigateBack : TravelDetailAction
     data class NavigateToTaskDetail(val taskId: String) : TravelDetailAction
+    data class NavigateToEdit(val tripId: String) : TravelDetailAction
+    data class ShowMessage(val message: String) : TravelDetailAction
 }

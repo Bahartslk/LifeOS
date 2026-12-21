@@ -5,6 +5,7 @@ import androidx.lifecycle.viewModelScope
 import com.lifeos.app.features.planner.domain.model.Task
 import com.lifeos.app.features.planner.domain.usecase.GetTaskDetailUseCase
 import com.lifeos.app.features.travel.domain.model.TripNotFoundException
+import com.lifeos.app.features.travel.domain.usecase.DeleteTripUseCase
 import com.lifeos.app.features.travel.domain.usecase.GetTripDetailUseCase
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -32,6 +33,7 @@ class TravelDetailViewModel(
     private val tripId: String,
     private val getTripDetail: GetTripDetailUseCase,
     private val getTaskDetail: GetTaskDetailUseCase,
+    private val deleteTrip: DeleteTripUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(TravelDetailUiState())
@@ -39,6 +41,9 @@ class TravelDetailViewModel(
 
     private val _actions = Channel<TravelDetailAction>(Channel.BUFFERED)
     val actions = _actions.receiveAsFlow()
+
+    /** Set when Edit Trip was opened; only then is the trip loaded again on return. */
+    private var refreshOnResume = false
 
     init {
         loadDetail()
@@ -51,6 +56,58 @@ class TravelDetailViewModel(
             is TravelDetailEvent.DayExpandToggled -> toggleDayExpanded(event.dayNumber)
             is TravelDetailEvent.PackingItemToggled -> togglePackingItem(event.itemId)
             is TravelDetailEvent.TaskClicked -> sendAction(TravelDetailAction.NavigateToTaskDetail(event.taskId))
+            TravelDetailEvent.EditClicked -> {
+                refreshOnResume = true
+                sendAction(TravelDetailAction.NavigateToEdit(tripId))
+            }
+            TravelDetailEvent.DeleteClicked -> setDeleteConfirmationVisible(true)
+            TravelDetailEvent.DeleteDismissed -> setDeleteConfirmationVisible(false)
+            TravelDetailEvent.DeleteConfirmed -> confirmDelete()
+            TravelDetailEvent.ScreenResumed -> if (refreshOnResume) {
+                refreshOnResume = false
+                refreshDetail()
+            }
+        }
+    }
+
+    private fun setDeleteConfirmationVisible(isVisible: Boolean) {
+        _uiState.value = _uiState.value.copy(isDeleteConfirmationVisible = isVisible)
+    }
+
+    /** Success only navigates back: the trip's disappearance from the list, reloaded on resume, is the confirmation. */
+    private fun confirmDelete() {
+        if (_uiState.value.isDeleting) return
+        _uiState.value = _uiState.value.copy(isDeleteConfirmationVisible = false, isDeleting = true)
+        viewModelScope.launch {
+            deleteTrip(tripId)
+                .onSuccess { sendAction(TravelDetailAction.NavigateBack) }
+                .onFailure { throwable ->
+                    _uiState.value = _uiState.value.copy(isDeleting = false)
+                    // Already gone (deleted on another device): back to the list as well.
+                    sendAction(
+                        if (throwable is TripNotFoundException) {
+                            TravelDetailAction.NavigateBack
+                        } else {
+                            TravelDetailAction.ShowMessage(TravelStrings.DELETE_ERROR_MESSAGE)
+                        },
+                    )
+                }
+        }
+    }
+
+    /**
+     * Loads the trip again without a skeleton; a failed refresh leaves the
+     * screen as it was. An edit never changes the packing list, so the ticks
+     * the user made on it are kept.
+     */
+    private fun refreshDetail() {
+        viewModelScope.launch {
+            getTripDetail(tripId).onSuccess { detail ->
+                val packingCategories = _uiState.value.detail?.packingCategories ?: detail.packingCategories
+                _uiState.value = _uiState.value.copy(detail = detail.copy(packingCategories = packingCategories))
+                val tasks = loadTasks(detail.linkedTaskIds)
+                _uiState.value = _uiState.value.copy(relatedTasks = tasks)
+            }
         }
     }
 

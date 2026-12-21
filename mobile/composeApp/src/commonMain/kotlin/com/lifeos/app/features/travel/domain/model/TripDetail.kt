@@ -1,5 +1,7 @@
 package com.lifeos.app.features.travel.domain.model
 
+import kotlinx.datetime.LocalDate
+
 /**
  * The Travel Detail aggregate, per docs/07-functional-requirements.md#travel
  * (trip itinerary and detail). Deliberately wraps the existing [Trip]
@@ -17,6 +19,9 @@ package com.lifeos.app.features.travel.domain.model
  */
 data class TripDetail(
     val trip: Trip,
+    val title: String,
+    val startDate: LocalDate,
+    val endDate: LocalDate,
     val aiSummary: AiTripSummary?,
     val itinerary: List<ItineraryDay>,
     val flight: FlightInfo?,

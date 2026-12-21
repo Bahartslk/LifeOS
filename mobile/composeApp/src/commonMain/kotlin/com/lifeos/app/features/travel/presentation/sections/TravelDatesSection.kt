@@ -1,6 +1,7 @@
 package com.lifeos.app.features.travel.presentation.sections
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,6 +10,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalDensity
 import com.lifeos.app.core.date.AppDateFormatter
 import com.lifeos.app.core.date.AppDateParser
 import com.lifeos.app.core.designsystem.components.AppCard
@@ -35,31 +37,44 @@ fun TravelDatesSection(
     AppCard(modifier = modifier.fillMaxWidth()) {
         Text(text = TravelStrings.DATES_TITLE, style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(LifeOSSpacing.lg))
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.md),
-        ) {
-            AppDateField(
-                value = startDate,
-                onValueChange = onStartDateChanged,
-                label = TravelStrings.DATES_START_LABEL,
-                parseDate = AppDateParser::parseNumericDate,
-                formatDate = AppDateFormatter::toNumericLabel,
-                placeholder = TravelStrings.DATES_PLACEHOLDER,
-                modifier = Modifier.weight(1f),
-            )
-            AppDateField(
-                value = endDate,
-                onValueChange = onEndDateChanged,
-                label = TravelStrings.DATES_END_LABEL,
-                parseDate = AppDateParser::parseNumericDate,
-                formatDate = AppDateFormatter::toNumericLabel,
-                placeholder = TravelStrings.DATES_PLACEHOLDER,
-                modifier = Modifier.weight(1f),
-            )
+        val startField: @Composable (Modifier) -> Unit = { fieldModifier ->
+            TravelDateField(startDate, onStartDateChanged, TravelStrings.DATES_START_LABEL, fieldModifier)
+        }
+        val endField: @Composable (Modifier) -> Unit = { fieldModifier ->
+            TravelDateField(endDate, onEndDateChanged, TravelStrings.DATES_END_LABEL, fieldModifier)
+        }
+        if (LocalDensity.current.fontScale > MAX_SIDE_BY_SIDE_FONT_SCALE) {
+            Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.lg)) {
+                startField(Modifier.fillMaxWidth())
+                endField(Modifier.fillMaxWidth())
+            }
+        } else {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.md),
+            ) {
+                startField(Modifier.weight(1f))
+                endField(Modifier.weight(1f))
+            }
         }
     }
 }
+
+@Composable
+private fun TravelDateField(value: String, onValueChange: (String) -> Unit, label: String, modifier: Modifier) {
+    AppDateField(
+        value = value,
+        onValueChange = onValueChange,
+        label = label,
+        parseDate = AppDateParser::parseNumericDate,
+        formatDate = AppDateFormatter::toNumericLabel,
+        placeholder = TravelStrings.DATES_PLACEHOLDER,
+        modifier = modifier,
+    )
+}
+
+/** With larger text a half-width field would cut off the year. */
+private const val MAX_SIDE_BY_SIDE_FONT_SCALE = 1.2f
 
 @Preview
 @Composable

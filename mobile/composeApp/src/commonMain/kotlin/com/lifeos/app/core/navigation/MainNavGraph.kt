@@ -20,6 +20,7 @@ import androidx.compose.runtime.getValue
 import com.lifeos.app.features.profile.presentation.ProfileRoute
 import com.lifeos.app.features.profile.presentation.changepassword.ChangePasswordRoute
 import com.lifeos.app.features.travel.presentation.CreateTripRoute
+import com.lifeos.app.features.travel.presentation.EditTripRoute
 import com.lifeos.app.features.travel.presentation.TravelDetailRoute
 import com.lifeos.app.features.travel.presentation.TravelRoute
 import com.lifeos.app.features.weeklyreport.presentation.WeeklyReportRoute
@@ -80,6 +81,16 @@ fun NavGraphBuilder.mainGraph(
             onNavigateToTaskDetail = { taskId ->
                 navController.navigate(Destination.TaskDetail.createRoute(taskId))
             },
+            onNavigateToEdit = { id -> navController.navigate(Destination.EditTrip.createRoute(id)) },
+        )
+    }
+    composable(
+        route = Destination.EditTrip.route,
+        arguments = listOf(navArgument(Destination.EditTrip.ARG_TRIP_ID) { type = NavType.StringType }),
+    ) { backStackEntry ->
+        EditTripRoute(
+            tripId = backStackEntry.arguments?.getString(Destination.EditTrip.ARG_TRIP_ID).orEmpty(),
+            onNavigateBack = { navController.popBackStack() },
         )
     }
     composable(Destination.CreateTravel.route) {

@@ -3,12 +3,9 @@ package com.lifeos.app.features.travel.domain.model
 import kotlinx.datetime.LocalDate
 
 /**
- * Partial-update input for [com.lifeos.app.features.travel.domain.repository.TravelRepository.updateTrip]
- * (Iteration 3's addition — no UI currently triggers this; added purely to
- * satisfy the "Update trip" backend capability, the same
- * capability-without-a-UI-hook precedent [com.lifeos.app.features.auth.domain.usecase.LogoutUseCase]
- * already established). Every field is `null` = "leave unchanged", matching
- * the backend's own PATCH semantics.
+ * Partial-update input for [com.lifeos.app.features.travel.domain.repository.TravelRepository.updateTrip],
+ * sent by the Edit Trip form. Every field is `null` = "leave unchanged",
+ * matching the backend's own PATCH semantics.
  *
  * Deliberately its own type rather than reusing [Trip]: [Trip] has no
  * `title`/`description`/real dates at all (it only ever carries a
@@ -25,4 +22,6 @@ data class UpdateTripRequest(
     val endDate: LocalDate? = null,
     val coverImageUrl: String? = null,
     val status: TripStatus? = null,
+    /** The user agreed to lose the program days that don't fit the new dates; without it such an update is refused. */
+    val removeItineraryOutsideDates: Boolean = false,
 )

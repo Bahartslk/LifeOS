@@ -32,12 +32,13 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 @Composable
 fun HeroSection(
     trip: Trip,
+    title: String,
     onBackClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
         AppTopBar(
-            title = trip.destinationCity,
+            title = title,
             navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
             navigationContentDescription = TravelStrings.BACK_CONTENT_DESCRIPTION,
             onNavigationClick = onBackClick,
@@ -87,6 +88,7 @@ private fun HeroSectionPreview() {
                 daysUntilStart = 4,
                 photoCount = null,
             ),
+            title = "Kapadokya Seyahati",
             onBackClick = {},
         )
     }
