@@ -16,7 +16,6 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import com.lifeos.app.core.designsystem.components.AppNotesField
 import com.lifeos.app.core.designsystem.components.AppSnackbarHost
 import com.lifeos.app.core.designsystem.components.AppTopBar
 import com.lifeos.app.core.designsystem.components.ConfirmationDialog
@@ -37,9 +36,7 @@ import com.lifeos.app.features.planner.presentation.sections.DurationSection
 import com.lifeos.app.features.planner.presentation.sections.MeetingLocationField
 import com.lifeos.app.features.planner.presentation.sections.PrioritySelector
 import com.lifeos.app.features.planner.presentation.sections.ReminderSection
-import com.lifeos.app.features.planner.presentation.sections.RepeatSection
 import com.lifeos.app.features.planner.presentation.sections.SaveActionsSection
-import com.lifeos.app.features.planner.presentation.sections.TagsSection
 import com.lifeos.app.features.planner.presentation.sections.TaskTimePickerDialog
 import com.lifeos.app.features.planner.presentation.sections.TaskTimeSection
 import com.lifeos.app.features.planner.presentation.sections.TaskTitleField
@@ -94,8 +91,8 @@ fun CreateTaskRoute(
  * screen already established — there is no separate loading/empty/error
  * full-screen state here either. Editing adds two: a skeleton while the
  * task loads (no form, so nothing can be saved) and an [ErrorView] with
- * "Tekrar dene" if it cannot be loaded. The tags, repeat and notes
- * sections are hidden when editing: the backend stores none of them.
+ * "Tekrar dene" if it cannot be loaded. The form only has fields the
+ * backend stores.
  */
 @Composable
 private fun CreateTaskScreen(
@@ -233,31 +230,6 @@ private fun CreateTaskForm(
                 onCategorySelected = { onEvent(CreateTaskEvent.CategorySelected(it)) },
             )
         }
-        if (!uiState.isEditing) {
-            item {
-                TagsSection(
-                    tags = uiState.tags,
-                    tagInput = uiState.tagInput,
-                    onTagInputChanged = { onEvent(CreateTaskEvent.TagInputChanged(it)) },
-                    onTagAdded = { onEvent(CreateTaskEvent.TagAdded) },
-                    onTagRemoved = { onEvent(CreateTaskEvent.TagRemoved(it)) },
-                )
-            }
-            item {
-                RepeatSection(
-                    selectedOption = uiState.repeatOption,
-                    onOptionSelected = { onEvent(CreateTaskEvent.RepeatOptionSelected(it)) },
-                )
-            }
-            item {
-                AppNotesField(
-                    notes = uiState.notes,
-                    onNotesChanged = { onEvent(CreateTaskEvent.NotesChanged(it)) },
-                    label = PlannerStrings.TASK_NOTES_LABEL,
-                    placeholder = PlannerStrings.TASK_NOTES_PLACEHOLDER,
-                )
-            }
-        }
         item {
             SaveActionsSection(
                 isSaving = uiState.isSaving,
@@ -313,8 +285,6 @@ private fun CreateTaskScreenFilledPreview() {
                 reminderMinutesBefore = 10,
                 priority = TaskPriority.HIGH,
                 category = TaskCategory.WORK,
-                tags = listOf("yönetim", "sunum"),
-                repeatOption = RepeatOption.WEEKLY,
             ),
             snackbarHostState = remember { SnackbarHostState() },
             onEvent = {},

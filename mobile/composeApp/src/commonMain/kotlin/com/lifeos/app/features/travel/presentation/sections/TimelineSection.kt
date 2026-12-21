@@ -26,7 +26,6 @@ fun TimelineSection(
     days: List<ItineraryDay>,
     expandedDayNumbers: Set<Int>,
     onDayExpandToggle: (Int) -> Unit,
-    onManageBookingClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AppCard(modifier = modifier.fillMaxWidth()) {
@@ -39,7 +38,6 @@ fun TimelineSection(
                     isLastDay = index == days.lastIndex,
                     isExpanded = day.dayNumber in expandedDayNumbers,
                     onExpandToggle = { onDayExpandToggle(day.dayNumber) },
-                    onManageBookingClick = onManageBookingClick,
                 )
             }
         }
@@ -57,11 +55,10 @@ private fun TimelineSectionPreview() {
                     title = "Varış ve Mağara Otele Giriş",
                     activities = listOf(
                         ItineraryActivity(DayPeriod.MORNING, "Kapadokya'ya varış ve otele transfer"),
-                        ItineraryActivity(DayPeriod.AFTERNOON, "Göreme'deki mağara süitinize yerleşin"),
+                        ItineraryActivity(DayPeriod.AFTERNOON, "Göreme'deki mağara süitine yerleş"),
                         ItineraryActivity(DayPeriod.EVENING, "Antik kasaba merkezinde akşam yürüyüşü"),
                     ),
                     photoUrls = emptyList(),
-                    bookingActionLabel = null,
                 ),
                 ItineraryDay(
                     dayNumber = 2,
@@ -72,12 +69,10 @@ private fun TimelineSectionPreview() {
                         ItineraryActivity(DayPeriod.EVENING, "Aşk Vadisi'nde yürüyüş"),
                     ),
                     photoUrls = emptyList(),
-                    bookingActionLabel = "Rezervasyonu Yönet",
                 ),
             ),
             expandedDayNumbers = setOf(2),
             onDayExpandToggle = {},
-            onManageBookingClick = {},
         )
     }
 }

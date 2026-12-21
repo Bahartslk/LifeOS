@@ -18,7 +18,6 @@ import androidx.compose.ui.draw.clip
 import com.lifeos.app.core.designsystem.components.AppIcon
 import com.lifeos.app.core.designsystem.theme.LifeOSSize
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
-import com.lifeos.app.core.designsystem.theme.LifeOSVioletBase
 
 /** The icon bubble and violet title marking a Travel card as AI content. */
 @Composable
@@ -34,11 +33,11 @@ internal fun AiCardHeader(title: String) {
             AppIcon(
                 imageVector = Icons.Filled.AutoAwesome,
                 contentDescription = null,
-                tint = LifeOSVioletBase,
+                tint = MaterialTheme.colorScheme.primary,
                 size = LifeOSSize.iconSmall,
             )
         }
         Spacer(modifier = Modifier.width(LifeOSSpacing.md))
-        Text(text = title, style = MaterialTheme.typography.titleMedium, color = LifeOSVioletBase)
+        Text(text = title, style = MaterialTheme.typography.titleMedium, color = MaterialTheme.colorScheme.primary)
     }
 }

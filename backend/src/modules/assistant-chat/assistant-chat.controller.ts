@@ -1,4 +1,13 @@
-import { Body, Controller, HttpCode, HttpStatus, Post, Query, UseGuards } from '@nestjs/common';
+import {
+  Body,
+  Controller,
+  Get,
+  HttpCode,
+  HttpStatus,
+  Post,
+  Query,
+  UseGuards,
+} from '@nestjs/common';
 import {
   ApiBadRequestResponse,
   ApiBearerAuth,
@@ -14,7 +23,7 @@ import { JwtPayload } from '../../common/strategies/jwt.strategy';
 import { ApiAiProviderErrorResponses } from '../ai/swagger/ai-provider-error-responses.decorator';
 import { AssistantChatService } from './assistant-chat.service';
 import { ChatRequestDto } from './dto/chat-request.dto';
-import { ChatResponseDto } from './dto/chat-response.dto';
+import { ChatResponseDto, ChatUsageResponseDto } from './dto/chat-response.dto';
 import { CHAT_DAILY_LIMIT_REACHED_CODE } from './exceptions/chat-daily-limit-reached.exception';
 
 /** Short, stateless chat with the LifeOS assistant (docs/09-ai-features.md#ai-chat). */
@@ -24,6 +33,15 @@ import { CHAT_DAILY_LIMIT_REACHED_CODE } from './exceptions/chat-daily-limit-rea
 @Controller('ai/chat')
 export class AssistantChatController {
   constructor(private readonly assistantChatService: AssistantChatService) {}
+
+  @Get('usage')
+  @ApiOperation({
+    summary: 'How many chat messages the caller has left today. Uses none of them; no AI call.',
+  })
+  @ApiOkResponse({ type: ChatUsageResponseDto })
+  getUsage(@CurrentUser() user: JwtPayload): Promise<ChatUsageResponseDto> {
+    return this.assistantChatService.getUsage(user.sub);
+  }
 
   @Post()
   @HttpCode(HttpStatus.OK)

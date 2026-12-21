@@ -12,8 +12,6 @@ data class TravelListData(
     val upcomingTrips: List<Trip>,
     val pastTrips: List<Trip>,
     val statistics: TravelStatistics,
-    val archivedTripCount: Int,
-    val archivedYearRangeLabel: String,
 )
 
 /** "Quick Statistics" (travel-list.png requirements): total/countries/upcoming counts. */

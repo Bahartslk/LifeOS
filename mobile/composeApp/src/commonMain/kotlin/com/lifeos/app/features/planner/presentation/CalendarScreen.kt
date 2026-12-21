@@ -21,6 +21,7 @@ import com.lifeos.app.core.date.AppDateFormatter
 import com.lifeos.app.core.designsystem.components.AppSnackbarHost
 import com.lifeos.app.core.designsystem.components.ErrorView
 import com.lifeos.app.core.designsystem.components.SkeletonListContent
+import com.lifeos.app.core.designsystem.theme.LifeOSSize
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
 import com.lifeos.app.core.presentation.CollectActions
@@ -130,7 +131,8 @@ private fun CalendarContent(
     Column(
         modifier = modifier
             .verticalScroll(rememberScrollState())
-            .padding(LifeOSSpacing.lg),
+            .padding(LifeOSSpacing.lg)
+            .padding(bottom = LifeOSSize.fabClearance - LifeOSSpacing.lg),
         verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.lg),
     ) {
         MonthSelector(

@@ -39,8 +39,6 @@ class AddReminderToAgendaUseCase(
             dueDate = TaskDueDate(date = dueDate),
             priority = TaskPriority.MEDIUM,
             category = if (relatedTo == ReminderRelatedTo.PLANNER) TaskCategory.PERSONAL else TaskCategory.TRAVEL,
-            tags = emptyList(),
-            notes = null,
             type = TaskType.TASK,
             reminderMinutesBefore = null,
         )

@@ -1,7 +1,6 @@
 package com.lifeos.app.features.travel.data.mapper
 
 import com.lifeos.app.core.date.AppDateFormatter
-import com.lifeos.app.core.date.AppToday
 import com.lifeos.app.features.travel.data.dto.ItineraryItemDto
 import com.lifeos.app.features.travel.data.dto.TravelDashboardDto
 import com.lifeos.app.features.travel.data.dto.TripDto
@@ -25,24 +24,40 @@ import kotlinx.datetime.daysUntil
  * Anything the backend doesn't have maps to `null` or an empty list, never to
  * made-up content.
  */
-fun TripDto.toDomain(): Trip {
+fun TripDto.toDomain(today: LocalDate): Trip {
     val start = LocalDate.parse(startDate)
     val end = LocalDate.parse(endDate)
-    val statusEnum = TripStatus.valueOf(status)
-    val daysUntilStart = AppToday.date.daysUntil(start)
+    val currentStatus = TripStatus.valueOf(status).on(today, start, end)
+    val daysUntilStart = today.daysUntil(start)
     return Trip(
         id = id,
         destinationCity = destination,
         destinationCountry = country,
         dateRangeLabel = formatDateRangeLabel(start, end),
-        status = statusEnum,
+        status = currentStatus,
         coverImageUrl = coverImageUrl,
         hasAiPlan = aiPlan != null,
-        daysUntilStart = if (statusEnum == TripStatus.PLANNED && daysUntilStart >= 0) daysUntilStart else null,
+        daysUntilStart = daysUntilStart.takeIf { it >= 0 && currentStatus.isCurrent },
         photoCount = null,
         travelStyle = TravelStyle.valueOf(category),
     )
 }
+
+/**
+ * The trip's status on [today]. The backend never moves a trip on by itself
+ * (every trip stays `PLANNED` unless it is updated), so a trip whose dates
+ * have passed reads as completed and one that has started as ongoing. What
+ * the user decided (cancelled, completed) always stays.
+ */
+private fun TripStatus.on(today: LocalDate, start: LocalDate, end: LocalDate): TripStatus = when {
+    !isCurrent -> this
+    end < today -> TripStatus.COMPLETED
+    start <= today -> TripStatus.ONGOING
+    else -> this
+}
+
+/** Not over yet: neither completed nor cancelled. */
+private val TripStatus.isCurrent: Boolean get() = this == TripStatus.PLANNED || this == TripStatus.ONGOING
 
 /** "12-18 Ekim · 7 Gün" for a same-month range, widening to include the month/year on each side once they differ — see [AppDateFormatter]'s existing label primitives, reused rather than duplicated. */
 private fun formatDateRangeLabel(start: LocalDate, end: LocalDate): String {
@@ -64,8 +79,8 @@ private fun formatDateRangeLabel(start: LocalDate, end: LocalDate): String {
  * [DayPeriod.MORNING], matching an all-day item having no more specific
  * placement). [ItineraryDay.title] is the real formatted date — never an
  * invented narrative title like the old fake data's "Varış ve Mağara Otele
- * Giriş", since the backend has no such field. `photoUrls` is always empty
- * and `bookingActionLabel` always `null` — no backend support for either.
+ * Giriş", since the backend has no such field. `photoUrls` is always empty:
+ * no backend support.
  */
 fun List<ItineraryItemDto>.toItineraryDays(): List<ItineraryDay> = this
     .groupBy { it.date }
@@ -82,7 +97,6 @@ fun List<ItineraryItemDto>.toItineraryDays(): List<ItineraryDay> = this
                 )
             },
             photoUrls = emptyList(),
-            bookingActionLabel = null,
         )
     }
 
@@ -100,8 +114,8 @@ private fun periodFor(startTime: String?): DayPeriod {
  * accommodation is the first `ACCOMMODATION` itinerary item, if the user has
  * one. Summary, budget and packing list come from the saved AI plan.
  */
-fun TripDto.toTripDetail(itineraryItems: List<ItineraryItemDto>): TripDetail = TripDetail(
-    trip = toDomain(),
+fun TripDto.toTripDetail(itineraryItems: List<ItineraryItemDto>, today: LocalDate): TripDetail = TripDetail(
+    trip = toDomain(today),
     aiSummary = aiPlan?.let { AiTripSummary(highlightMessage = it.summary, travelTips = it.tips) },
     itinerary = itineraryItems.toItineraryDays(),
     flight = null,
@@ -115,38 +129,32 @@ fun TripDto.toTripDetail(itineraryItems: List<ItineraryItemDto>): TripDetail = T
     },
     budget = aiPlan?.budget?.toDomainOrNull(),
     packingCategories = aiPlan?.packing.orEmpty().toPackingCategories(),
-    documents = emptyList(),
-    notes = "",
+    linkedTaskIds = itineraryItems.mapNotNull { it.taskId }.distinct(),
 )
 
 /**
  * [TravelDashboardDto] + the separately-fetched cancelled trips ->
- * [TravelListData]. `PLANNED`/`ONGOING` bucket into [TravelListData.upcomingTrips],
- * `COMPLETED`/`CANCELLED` into [TravelListData.pastTrips] — mobile's model
- * only has two buckets, so a currently-in-progress trip reads as "upcoming"
- * (not yet finished) rather than "past". [TravelStatistics.countriesVisitedCount]
- * counts the distinct countries of trips that are over and weren't cancelled;
- * [TravelListData.archivedTripCount]/[TravelListData.archivedYearRangeLabel]
- * are `0`/`""` — no backend "archived" concept exists, and the only screen
- * that reads them already shows a "coming soon" message when tapped.
+ * [TravelListData]. The trips are grouped by their status on [today]
+ * ([TripStatus.on]), not by the backend's stored buckets: one that is over
+ * or cancelled goes to [TravelListData.pastTrips] (latest first), the rest,
+ * the ongoing one included, to [TravelListData.upcomingTrips].
+ * [TravelStatistics.countriesVisitedCount] counts the distinct countries of
+ * trips that are over and weren't cancelled.
  */
-fun TravelDashboardDto.toTravelListData(cancelledTrips: List<TripDto>): TravelListData {
+fun TravelDashboardDto.toTravelListData(cancelledTrips: List<TripDto>, today: LocalDate): TravelListData {
     val allDtos = upcomingTrips + activeTrips + completedTrips + cancelledTrips
-    val upcoming = (upcomingTrips + activeTrips).map { it.toDomain() }
-    val past = (completedTrips + cancelledTrips).map { it.toDomain() }
+    val (upcoming, past) = allDtos.map { it to it.toDomain(today) }.partition { (_, trip) -> trip.status.isCurrent }
     return TravelListData(
-        upcomingTrips = upcoming,
-        pastTrips = past,
+        upcomingTrips = upcoming.sortedBy { (dto, _) -> dto.startDate }.map { (_, trip) -> trip },
+        pastTrips = past.sortedByDescending { (dto, _) -> dto.endDate }.map { (_, trip) -> trip },
         statistics = TravelStatistics(
             totalTripCount = tripCount,
             countriesVisitedCount = allDtos
-                .filter { it.status != TripStatus.CANCELLED.name && LocalDate.parse(it.endDate) < AppToday.date }
+                .filter { it.status != TripStatus.CANCELLED.name && LocalDate.parse(it.endDate) < today }
                 .map { it.country.trim().lowercase() }
                 .distinct()
                 .size,
-            upcomingTripCount = upcoming.size,
+            upcomingTripCount = upcoming.count { (_, trip) -> trip.status == TripStatus.PLANNED },
         ),
-        archivedTripCount = 0,
-        archivedYearRangeLabel = "",
     )
 }

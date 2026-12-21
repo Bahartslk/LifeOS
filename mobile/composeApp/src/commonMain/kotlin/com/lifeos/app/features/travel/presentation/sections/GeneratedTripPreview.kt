@@ -37,7 +37,6 @@ fun GeneratedTripPreview(
             days = draft.itinerary,
             expandedDayNumbers = expandedDayNumbers,
             onDayExpandToggle = onDayExpandToggle,
-            onManageBookingClick = {},
         )
         TravelTipsSection(tips = draft.summary.travelTips)
         BudgetSection(budget = draft.budget)

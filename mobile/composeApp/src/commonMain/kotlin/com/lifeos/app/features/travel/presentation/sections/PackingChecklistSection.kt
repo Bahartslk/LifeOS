@@ -41,10 +41,10 @@ fun PackingChecklistSection(
     AppCard(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = TravelStrings.PACKING_TITLE, style = MaterialTheme.typography.titleLarge)
+            Text(text = TravelStrings.PACKING_TITLE, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             StatusChip(label = TravelStrings.packingProgressLabel(checkedCount, allItems.size))
         }
         categories.forEach { category ->

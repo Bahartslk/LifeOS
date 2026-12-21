@@ -83,11 +83,10 @@ fun AppGreetingTopBar(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = LifeOSSpacing.lg, vertical = LifeOSSpacing.md),
-        horizontalArrangement = Arrangement.SpaceBetween,
+            .padding(vertical = LifeOSSpacing.md),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(modifier = Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
             if (leadingContent != null) {
                 leadingContent()
                 Spacer(modifier = Modifier.width(LifeOSSpacing.md))

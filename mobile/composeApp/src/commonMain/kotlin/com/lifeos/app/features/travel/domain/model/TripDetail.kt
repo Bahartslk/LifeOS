@@ -23,6 +23,6 @@ data class TripDetail(
     val accommodation: AccommodationInfo?,
     val budget: BudgetSummary?,
     val packingCategories: List<PackingCategory>,
-    val documents: List<TravelDocument>,
-    val notes: String,
+    /** The Planner tasks created for this trip's itinerary items; empty when none is linked. */
+    val linkedTaskIds: List<String> = emptyList(),
 )

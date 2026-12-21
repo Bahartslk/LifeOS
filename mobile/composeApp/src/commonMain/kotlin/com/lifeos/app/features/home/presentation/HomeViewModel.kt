@@ -20,7 +20,6 @@ import com.lifeos.app.features.planner.domain.model.TaskStatus
 import com.lifeos.app.features.planner.domain.usecase.GetPlannerDashboardUseCase
 import com.lifeos.app.features.travel.domain.model.TravelListData
 import com.lifeos.app.features.travel.domain.model.Trip
-import com.lifeos.app.features.travel.domain.model.TripStatus
 import com.lifeos.app.features.travel.domain.usecase.GetTravelListUseCase
 import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
@@ -221,7 +220,7 @@ private fun buildUpcomingJourney(travelList: TravelListData): UpcomingJourney? {
 /** The soonest not-yet-started trip with a known start date — the same trip both [buildIntelligentHub]'s TRIP highlight and [buildUpcomingJourney] describe, computed once and reused per this iteration's "don't fetch/derive the same thing twice" rule. */
 private fun nextPlannedTrip(travelList: TravelListData?): Trip? = travelList
     ?.upcomingTrips
-    ?.filter { it.status == TripStatus.PLANNED && it.daysUntilStart != null }
+    ?.filter { it.daysUntilStart != null }
     ?.minByOrNull { it.daysUntilStart!! }
 
 /**

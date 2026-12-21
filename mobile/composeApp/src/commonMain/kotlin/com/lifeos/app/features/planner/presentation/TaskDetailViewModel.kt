@@ -5,7 +5,6 @@ import androidx.lifecycle.viewModelScope
 import com.lifeos.app.features.planner.domain.model.TaskNotFoundException
 import com.lifeos.app.features.planner.domain.usecase.DeleteTaskUseCase
 import com.lifeos.app.features.planner.domain.usecase.GetTaskDetailUseCase
-import com.lifeos.app.features.planner.domain.usecase.ToggleSubtaskCompletionUseCase
 import com.lifeos.app.features.planner.domain.usecase.ToggleTaskCompletionUseCase
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.channels.Channel
@@ -31,7 +30,6 @@ class TaskDetailViewModel(
     private val taskId: String,
     private val getTaskDetail: GetTaskDetailUseCase,
     private val toggleTaskCompletion: ToggleTaskCompletionUseCase,
-    private val toggleSubtaskCompletion: ToggleSubtaskCompletionUseCase,
     private val deleteTask: DeleteTaskUseCase,
 ) : ViewModel() {
 
@@ -55,11 +53,6 @@ class TaskDetailViewModel(
             TaskDetailEvent.BackClicked -> sendAction(TaskDetailAction.NavigateBack)
             TaskDetailEvent.RetryClicked -> loadDetail()
             TaskDetailEvent.CompleteToggleClicked -> toggleCompletion()
-            is TaskDetailEvent.SubtaskToggled -> toggleSubtask(event.subtaskId)
-            is TaskDetailEvent.NotesChanged -> {
-                _uiState.value = _uiState.value.copy(notesText = event.text)
-            }
-            TaskDetailEvent.AddAttachmentClicked -> showMessage(PlannerStrings.ATTACHMENT_COMING_SOON)
             TaskDetailEvent.DeleteClicked -> {
                 _uiState.value = _uiState.value.copy(isDeleteConfirmationVisible = true)
             }
@@ -75,14 +68,6 @@ class TaskDetailViewModel(
     private fun toggleCompletion() {
         viewModelScope.launch {
             toggleTaskCompletion(taskId)
-                .onSuccess { loadDetail(showLoading = false) }
-                .onFailure { showMessage(PlannerStrings.DETAIL_LOAD_ERROR_MESSAGE) }
-        }
-    }
-
-    private fun toggleSubtask(subtaskId: String) {
-        viewModelScope.launch {
-            toggleSubtaskCompletion(taskId, subtaskId)
                 .onSuccess { loadDetail(showLoading = false) }
                 .onFailure { showMessage(PlannerStrings.DETAIL_LOAD_ERROR_MESSAGE) }
         }
@@ -107,8 +92,7 @@ class TaskDetailViewModel(
 
     /**
      * Picks up changes made elsewhere (Edit Task) without a skeleton: the
-     * loaded task stays on screen, the notes being typed are kept, and a
-     * failed refresh leaves the screen as it was. Skipped on the first
+     * loaded task stays on screen, and a failed refresh leaves it as it was. Skipped on the first
      * resume, while a load is running, and before anything has loaded.
      */
     private fun refreshOnResume() {
@@ -130,10 +114,6 @@ class TaskDetailViewModel(
                     _uiState.value = _uiState.value.copy(
                         isLoading = false,
                         detail = detail,
-                        // Only re-seed notesText on the *initial* load — a background
-                        // refresh triggered by a completion/subtask toggle must never
-                        // clobber notes the user is still mid-edit on.
-                        notesText = if (showLoading) detail.notes else _uiState.value.notesText,
                     )
                 }
                 .onFailure { throwable ->

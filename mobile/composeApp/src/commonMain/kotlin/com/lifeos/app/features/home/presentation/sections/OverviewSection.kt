@@ -2,8 +2,10 @@ package com.lifeos.app.features.home.presentation.sections
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.LinearProgressIndicator
@@ -33,9 +35,13 @@ fun OverviewSection(
         SectionHeader(title = HomeStrings.OVERVIEW_TITLE)
         Spacer(modifier = Modifier.height(LifeOSSpacing.md))
 
-        Row(horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.md)) {
-            TasksCompletedTile(stats = stats, modifier = Modifier.weight(1f))
-            CompletionRateTile(stats = stats, modifier = Modifier.weight(1f))
+        // Equal heights, also when only one of the labels wraps.
+        Row(
+            modifier = Modifier.height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.md),
+        ) {
+            TasksCompletedTile(stats = stats, modifier = Modifier.weight(1f).fillMaxHeight())
+            CompletionRateTile(stats = stats, modifier = Modifier.weight(1f).fillMaxHeight())
         }
     }
 }

@@ -54,6 +54,17 @@ class ChatRepositoryImplTest {
     )
 
     @Test
+    fun getRemainingMessages_readsTheCount_withoutPostingAnything() = runTest {
+        respondWith = { respondJson("""{"data":{"remainingMessages":3,"dailyLimit":5}}""") }
+
+        assertEquals(3, repository.getRemainingMessages().getOrThrow())
+
+        val request = recordedRequests.single()
+        assertEquals("GET", request.method.value)
+        assertTrue(request.url.encodedPath.endsWith("api/v1/ai/chat/usage"))
+    }
+
+    @Test
     fun sendMessage_postsMessageAndHistory_andMapsTheReply() = runTest {
         val reply = repository.sendMessage(
             "Yarınki toplantıya nasıl hazırlanayım?",

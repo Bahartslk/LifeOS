@@ -57,7 +57,6 @@ private fun TripPlanDayDto.toDomain(): ItineraryDay = ItineraryDay(
         ItineraryActivity(DayPeriod.EVENING, evening),
     ),
     photoUrls = emptyList(),
-    bookingActionLabel = null,
 )
 
 /** `null` for a currency this version doesn't know, rather than an amount with the wrong symbol. */

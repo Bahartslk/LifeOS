@@ -13,8 +13,7 @@ import kotlinx.coroutines.launch
 /**
  * [TravelEvent.TripClicked] navigates to the real Travel Detail screen, and
  * [TravelEvent.CreateTripClicked] now navigates to the real Create Travel
- * (AI) screen (this sprint's feature) — no more "coming soon" message for
- * either.
+ * (AI) screen.
  *
  * [TravelEvent.ScreenResumed] is dispatched by `TravelRoute`'s
  * `DisposableEffect` on `ON_RESUME` — the exact same mechanism
@@ -42,27 +41,9 @@ class TravelViewModel(
         when (event) {
             TravelEvent.ScreenResumed -> loadTravelList(showLoading = false)
             TravelEvent.RetryClicked -> loadTravelList()
-            TravelEvent.SearchIconClicked -> toggleSearchBar()
-            TravelEvent.FilterIconClicked -> toggleFilterRow()
-            is TravelEvent.SearchQueryChanged -> {
-                _uiState.value = _uiState.value.copy(searchQuery = event.query)
-            }
-            is TravelEvent.FilterSelected -> {
-                _uiState.value = _uiState.value.copy(selectedFilter = event.filter)
-            }
             is TravelEvent.TripClicked -> sendAction(TravelAction.NavigateToTripDetail(event.tripId))
-            is TravelEvent.TripOptionsClicked -> showMessage(TravelStrings.TRIP_OPTIONS_COMING_SOON)
-            TravelEvent.ViewArchivedTripsClicked -> showMessage(TravelStrings.TRIP_DETAIL_COMING_SOON)
             TravelEvent.CreateTripClicked -> sendAction(TravelAction.NavigateToCreateTravel)
         }
-    }
-
-    private fun toggleSearchBar() {
-        _uiState.value = _uiState.value.copy(isSearchBarVisible = !_uiState.value.isSearchBarVisible)
-    }
-
-    private fun toggleFilterRow() {
-        _uiState.value = _uiState.value.copy(isFilterRowVisible = !_uiState.value.isFilterRowVisible)
     }
 
     private fun loadTravelList(showLoading: Boolean = true) {
@@ -79,10 +60,6 @@ class TravelViewModel(
                     )
                 }
         }
-    }
-
-    private fun showMessage(message: String) {
-        sendAction(TravelAction.ShowMessage(message))
     }
 
     private fun sendAction(action: TravelAction) {

@@ -314,7 +314,6 @@ class CreateTaskViewModelEditTest {
             category = TaskCategory.WORK,
             status = TaskStatus.TODO,
             source = TaskSource.PLANNER,
-            tags = emptyList(),
             createdAt = LocalDate(2025, 11, 1),
             type = TaskType.MEETING,
             durationMinutes = 25,

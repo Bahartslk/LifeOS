@@ -1,5 +1,6 @@
 package com.lifeos.app.features.travel.data.repository
 
+import com.lifeos.app.core.date.AppToday
 import com.lifeos.app.core.network.ApiException
 import com.lifeos.app.features.travel.data.mapper.toCreateDto
 import com.lifeos.app.features.travel.data.mapper.toDomain
@@ -13,6 +14,7 @@ import com.lifeos.app.features.travel.domain.model.TripNotFoundException
 import com.lifeos.app.features.travel.domain.model.UpdateTripRequest
 import com.lifeos.app.features.travel.domain.repository.TravelRepository
 import io.ktor.http.HttpStatusCode
+import kotlinx.datetime.LocalDate
 
 /**
  * Real implementation of [TravelRepository], backed by the real
@@ -28,12 +30,14 @@ import io.ktor.http.HttpStatusCode
  */
 class TravelRepositoryImpl(
     private val remoteDataSource: TravelRemoteDataSource,
+    /** The device's local date; a parameter only so tests can pin it. */
+    private val today: () -> LocalDate = { AppToday.date },
 ) : TravelRepository {
 
     override suspend fun getTravelList(): Result<TravelListData> = try {
         val dashboard = remoteDataSource.getDashboard()
         val cancelledTrips = remoteDataSource.getCancelledTrips()
-        Result.success(dashboard.toTravelListData(cancelledTrips))
+        Result.success(dashboard.toTravelListData(cancelledTrips, today()))
     } catch (e: Exception) {
         Result.failure(e)
     }
@@ -41,7 +45,7 @@ class TravelRepositoryImpl(
     override suspend fun getTripDetail(tripId: String): Result<TripDetail> = try {
         val trip = remoteDataSource.getTrip(tripId)
         val itinerary = remoteDataSource.getItinerary(tripId)
-        Result.success(trip.toTripDetail(itinerary))
+        Result.success(trip.toTripDetail(itinerary, today()))
     } catch (e: ApiException) {
         Result.failure(e.toDomainOrSelf(tripId))
     } catch (e: Exception) {

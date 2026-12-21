@@ -40,7 +40,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
  * `AiAssistantScreen.kt` with different [title]/[tasks]/[emptyMessage]
  * rather than five near-duplicate composables. A small count [StatusChip]
  * next to the title stands in for "how many the assistant is looking at,"
- * matching how a real AI response would likely open ("3 göreviniz var...").
+ * matching how a real AI response would likely open ("3 görevin var...").
  *
  * Read-only (tap navigates to Task Detail, where completion is actually
  * toggled) — the same choice Home's and Travel's Planner integrations
@@ -61,10 +61,10 @@ fun AiTaskListSection(
     AppCard(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = title, style = MaterialTheme.typography.titleLarge)
+            Text(text = title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             StatusChip(label = "${tasks.size}")
         }
         Spacer(modifier = Modifier.height(LifeOSSpacing.md))
@@ -137,12 +137,11 @@ private fun AiTaskListSectionPreview() {
                     category = TaskCategory.WORK,
                     status = TaskStatus.TODO,
                     source = TaskSource.PLANNER,
-                    tags = emptyList(),
                     reminderMinutesBefore = 10,
                     createdAt = LocalDate(2024, 10, 18),
                 ),
             ),
-            emptyMessage = "Bugün için göreviniz yok.",
+            emptyMessage = "Bugün için görevin yok.",
             onTaskClick = {},
         )
     }
@@ -155,7 +154,7 @@ private fun AiTaskListSectionEmptyPreview() {
         AiTaskListSection(
             title = "Gecikmiş Görevler",
             tasks = emptyList(),
-            emptyMessage = "Gecikmiş göreviniz yok. Harika gidiyorsunuz!",
+            emptyMessage = "Gecikmiş görevin yok. Harika gidiyorsun!",
             onTaskClick = {},
         )
     }

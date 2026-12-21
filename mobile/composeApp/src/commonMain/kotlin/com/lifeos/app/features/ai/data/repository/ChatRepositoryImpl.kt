@@ -33,6 +33,14 @@ class ChatRepositoryImpl(private val remoteDataSource: ChatRemoteDataSource) : C
     } catch (e: Exception) {
         Result.failure(e.toAiFailure())
     }
+
+    override suspend fun getRemainingMessages(): Result<Int> = try {
+        Result.success(remoteDataSource.getUsage().remainingMessages)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
 }
 
 /** Null when the app can't read it (e.g. a type it doesn't know): the reply is still shown, without a card. */

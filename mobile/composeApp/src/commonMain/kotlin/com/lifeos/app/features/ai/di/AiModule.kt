@@ -12,6 +12,7 @@ import com.lifeos.app.features.ai.domain.usecase.AddReminderToAgendaUseCase
 import com.lifeos.app.features.ai.domain.usecase.AddSuggestedTaskUseCase
 import com.lifeos.app.features.ai.domain.usecase.BuildAiTaskContextUseCase
 import com.lifeos.app.features.ai.domain.usecase.GetDailyBriefUseCase
+import com.lifeos.app.features.ai.domain.usecase.GetRemainingChatMessagesUseCase
 import com.lifeos.app.features.ai.presentation.AiAssistantViewModel
 import io.ktor.client.HttpClient
 import org.koin.core.module.Module
@@ -39,8 +40,9 @@ val aiModule: Module = module {
     single { ChatRemoteDataSource(httpClient = get<HttpClient>()) }
     single<ChatRepository> { ChatRepositoryImpl(remoteDataSource = get()) }
     factory { SendChatMessageUseCase(chatRepository = get()) }
+    factory { GetRemainingChatMessagesUseCase(chatRepository = get()) }
     factory { AddSuggestedTaskUseCase(createTask = get()) }
-    viewModel { AiChatViewModel(sendChatMessage = get(), addSuggestedTask = get()) }
+    viewModel { AiChatViewModel(sendChatMessage = get(), getRemainingMessages = get(), addSuggestedTask = get()) }
     viewModel {
         AiAssistantViewModel(
             getPlannerDashboard = get(),

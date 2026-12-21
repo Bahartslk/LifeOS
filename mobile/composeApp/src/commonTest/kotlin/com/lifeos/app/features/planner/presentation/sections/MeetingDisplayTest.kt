@@ -37,7 +37,6 @@ class MeetingDisplayTest {
         category = TaskCategory.WORK,
         status = TaskStatus.TODO,
         source = TaskSource.PLANNER,
-        tags = emptyList(),
         createdAt = LocalDate(2026, 11, 1),
         type = type,
         durationMinutes = duration,

@@ -63,4 +63,23 @@ describe('POST /api/v1/ai/chat (HTTP)', () => {
       }),
     );
   });
+
+  describe('GET /api/v1/ai/chat/usage', () => {
+    it('requires authentication', async () => {
+      const result = await ctx.http.get('/api/v1/ai/chat/usage');
+
+      expect(result.status).toBe(401);
+    });
+
+    it('returns what is left today with a plain read', async () => {
+      queryRaw.mockResolvedValue([{ message_count: 2 }]);
+
+      const result = await ctx.http.get('/api/v1/ai/chat/usage', { token });
+
+      expect(result.status).toBe(200);
+      expect(result.body).toEqual({ data: { remainingMessages: 3, dailyLimit: 5 } });
+      expect(queryRaw).toHaveBeenCalledTimes(1);
+      expect(queryRaw.mock.calls[0][0].join('')).toMatch(/^\s*SELECT/);
+    });
+  });
 });

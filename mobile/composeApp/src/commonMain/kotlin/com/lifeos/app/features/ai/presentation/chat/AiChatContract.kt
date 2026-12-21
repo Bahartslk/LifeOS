@@ -26,7 +26,7 @@ data class ChatMessageUi(
 
 /**
  * The chat screen's state. The conversation lives only here (the backend
- * keeps none); [remainingMessages] is known after the first reply.
+ * keeps none); [remainingMessages] is null until the count is loaded.
  * [isLimitReached] closes the input for the rest of the day.
  */
 data class AiChatUiState(

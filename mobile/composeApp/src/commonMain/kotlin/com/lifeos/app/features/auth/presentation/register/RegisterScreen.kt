@@ -195,7 +195,7 @@ private fun RegisterScreenValidationErrorPreview() {
         RegisterScreen(
             uiState = RegisterUiState(
                 fullNameError = "Ad soyad en az 2 karakter olmalı.",
-                emailError = "Geçerli bir e-posta adresi girin.",
+                emailError = "Geçerli bir e-posta adresi gir.",
                 passwordError = "Şifre en az 8 karakter olmalı.",
                 confirmPasswordError = "Şifreler eşleşmiyor.",
                 termsError = AuthStrings.TERMS_NOT_ACCEPTED_ERROR,

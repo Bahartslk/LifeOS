@@ -16,6 +16,10 @@ data class ChatTurnDto(
     val text: String,
 )
 
+/** `GET /ai/chat/usage`'s response. */
+@Serializable
+data class ChatUsageDto(val remainingMessages: Int)
+
 @Serializable
 data class ChatResponseDto(
     val reply: String,

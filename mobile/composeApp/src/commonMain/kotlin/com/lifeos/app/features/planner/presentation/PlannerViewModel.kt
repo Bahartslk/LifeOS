@@ -16,14 +16,7 @@ import kotlinx.coroutines.launch
  * Planner's own ViewModel, following the same shape every other feature's
  * dashboard ViewModel already does
  * ([com.lifeos.app.features.home.presentation.HomeViewModel],
- * [com.lifeos.app.features.travel.presentation.TravelViewModel]). Every
- * event whose real destination is out of this task's scope (AI Assistant)
- * resolves to a "coming soon" message — the same graceful-degradation
- * pattern used throughout this codebase for features not yet built.
- * [PlannerEvent.TaskClicked], [PlannerEvent.CreateTaskClicked], and the
- * Dashboard calendar widget's chevrons/[PlannerQuickAction.VIEW_CALENDAR]
- * are the exceptions: Task Detail, Create Task, and Planner Calendar are
- * now real, so all of them navigate instead. Tapping the Dashboard's own
+ * [com.lifeos.app.features.travel.presentation.TravelViewModel]). Tapping the Dashboard's own
  * inline calendar chevrons opens the full Calendar screen to actually page
  * months, rather than paging the small preview widget in place — see
  * [com.lifeos.app.features.planner.presentation.sections.PlannerCalendarSection]'s
@@ -76,8 +69,6 @@ class PlannerViewModel(
         when (action) {
             PlannerQuickAction.NEW_TASK -> sendAction(PlannerAction.NavigateToCreateTask)
             PlannerQuickAction.VIEW_CALENDAR -> sendAction(PlannerAction.NavigateToCalendar)
-            PlannerQuickAction.REMINDERS -> showMessage(PlannerStrings.REMINDERS_COMING_SOON)
-            PlannerQuickAction.VIEW_REPORT -> showMessage(PlannerStrings.REPORT_COMING_SOON)
         }
     }
 

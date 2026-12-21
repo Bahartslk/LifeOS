@@ -31,7 +31,6 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.lifeos.app.core.designsystem.components.AppIcon
-import com.lifeos.app.core.designsystem.components.AppSecondaryButton
 import com.lifeos.app.core.designsystem.theme.LifeOSShapes
 import com.lifeos.app.core.designsystem.theme.LifeOSSize
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
@@ -55,7 +54,6 @@ fun TimelineDayCard(
     isLastDay: Boolean,
     isExpanded: Boolean,
     onExpandToggle: () -> Unit,
-    onManageBookingClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Row(modifier = modifier.fillMaxWidth().height(IntrinsicSize.Min)) {
@@ -114,11 +112,6 @@ fun TimelineDayCard(
                         )
                     }
                 }
-            }
-
-            if (day.bookingActionLabel != null) {
-                Spacer(modifier = Modifier.height(LifeOSSpacing.md))
-                AppSecondaryButton(text = day.bookingActionLabel, onClick = onManageBookingClick)
             }
         }
     }
@@ -189,16 +182,14 @@ private fun TimelineDayCardCollapsedPreview() {
                 title = "Varış ve Mağara Otele Giriş",
                 activities = listOf(
                     ItineraryActivity(DayPeriod.MORNING, "Kapadokya'ya varış ve otele transfer"),
-                    ItineraryActivity(DayPeriod.AFTERNOON, "Göreme'deki mağara süitinize yerleşin"),
+                    ItineraryActivity(DayPeriod.AFTERNOON, "Göreme'deki mağara süitine yerleş"),
                     ItineraryActivity(DayPeriod.EVENING, "Antik kasaba merkezinde akşam yürüyüşü"),
                 ),
                 photoUrls = emptyList(),
-                bookingActionLabel = null,
             ),
             isLastDay = false,
             isExpanded = false,
             onExpandToggle = {},
-            onManageBookingClick = {},
         )
     }
 }
@@ -217,12 +208,10 @@ private fun TimelineDayCardExpandedPreview() {
                     ItineraryActivity(DayPeriod.EVENING, "Aşk Vadisi'nde yürüyüş"),
                 ),
                 photoUrls = emptyList(),
-                bookingActionLabel = "Rezervasyonu Yönet",
             ),
             isLastDay = true,
             isExpanded = true,
             onExpandToggle = {},
-            onManageBookingClick = {},
         )
     }
 }

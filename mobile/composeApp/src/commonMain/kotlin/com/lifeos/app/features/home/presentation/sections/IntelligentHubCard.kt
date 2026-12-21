@@ -100,7 +100,7 @@ private fun IntelligentHubCardPreview() {
     LifeOSTheme {
         IntelligentHubCard(
             highlights = listOf(
-                HubHighlight(HubHighlightType.TRIP, "Seyahatiniz 3 gün sonra başlıyor"),
+                HubHighlight(HubHighlightType.TRIP, "Seyahatin 3 gün sonra başlıyor"),
                 HubHighlight(HubHighlightType.TASK, HomeStrings.hubTaskHighlight(2)),
             ),
             onViewTasksClick = {},

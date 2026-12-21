@@ -6,7 +6,7 @@ import com.lifeos.app.features.travel.data.repository.TravelRepositoryImpl
 import com.lifeos.app.features.travel.data.repository.TripGenerationRepositoryImpl
 import com.lifeos.app.features.travel.domain.repository.TravelRepository
 import com.lifeos.app.features.travel.domain.repository.TripGenerationRepository
-import com.lifeos.app.features.planner.domain.usecase.GetPlannerDashboardUseCase
+import com.lifeos.app.features.planner.domain.usecase.GetTaskDetailUseCase
 import com.lifeos.app.features.travel.domain.usecase.DeleteTripUseCase
 import com.lifeos.app.features.travel.domain.usecase.GenerateTripUseCase
 import com.lifeos.app.features.travel.domain.usecase.GetTravelListUseCase
@@ -31,7 +31,7 @@ import org.koin.dsl.module
  * (supplied via `parametersOf(tripId)` at the `koinViewModel()` call site
  * in `TravelDetailScreen.kt`) — the same way a `NavHost` hands a route
  * argument to whichever screen owns it, just resolved through DI instead
- * of a constructor call. It also resolves [GetPlannerDashboardUseCase] —
+ * of a constructor call. It also resolves [GetTaskDetailUseCase] —
  * already registered by `features/planner/di/PlannerModule.kt`, which
  * Koin's single shared container makes resolvable here with no extra
  * wiring (this sprint's Travel-consumes-Planner integration, the same
@@ -54,7 +54,7 @@ val travelModule: Module = module {
     factory { GenerateTripUseCase(tripGenerationRepository = get()) }
     viewModel { TravelViewModel(getTravelList = get()) }
     viewModel { (tripId: String) ->
-        TravelDetailViewModel(tripId = tripId, getTripDetail = get(), getPlannerDashboard = get())
+        TravelDetailViewModel(tripId = tripId, getTripDetail = get(), getTaskDetail = get())
     }
     viewModel { CreateTripViewModel(generateTrip = get(), saveTrip = get()) }
 }

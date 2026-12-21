@@ -8,9 +8,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Article
 import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.PrivacyTip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -24,16 +22,9 @@ import com.lifeos.app.core.designsystem.theme.LifeOSTheme
 import com.lifeos.app.features.profile.presentation.ProfileStrings
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
-/**
- * "About" (this sprint's requirement: App Version, Privacy Policy, Terms
- * of Service). [ProfileStrings.APP_VERSION_VALUE] is a genuine, real
- * constant (not a "coming soon" placeholder) — Privacy Policy and Terms of
- * Service, which have no content to show yet, are.
- */
+/** "About": the app version. Privacy Policy and Terms of Service join it once they have content. */
 @Composable
 fun AboutSection(
-    onPrivacyPolicyClick: () -> Unit,
-    onTermsOfServiceClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
@@ -41,16 +32,6 @@ fun AboutSection(
         Spacer(modifier = Modifier.height(LifeOSSpacing.md))
         AppCard(modifier = Modifier.fillMaxWidth()) {
             Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.md)) {
-                ProfileSettingsRow(
-                    icon = Icons.Filled.PrivacyTip,
-                    label = ProfileStrings.PRIVACY_POLICY_ACTION,
-                    onClick = onPrivacyPolicyClick,
-                )
-                ProfileSettingsRow(
-                    icon = Icons.Filled.Article,
-                    label = ProfileStrings.TERMS_OF_SERVICE_ACTION,
-                    onClick = onTermsOfServiceClick,
-                )
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     AppIcon(
                         imageVector = Icons.Filled.Info,
@@ -78,6 +59,6 @@ fun AboutSection(
 @Composable
 private fun AboutSectionPreview() {
     LifeOSTheme {
-        AboutSection(onPrivacyPolicyClick = {}, onTermsOfServiceClick = {})
+        AboutSection()
     }
 }

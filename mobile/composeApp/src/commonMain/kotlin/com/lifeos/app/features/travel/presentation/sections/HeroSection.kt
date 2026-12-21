@@ -4,15 +4,12 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
 import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import com.lifeos.app.core.designsystem.components.AiBadge
-import com.lifeos.app.core.designsystem.components.AppIcon
 import com.lifeos.app.core.designsystem.components.AppTopBar
 import com.lifeos.app.core.designsystem.components.PhotoOverlayCard
 import com.lifeos.app.core.designsystem.components.StatusChip
@@ -36,7 +33,6 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 fun HeroSection(
     trip: Trip,
     onBackClick: () -> Unit,
-    onShareClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier) {
@@ -45,11 +41,6 @@ fun HeroSection(
             navigationIcon = Icons.AutoMirrored.Filled.ArrowBack,
             navigationContentDescription = TravelStrings.BACK_CONTENT_DESCRIPTION,
             onNavigationClick = onBackClick,
-            actions = {
-                IconButton(onClick = onShareClick) {
-                    AppIcon(imageVector = Icons.Filled.Share, contentDescription = TravelStrings.SHARE_CONTENT_DESCRIPTION)
-                }
-            },
         )
         PhotoOverlayCard(
             imageUrl = trip.coverImageUrl,
@@ -97,7 +88,6 @@ private fun HeroSectionPreview() {
                 photoCount = null,
             ),
             onBackClick = {},
-            onShareClick = {},
         )
     }
 }

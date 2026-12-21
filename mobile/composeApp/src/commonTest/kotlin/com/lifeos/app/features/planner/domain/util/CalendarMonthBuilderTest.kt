@@ -152,7 +152,6 @@ class CalendarMonthBuilderTest {
         category = TaskCategory.PERSONAL,
         status = TaskStatus.TODO,
         source = TaskSource.PLANNER,
-        tags = emptyList(),
         createdAt = LocalDate(2026, 10, 1),
     )
 }

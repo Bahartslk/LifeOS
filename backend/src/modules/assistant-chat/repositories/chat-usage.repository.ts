@@ -27,6 +27,14 @@ export class ChatUsageRepository {
     return rows.length > 0 ? Number(rows[0].message_count) : null;
   }
 
+  /** How many messages the user has sent on [day]; 0 before the first one. Changes nothing. */
+  async countUsed(userId: string, day: string): Promise<number> {
+    const rows = await this.prisma.$queryRaw<{ message_count: number }[]>`
+      SELECT message_count FROM ai_chat_usage
+      WHERE user_id = ${userId}::uuid AND usage_date = ${day}::date`;
+    return rows.length > 0 ? Number(rows[0].message_count) : 0;
+  }
+
   /** Gives a reserved message back, e.g. when the AI call failed and the user got no reply. */
   async release(userId: string, day: string): Promise<void> {
     await this.prisma.$executeRaw`

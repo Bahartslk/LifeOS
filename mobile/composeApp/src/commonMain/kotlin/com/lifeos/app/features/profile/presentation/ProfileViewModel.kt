@@ -52,7 +52,6 @@ import kotlinx.coroutines.launch
  *   system settings when it doesn't.
  * - Logout runs [LogoutUseCase]; server-side revocation inside it is best
  *   effort, so only a failure to clear the local session keeps the user here.
- * - Rows with no feature behind them yet show a "coming soon" message.
  */
 class ProfileViewModel(
     private val getSession: GetSessionUseCase,
@@ -88,13 +87,9 @@ class ProfileViewModel(
             is ProfileEvent.EditNameChanged -> updateEditName { it.copy(name = event.value, errorMessage = null) }
             ProfileEvent.EditNameSaved -> saveName()
             ProfileEvent.EditNameDismissed -> dismissEditName()
-            ProfileEvent.SecurityClicked -> showMessage(ProfileStrings.SECURITY_COMING_SOON)
             ProfileEvent.ChangePasswordClicked ->
                 viewModelScope.launch { _actions.send(ProfileAction.NavigateToChangePassword) }
             is ProfileEvent.AppearanceOptionSelected -> selectThemeMode(event.mode)
-            ProfileEvent.LanguageClicked -> showMessage(ProfileStrings.LANGUAGE_COMING_SOON)
-            ProfileEvent.AiPreferencesClicked -> showMessage(ProfileStrings.AI_PREFERENCES_COMING_SOON)
-            ProfileEvent.TravelPreferencesClicked -> showMessage(ProfileStrings.TRAVEL_PREFERENCES_COMING_SOON)
             is ProfileEvent.TaskRemindersToggled ->
                 setNotificationPreference(NotificationPreferenceType.TASK_REMINDERS, event.enabled)
             is ProfileEvent.DailySummaryToggled ->
@@ -105,8 +100,6 @@ class ProfileViewModel(
                 if (!_uiState.value.notifications.arePreferencesLoaded) refreshProfile()
             }
             ProfileEvent.NotificationPreferencesRetryClicked -> refreshProfile()
-            ProfileEvent.PrivacyPolicyClicked -> showMessage(ProfileStrings.PRIVACY_POLICY_COMING_SOON)
-            ProfileEvent.TermsOfServiceClicked -> showMessage(ProfileStrings.TERMS_OF_SERVICE_COMING_SOON)
             ProfileEvent.LogoutClicked -> _uiState.update { it.copy(isLogoutConfirmationVisible = true) }
             ProfileEvent.LogoutDismissed -> _uiState.update { it.copy(isLogoutConfirmationVisible = false) }
             ProfileEvent.LogoutConfirmed -> confirmLogout()

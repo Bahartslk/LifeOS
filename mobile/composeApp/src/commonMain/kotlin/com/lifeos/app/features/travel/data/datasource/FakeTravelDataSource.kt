@@ -66,7 +66,6 @@ class FakeTravelDataSource {
                 ItineraryActivity(DayPeriod.EVENING, "Kasaba merkezinde yürüyüş yapabilirsin."),
             ),
             photoUrls = emptyList(),
-            bookingActionLabel = null,
         ),
         ItineraryDay(
             dayNumber = 2,
@@ -77,7 +76,6 @@ class FakeTravelDataSource {
                 ItineraryActivity(DayPeriod.EVENING, "Dönüş için toparlanabilirsin."),
             ),
             photoUrls = emptyList(),
-            bookingActionLabel = null,
         ),
     )
 
@@ -106,8 +104,6 @@ class FakeTravelDataSource {
         upcomingTrips = listOf(upcomingTrip),
         pastTrips = listOf(pastTrip),
         statistics = TravelStatistics(totalTripCount = 2, countriesVisitedCount = 1, upcomingTripCount = 1),
-        archivedTripCount = 0,
-        archivedYearRangeLabel = "",
     )
 
     fun getTripDetail(): TripDetail = TripDetail(
@@ -118,8 +114,6 @@ class FakeTravelDataSource {
         accommodation = null,
         budget = budget,
         packingCategories = packing,
-        documents = emptyList(),
-        notes = "",
     )
 
     fun getTripDraft(): TripDraft = TripDraft(

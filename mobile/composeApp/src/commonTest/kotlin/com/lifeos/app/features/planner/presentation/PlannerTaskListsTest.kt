@@ -93,7 +93,6 @@ class PlannerTaskListsTest {
         category = category,
         status = TaskStatus.TODO,
         source = TaskSource.PLANNER,
-        tags = emptyList(),
         createdAt = LocalDate(2026, 9, 1),
     )
 }

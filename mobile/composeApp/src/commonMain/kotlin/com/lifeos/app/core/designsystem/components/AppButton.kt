@@ -120,8 +120,8 @@ fun AppSecondaryButton(
 }
 
 /**
- * A bordered, transparent-background button — "Explore Features" and
- * "Continue with Google" on onboarding-3.png / login.png. Set [onGradient]
+ * A bordered, transparent-background button — "Explore Features" on
+ * onboarding-3.png. Set [onGradient]
  * to `true` for the translucent-white-border variant used on top of a
  * [LifeOSGradients] surface (e.g. "View Trip" on the Home hero card).
  */

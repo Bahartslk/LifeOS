@@ -28,7 +28,7 @@ import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 
 /**
  * Informative (never generic) empty state, per
- * docs/08-non-functional-requirements.md#usability — e.g. "Henüz seyahatiniz
+ * docs/08-non-functional-requirements.md#usability — e.g. "Henüz seyahatin
  * yok — ilk seyahatinizi oluşturun" rather than a blank screen. Used by My
  * Trips, Task List, and AI Conversation History when no data exists yet.
  *

@@ -12,12 +12,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
-import com.lifeos.app.core.designsystem.theme.LifeOSVioletBase
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
  * The centered "prompt + tappable action" row repeated at the bottom of
- * Login ("Hesabınız yok mu? Hesap Oluştur") and Register ("Zaten hesabınız
+ * Login ("Hesabın yok mu? Hesap Oluştur") and Register ("Zaten hesabın
  * var mı? Giriş Yap") — identical structure, different copy and target
  * screen, extracted once both screens had copy-pasted it.
  */
@@ -37,7 +36,7 @@ fun AuthFooterPrompt(
         Text(
             text = actionText,
             style = MaterialTheme.typography.labelLarge,
-            color = LifeOSVioletBase,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable(onClick = onActionClick),
         )
     }
@@ -48,7 +47,7 @@ fun AuthFooterPrompt(
 private fun AuthFooterPromptPreview() {
     LifeOSTheme {
         AuthFooterPrompt(
-            promptText = "Hesabınız yok mu?",
+            promptText = "Hesabın yok mu?",
             actionText = "Hesap Oluştur",
             onActionClick = {},
         )

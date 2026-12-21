@@ -37,8 +37,6 @@ class AddSuggestedTaskUseCase(
         dueDate = TaskDueDate(date = date, time = time),
         priority = TaskPriority.MEDIUM,
         category = TaskCategory.PERSONAL,
-        tags = emptyList(),
-        notes = null,
         type = type,
         reminderMinutesBefore = reminderMinutesBefore,
     )

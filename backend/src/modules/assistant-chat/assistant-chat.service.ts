@@ -11,7 +11,7 @@ import {
   buildChatInput,
 } from './capabilities/assistant-chat.capability';
 import { ChatRequestDto } from './dto/chat-request.dto';
-import { ChatResponseDto } from './dto/chat-response.dto';
+import { ChatResponseDto, ChatUsageResponseDto } from './dto/chat-response.dto';
 import { ChatDailyLimitReachedException } from './exceptions/chat-daily-limit-reached.exception';
 import { ChatUsageRepository } from './repositories/chat-usage.repository';
 import { checkTaskSuggestion, TaskSuggestion } from './task-suggestion';
@@ -43,6 +43,14 @@ export class AssistantChatService {
     private readonly chatUsage: ChatUsageRepository,
     private readonly configService: ConfigService<AppConfig, true>,
   ) {}
+
+  /** How many messages are left today, without using one up or calling the AI. */
+  async getUsage(userId: string): Promise<ChatUsageResponseDto> {
+    const dailyLimit = this.configService.get('ai.chatDailyLimit', { infer: true });
+    const day = todayInTimeZone(await this.timeZoneOf(userId));
+    const used = await this.chatUsage.countUsed(userId, day);
+    return { remainingMessages: Math.max(dailyLimit - used, 0), dailyLimit };
+  }
 
   async sendMessage(
     userId: string,

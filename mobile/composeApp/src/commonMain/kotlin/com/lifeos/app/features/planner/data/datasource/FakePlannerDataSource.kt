@@ -5,10 +5,7 @@ import com.lifeos.app.features.planner.domain.model.CreateTaskRequest
 import com.lifeos.app.features.planner.domain.model.PlannerCalendarMonth
 import com.lifeos.app.features.planner.domain.model.PlannerDashboard
 import com.lifeos.app.features.planner.domain.model.PlannerOverview
-import com.lifeos.app.features.planner.domain.model.Subtask
 import com.lifeos.app.features.planner.domain.model.Task
-import com.lifeos.app.features.planner.domain.model.TaskActivityEntry
-import com.lifeos.app.features.planner.domain.model.TaskAttachment
 import com.lifeos.app.features.planner.domain.model.TaskCategory
 import com.lifeos.app.features.planner.domain.model.TaskDetail
 import com.lifeos.app.features.planner.domain.model.TaskDueDate
@@ -49,7 +46,6 @@ class FakePlannerDataSource {
             category = TaskCategory.PERSONAL,
             status = TaskStatus.DONE,
             source = TaskSource.PLANNER,
-            tags = emptyList(),
             createdAt = LocalDate(2024, 10, 20),
         ),
         Task(
@@ -61,7 +57,6 @@ class FakePlannerDataSource {
             category = TaskCategory.WORK,
             status = TaskStatus.IN_PROGRESS,
             source = TaskSource.PLANNER,
-            tags = listOf("Ayşe", "Mehmet", "Zeynep", "Can"),
             reminderMinutesBefore = 10,
             createdAt = LocalDate(2024, 10, 21),
         ),
@@ -74,7 +69,6 @@ class FakePlannerDataSource {
             category = TaskCategory.PERSONAL,
             status = TaskStatus.TODO,
             source = TaskSource.PLANNER,
-            tags = emptyList(),
             createdAt = LocalDate(2024, 10, 21),
         ),
         Task(
@@ -86,7 +80,6 @@ class FakePlannerDataSource {
             category = TaskCategory.WORK,
             status = TaskStatus.TODO,
             source = TaskSource.PLANNER,
-            tags = emptyList(),
             reminderMinutesBefore = 10,
             createdAt = LocalDate(2024, 10, 18),
         ),
@@ -99,7 +92,6 @@ class FakePlannerDataSource {
             category = TaskCategory.HEALTH,
             status = TaskStatus.TODO,
             source = TaskSource.PLANNER,
-            tags = emptyList(),
             reminderMinutesBefore = 10,
             createdAt = LocalDate(2024, 10, 22),
         ),
@@ -116,7 +108,6 @@ class FakePlannerDataSource {
             category = TaskCategory.FINANCE,
             status = TaskStatus.TODO,
             source = TaskSource.PLANNER,
-            tags = emptyList(),
             createdAt = LocalDate(2024, 10, 15),
         ),
     )
@@ -131,7 +122,6 @@ class FakePlannerDataSource {
             category = TaskCategory.TRAVEL,
             status = TaskStatus.TODO,
             source = TaskSource.TRAVEL,
-            tags = listOf("seyahat"),
             reminderMinutesBefore = 10,
             createdAt = LocalDate(2024, 10, 1),
         ),
@@ -144,7 +134,6 @@ class FakePlannerDataSource {
             category = TaskCategory.HEALTH,
             status = TaskStatus.TODO,
             source = TaskSource.PLANNER,
-            tags = emptyList(),
             reminderMinutesBefore = 10,
             createdAt = LocalDate(2024, 10, 15),
         ),
@@ -157,30 +146,7 @@ class FakePlannerDataSource {
             category = TaskCategory.WORK,
             status = TaskStatus.TODO,
             source = TaskSource.PLANNER,
-            tags = emptyList(),
             createdAt = LocalDate(2024, 10, 19),
-        ),
-    )
-
-    /**
-     * Notes entered at creation time (Create Task's requirement) —
-     * overrides [notesFor]'s hardcoded per-id fallback once a task has a
-     * real entry here, so a note typed into Create Task's form is what
-     * Task Detail actually shows afterward, not the empty default.
-     */
-    private val notesByTaskId = mutableMapOf<String, String>()
-
-    /** Per-task subtask lists (Task Detail's requirement) — only tasks with real subtasks need an entry here. */
-    private val subtasksByTaskId = mutableMapOf(
-        "task-project-work" to mutableListOf(
-            Subtask(id = "subtask-data-analysis", title = "Veri analizini tamamla", isCompleted = true),
-            Subtask(id = "subtask-draft-slides", title = "Sunum taslağını hazırla", isCompleted = true),
-            Subtask(id = "subtask-manager-review", title = "Yöneticiyle gözden geçir", isCompleted = false),
-            Subtask(id = "subtask-final-touches", title = "Son düzeltmeleri yap", isCompleted = false),
-        ),
-        "task-team-meeting" to mutableListOf(
-            Subtask(id = "subtask-share-agenda", title = "Gündem maddelerini paylaş", isCompleted = true),
-            Subtask(id = "subtask-distribute-notes", title = "Toplantı notlarını dağıt", isCompleted = false),
         ),
     )
 
@@ -189,8 +155,7 @@ class FakePlannerDataSource {
         overview = PlannerOverview(
             // Total/completed intentionally count more than todayTasks/upcomingTasks show —
             // this dashboard only ever renders "today" plus the next few important dates,
-            // never the user's full backlog, the same way TravelStatistics.totalTripCount
-            // includes archived trips no list on screen actually renders.
+            // never the user's full backlog.
             totalTaskCount = todayTasks.size + upcomingTasks.size + OTHER_TASK_COUNT,
             upcomingEventCount = upcomingTasks.size,
             completedTaskCount = todayTasks.count { it.status == TaskStatus.DONE } + BASE_COMPLETED_COUNT,
@@ -225,21 +190,7 @@ class FakePlannerDataSource {
      */
     fun getTaskDetail(taskId: String): TaskDetail? {
         val task = (todayTasks + upcomingTasks).find { it.id == taskId } ?: return null
-        return TaskDetail(
-            task = task,
-            notes = notesFor(taskId),
-            subtasks = subtasksByTaskId.getOrPut(taskId) { mutableListOf() }.toList(),
-            attachments = attachmentsFor(taskId),
-            activity = activityFor(task),
-        )
-    }
-
-    /** Flips one subtask's completion state — see [toggleTaskCompletion]'s KDoc for why this lives here. */
-    fun toggleSubtaskCompletion(taskId: String, subtaskId: String) {
-        val subtasks = subtasksByTaskId[taskId] ?: return
-        val index = subtasks.indexOfFirst { it.id == subtaskId }
-        if (index == -1) return
-        subtasks[index] = subtasks[index].copy(isCompleted = !subtasks[index].isCompleted)
+        return TaskDetail(task = task)
     }
 
     /**
@@ -252,7 +203,6 @@ class FakePlannerDataSource {
     fun deleteTask(taskId: String) {
         todayTasks.removeAll { it.id == taskId }
         upcomingTasks.removeAll { it.id == taskId }
-        subtasksByTaskId.remove(taskId)
     }
 
     /**
@@ -278,7 +228,6 @@ class FakePlannerDataSource {
             category = request.category,
             status = TaskStatus.TODO,
             source = TaskSource.PLANNER,
-            tags = request.tags,
             createdAt = AppToday.date,
             type = request.type,
             durationMinutes = request.durationMinutes,
@@ -286,47 +235,7 @@ class FakePlannerDataSource {
             reminderMinutesBefore = request.reminderMinutesBefore,
         )
         todayTasks.add(task)
-        if (!request.notes.isNullOrBlank()) {
-            notesByTaskId[task.id] = request.notes
-        }
         return task
-    }
-
-    private fun notesFor(taskId: String): String = notesByTaskId[taskId] ?: when (taskId) {
-        "task-project-work" -> "Yönetim kuruluna sunmadan önce finans ekibinden geri bildirim al."
-        else -> ""
-    }
-
-    private fun attachmentsFor(taskId: String): List<TaskAttachment> = when (taskId) {
-        "task-project-work" -> listOf(
-            TaskAttachment(id = "attachment-report-draft", fileName = "Q3_Rapor_Taslak.pdf", fileSizeLabel = "2.4 MB"),
-            TaskAttachment(id = "attachment-notes", fileName = "Sunum_Notlari.docx", fileSizeLabel = "540 KB"),
-        )
-        else -> emptyList()
-    }
-
-    private fun activityFor(task: Task): List<TaskActivityEntry> = when (task.id) {
-        "task-project-work" -> listOf(
-            TaskActivityEntry(id = "activity-created", label = "Görev oluşturuldu", timestamp = task.createdAt),
-            TaskActivityEntry(
-                id = "activity-priority",
-                label = "Öncelik \"Yüksek\" olarak ayarlandı",
-                timestamp = task.createdAt,
-            ),
-            TaskActivityEntry(
-                id = "activity-subtask-1",
-                label = "\"Veri analizini tamamla\" alt görevi tamamlandı",
-                timestamp = LocalDate(2024, 10, 20),
-            ),
-            TaskActivityEntry(
-                id = "activity-subtask-2",
-                label = "\"Sunum taslağını hazırla\" alt görevi tamamlandı",
-                timestamp = LocalDate(2024, 10, 22),
-            ),
-        )
-        else -> listOf(
-            TaskActivityEntry(id = "activity-created-${task.id}", label = "Görev oluşturuldu", timestamp = task.createdAt),
-        )
     }
 
     /**

@@ -3,6 +3,7 @@ package com.lifeos.app.features.ai.presentation.sections
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
@@ -48,8 +49,17 @@ fun AiDailyBriefSection(
     onAddReminderClick: (DailyReminder) -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    AppCard(modifier = modifier.fillMaxWidth()) {
-        Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.md)) {
+    // Less padding on top: the header is as tall as its 48 dp button, not its text.
+    AppCard(
+        modifier = modifier.fillMaxWidth(),
+        contentPadding = PaddingValues(
+            start = LifeOSSpacing.lg,
+            top = LifeOSSpacing.xs,
+            end = LifeOSSpacing.lg,
+            bottom = LifeOSSpacing.lg,
+        ),
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm)) {
             BriefHeader(isLoading = state.isLoading, onRefreshClick = onRefreshClick)
 
             val brief = state.brief

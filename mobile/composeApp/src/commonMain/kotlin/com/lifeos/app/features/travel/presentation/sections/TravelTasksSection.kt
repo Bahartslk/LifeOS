@@ -21,8 +21,6 @@ import androidx.compose.ui.text.style.TextDecoration
 import com.lifeos.app.core.date.RelativeDateFormatter
 import com.lifeos.app.core.designsystem.components.AppCard
 import com.lifeos.app.core.designsystem.components.AppIcon
-import com.lifeos.app.core.designsystem.components.AppOutlinedButton
-import com.lifeos.app.core.designsystem.components.EmptyState
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTealBase
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
@@ -37,8 +35,8 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
- * "Trip Preparation Tasks" (this integration's requirement) — Planner's own
- * [Task]s tagged [TaskSource.TRAVEL], shown read-only here (tap navigates to
+ * "Trip Preparation Tasks" (this integration's requirement) — the Planner
+ * [Task]s linked to this trip's itinerary, shown read-only here (tap navigates to
  * Task Detail, where completion is actually toggled — the same "read-only
  * from the consumer's perspective" choice
  * [com.lifeos.app.features.home.domain.model.PriorityTask]'s Home
@@ -62,30 +60,19 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 fun TravelTasksSection(
     tasks: List<Task>,
     onTaskClick: (String) -> Unit,
-    onAddTaskClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     AppCard(modifier = modifier.fillMaxWidth()) {
         Text(text = TravelStrings.TASKS_TITLE, style = MaterialTheme.typography.titleLarge)
         Spacer(modifier = Modifier.height(LifeOSSpacing.md))
 
-        if (tasks.isEmpty()) {
-            EmptyState(
-                title = TravelStrings.TASKS_EMPTY_TITLE,
-                description = TravelStrings.TASKS_EMPTY_DESCRIPTION,
-            )
-        } else {
-            Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm)) {
-                tasks.forEach { task ->
-                    key(task.id) {
-                        TravelTaskRow(task = task, onClick = { onTaskClick(task.id) })
-                    }
+        Column(verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm)) {
+            tasks.forEach { task ->
+                key(task.id) {
+                    TravelTaskRow(task = task, onClick = { onTaskClick(task.id) })
                 }
             }
         }
-
-        Spacer(modifier = Modifier.height(LifeOSSpacing.md))
-        AppOutlinedButton(text = TravelStrings.TASKS_ADD_ACTION, onClick = onAddTaskClick)
     }
 }
 
@@ -138,21 +125,11 @@ private fun TravelTasksSectionPreview() {
                     category = TaskCategory.TRAVEL,
                     status = TaskStatus.TODO,
                     source = TaskSource.TRAVEL,
-                    tags = listOf("seyahat"),
                     reminderMinutesBefore = 10,
                     createdAt = LocalDate(2024, 10, 1),
                 ),
             ),
             onTaskClick = {},
-            onAddTaskClick = {},
         )
-    }
-}
-
-@Preview
-@Composable
-private fun TravelTasksSectionEmptyPreview() {
-    LifeOSTheme {
-        TravelTasksSection(tasks = emptyList(), onTaskClick = {}, onAddTaskClick = {})
     }
 }

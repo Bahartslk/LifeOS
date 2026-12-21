@@ -50,10 +50,10 @@ fun UpcomingJourneySection(
     Column(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = HomeStrings.JOURNEY_TITLE, style = MaterialTheme.typography.titleLarge)
+            Text(text = HomeStrings.JOURNEY_TITLE, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             // A countdown badge, not a tappable action — deliberately not
             // SectionHeader's actionLabel slot, which implies a click handler.
             if (journey != null) {

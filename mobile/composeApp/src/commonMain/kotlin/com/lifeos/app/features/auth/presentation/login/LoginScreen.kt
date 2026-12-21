@@ -1,7 +1,6 @@
 package com.lifeos.app.features.auth.presentation.login
 
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -9,20 +8,15 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.HorizontalDivider
-import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SnackbarHostState
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import com.lifeos.app.core.designsystem.components.AppCard
-import com.lifeos.app.core.designsystem.components.AppOutlinedButton
 import com.lifeos.app.core.designsystem.components.AppPrimaryButton
 import com.lifeos.app.core.designsystem.components.AppSnackbarHost
 import com.lifeos.app.core.designsystem.components.PasswordTextField
@@ -107,13 +101,6 @@ private fun LoginScreen(
                     enabled = uiState.isSubmitEnabled,
                     loading = uiState.isLoading,
                 )
-                Spacer(modifier = Modifier.height(LifeOSSpacing.lg))
-                OrDivider()
-                Spacer(modifier = Modifier.height(LifeOSSpacing.lg))
-                AppOutlinedButton(
-                    text = AuthStrings.LOGIN_CONTINUE_WITH_GOOGLE,
-                    onClick = { onEvent(LoginEvent.ContinueWithGoogleClicked) },
-                )
             }
 
             Spacer(modifier = Modifier.height(LifeOSSpacing.xl))
@@ -123,20 +110,6 @@ private fun LoginScreen(
                 onActionClick = { onEvent(LoginEvent.RegisterClicked) },
             )
         }
-    }
-}
-
-@Composable
-private fun OrDivider() {
-    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-        HorizontalDivider(modifier = Modifier.weight(1f))
-        Text(
-            text = AuthStrings.LOGIN_OR_DIVIDER,
-            style = MaterialTheme.typography.labelSmall,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-            modifier = Modifier.padding(horizontal = LifeOSSpacing.sm),
-        )
-        HorizontalDivider(modifier = Modifier.weight(1f))
     }
 }
 
@@ -171,7 +144,7 @@ private fun LoginScreenValidationErrorPreview() {
         LoginScreen(
             uiState = LoginUiState(
                 email = "invalid-email",
-                emailError = "Geçerli bir e-posta adresi girin.",
+                emailError = "Geçerli bir e-posta adresi gir.",
                 passwordError = "Şifre en az 8 karakter olmalı.",
             ),
             snackbarHostState = remember { SnackbarHostState() },

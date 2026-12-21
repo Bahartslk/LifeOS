@@ -30,7 +30,7 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 | --- | --- |
 | Splash | Initial launch screen; determines session state and routes accordingly. |
 | Onboarding | Introductory carousel presenting the LifeOS value proposition. |
-| Sign In | Email/password sign-in. |
+| Sign In | Email/password sign-in. Google sign-in is hidden: it is not built. |
 | Sign Up | New account creation. |
 | Forgot Password | Initiates a password reset request. |
 | Reset Password | Sets a new password with the 6-digit code emailed from Forgot Password (built; see [15-api-design.md](15-api-design.md#password-reset)). |
@@ -45,15 +45,15 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 
 | Screen | Description |
 | --- | --- |
-| AI Chat | Conversational interface with the Gemini-powered assistant. A task or meeting the user asks for appears as a card to approve ("Ajandaya ekle") or change ("Düzenle", the filled Create Task form). |
+| AI Chat | Conversational interface with the Gemini-powered assistant. A task or meeting the user asks for appears as a card to approve ("Ajandaya ekle") or change ("Düzenle", the filled Create Task form). The messages left today show from the start. |
 | AI Conversation History | List of past AI conversations. |
 
 ### Travel
 
 | Screen | Description |
 | --- | --- |
-| My Trips | List of the user's trips, grouped by status (upcoming, ongoing, past). |
-| Trip Details | Itinerary and details for a single trip, with the saved AI plan's summary, tips, budget split and packing list. Sections without data are hidden. |
+| My Trips | List of the user's trips, grouped by status (upcoming, ongoing, past). The app works the status out from the dates: the backend keeps a trip `PLANNED`, so one that has started shows "Devam ediyor" and one that is over moves to "Anılar" as completed. The design's search, filters, trip options and archive are hidden: they are not built. |
+| Trip Details | Itinerary and details for a single trip, with the saved AI plan's summary, tips, budget split and packing list. Sections without data are hidden. "Seyahat Görevleri" lists only tasks linked to one of this trip's itinerary items (`itinerary_items.task_id`); without a link it is hidden. Sharing, booking, documents and notes are hidden: nothing saves them yet. |
 | Create / Edit Trip | Form to create a new trip or edit an existing one. Creating uses the AI trip planner: form, generated preview, then save (see [09-ai-features.md](09-ai-features.md#ai-trip-planner)). |
 | Itinerary Item Editor | Form to add or edit a single itinerary item within a trip. |
 
@@ -61,9 +61,9 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 
 | Screen | Description |
 | --- | --- |
-| Task List | List of tasks, filterable by list/status. |
+| Task List | List of tasks, filterable by list/status. Quick actions: "Yeni Görev", "Takvim". |
 | Calendar View | Calendar-based view of tasks with due dates/times. |
-| Task Details | Details for a single task, with "Düzenle" (opens Edit Task), complete and delete. It refreshes quietly when it comes back on screen, so an edit shows up at once. The due date always names the day ("Bugün, 15:50"). |
+| Task Details | Details for a single task, with "Düzenle" (opens Edit Task), complete and delete. It refreshes quietly when it comes back on screen, so an edit shows up at once. The due date always names the day ("Bugün, 15:50"). Subtasks, notes, attachments, tags and activity are hidden: the backend doesn't store them. |
 | Create / Edit Task | Form to create a new task or edit an existing one. Built for both, including meetings (type, time picker, duration, place, reminder). Editing reuses the same form, filled from the task and opened from Task Details; see [15-api-design.md](15-api-design.md#planner). |
 
 ### Profile
@@ -75,7 +75,9 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 | Settings | App preferences (theme, notifications, locale). |
 | Account & Security | Password change and active session management. |
 
-Built so far: name editing is a dialog inside Profile Overview (not a separate Edit Profile screen), the theme selector sits on the same screen, and password change is its own screen opened from the "Şifre Değiştir" row (active session management is not built). The Session section has "Çıkış Yap" and "Hesabı Sil" (password-confirmed, permanent account deletion; see [15-api-design.md](15-api-design.md#users--profile)).
+Built so far: name editing is a dialog inside Profile Overview (not a separate Edit Profile screen), the theme selector sits on the same screen, and password change is its own screen opened from the "Şifre Değiştir" row (active session management is not built). Rows with nothing behind them (security, language, AI and travel preferences, privacy policy, terms) are hidden until they are built. The Session section has "Çıkış Yap" and "Hesabı Sil" (password-confirmed, permanent account deletion; see [15-api-design.md](15-api-design.md#users--profile)).
+
+The bottom bar keeps the tab a screen belongs to selected on its sub-screens too (`mainTabFor` in `MainScreen.kt`): Task Details, Create / Edit Task and Calendar select "Ajanda" wherever they were opened from. Tapping the selected tab on a sub-screen returns to the tab's own screen, and "Ana Sayfa" always returns to Home (`selectMainTab`). Switching to another tab keeps the sub-screen for later.
 
 ## Screen Details
 

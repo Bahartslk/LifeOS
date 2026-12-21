@@ -21,14 +21,15 @@ internal object HomeStrings {
 
     // Intelligent Hub — home.png "Your day at a glance."
     const val HUB_EYEBROW = "GÜNLÜK ÖZET"
-    const val HUB_TITLE = "Gününüze genel bakış."
+    const val HUB_TITLE = "Gününe genel bakış."
     const val HUB_EMPTY = "Bugün için bekleyen görevin veya yaklaşan seyahatin yok."
     const val HUB_VIEW_TASKS = "Görevleri Görüntüle"
     const val HUB_VIEW_TRIP = "Seyahatleri Görüntüle"
     // Built from real Planner/Travel data (Iteration 4) — no PACKING/WEATHER
     // equivalent exists since neither backend has that data; see
     // HomeViewModel's highlight-building KDoc.
-    fun hubTripHighlight(daysUntilStart: Int): String = "Seyahatiniz $daysUntilStart gün sonra başlıyor"
+    fun hubTripHighlight(daysUntilStart: Int): String =
+        if (daysUntilStart == 0) "Seyahatin bugün başlıyor" else "Seyahatin $daysUntilStart gün sonra başlıyor"
     fun hubTaskHighlight(count: Int): String = "Bugün tamamlanmamış $count görevin var"
 
     // Quick Actions — home.png "New Task / Create Trip / Ask AI / Notes"
@@ -44,8 +45,8 @@ internal object HomeStrings {
     // Today's Priorities — home.png "Today's Priority" / "Manage All"
     const val PRIORITIES_TITLE = "Bugünün Öncelikleri"
     const val PRIORITIES_MANAGE_ALL = "Tümünü Yönet"
-    const val PRIORITIES_EMPTY_TITLE = "Bugün için göreviniz yok"
-    const val PRIORITIES_EMPTY_DESCRIPTION = "Harika gidiyor! Yeni bir görev eklemek ister misiniz?"
+    const val PRIORITIES_EMPTY_TITLE = "Bugün için görevin yok"
+    const val PRIORITIES_EMPTY_DESCRIPTION = "Harika gidiyor! Yeni bir görev eklemek ister misin?"
     const val PRIORITY_HIGH_LABEL = "YÜKSEK ÖNCELİK"
 
     // Today's Priorities — Task category labels (Planner integration; StatusChip expects uppercase Turkish)
@@ -56,14 +57,14 @@ internal object HomeStrings {
     const val CATEGORY_FINANCE = "FİNANS"
 
     // Upcoming Journey — home.png "Your Next Adventure"
-    const val JOURNEY_TITLE = "Sıradaki Maceranız"
+    const val JOURNEY_TITLE = "Sıradaki Maceran"
     const val JOURNEY_FLIGHT_LABEL = "UÇUŞ"
     const val JOURNEY_STAY_LABEL = "KONAKLAMA"
     const val JOURNEY_VIEW_TRIPS = "Seyahatleri Görüntüle"
-    const val JOURNEY_EMPTY_TITLE = "Henüz planlanmış bir seyahatiniz yok"
-    const val JOURNEY_EMPTY_DESCRIPTION = "Yapay zeka destekli seyahat planlayıcısıyla ilk seyahatinizi oluşturun."
-    fun journeyDaysRemainingLabel(days: Int): String = "$days GÜN KALDI"
+    const val JOURNEY_EMPTY_TITLE = "Henüz planlanmış bir seyahatin yok"
+    const val JOURNEY_EMPTY_DESCRIPTION = "Yapay zeka destekli seyahat planlayıcısıyla ilk seyahatini oluştur."
+    fun journeyDaysRemainingLabel(days: Int): String = if (days == 0) "BUGÜN" else "$days GÜN KALDI"
 
     // Screen-level states
-    const val LOAD_ERROR_MESSAGE = "Kontrol paneli yüklenemedi. Lütfen tekrar deneyin."
+    const val LOAD_ERROR_MESSAGE = "Kontrol paneli yüklenemedi. Lütfen tekrar dene."
 }

@@ -33,6 +33,26 @@ private val mainTabs = listOf(
 )
 
 /**
+ * The bottom-bar tab a screen belongs to, so Task Detail keeps "Ajanda"
+ * selected (issue #46) and other sub-screens their own tab. It depends on the
+ * screen, not on where it was opened from. Null for an unknown route.
+ */
+internal fun mainTabFor(route: String?): Destination? = when (route) {
+    Destination.TripDetail.route,
+    Destination.CreateTravel.route,
+    -> Destination.Travel
+    Destination.TaskDetail.route,
+    Destination.CreateTask.route,
+    Destination.CreateTaskFromDraft.route,
+    Destination.EditTask.route,
+    Destination.Calendar.route,
+    -> Destination.Planner
+    Destination.AiConversation.route -> Destination.AiChat
+    Destination.ChangePassword.route -> Destination.Profile
+    else -> mainTabs.map { it.destination }.find { it.route == route }
+}
+
+/**
  * The post-authentication app shell: a bottom-nav Scaffold hosting its own
  * nested [NavHost], independent of the outer auth→main transition — the
  * standard Compose Navigation pattern for a bottom-nav-owned back stack.
@@ -53,7 +73,7 @@ fun MainScreen(
 ) {
     val navController = rememberNavController()
     val currentBackStackEntry by navController.currentBackStackEntryAsState()
-    val currentRoute = currentBackStackEntry?.destination?.route
+    val currentTab = mainTabFor(currentBackStackEntry?.destination?.route)
 
     PushSetupEffect()
     TimezoneSyncEffect()
@@ -66,8 +86,8 @@ fun MainScreen(
                     AppBottomNavigationItem(
                         label = tab.label,
                         icon = tab.icon,
-                        selected = currentRoute == tab.destination.route,
-                        onClick = { navController.navigateToMainTab(tab.destination.route) },
+                        selected = currentTab == tab.destination,
+                        onClick = { navController.selectMainTab(tab.destination, currentTab) },
                     )
                 },
             )

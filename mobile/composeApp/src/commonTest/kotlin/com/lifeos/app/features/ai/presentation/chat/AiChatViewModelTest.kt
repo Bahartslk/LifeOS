@@ -7,6 +7,7 @@ import com.lifeos.app.features.ai.domain.model.ChatRole
 import com.lifeos.app.features.ai.domain.model.ChatTurn
 import com.lifeos.app.features.ai.domain.repository.ChatRepository
 import com.lifeos.app.features.ai.domain.usecase.AddSuggestedTaskUseCase
+import com.lifeos.app.features.ai.domain.usecase.GetRemainingChatMessagesUseCase
 import com.lifeos.app.features.ai.domain.usecase.SendChatMessageUseCase
 import com.lifeos.app.features.ai.presentation.AiAssistantStrings
 import com.lifeos.app.features.planner.domain.model.TaskDraft
@@ -43,15 +44,18 @@ class AiChatViewModelTest {
     @BeforeTest
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
-        viewModel = AiChatViewModel(
-            sendChatMessage = SendChatMessageUseCase(repository),
-            addSuggestedTask = AddSuggestedTaskUseCase(
-                createTask = CreateTaskUseCase(planner),
-                clock = fixedClock("2026-12-20T12:00:00Z"),
-                timeZone = { TimeZone.UTC },
-            ),
-        )
+        viewModel = createViewModel()
     }
+
+    private fun createViewModel() = AiChatViewModel(
+        sendChatMessage = SendChatMessageUseCase(repository),
+        getRemainingMessages = GetRemainingChatMessagesUseCase(repository),
+        addSuggestedTask = AddSuggestedTaskUseCase(
+            createTask = CreateTaskUseCase(planner),
+            clock = fixedClock("2026-12-20T12:00:00Z"),
+            timeZone = { TimeZone.UTC },
+        ),
+    )
 
     @AfterTest
     fun tearDown() {
@@ -79,6 +83,53 @@ class AiChatViewModelTest {
         assertFalse(state.isSending)
         assertNull(state.errorMessage)
         assertEquals(emptyList(), repository.requests.single().history)
+    }
+
+    @Test
+    fun opening_showsTheRemainingMessages_withoutSendingOne() = runTest {
+        repository.remaining = Result.success(3)
+
+        val state = createViewModel().uiState.value
+
+        assertEquals(3, state.remainingMessages)
+        assertFalse(state.isLimitReached)
+        assertTrue(repository.requests.isEmpty())
+    }
+
+    @Test
+    fun opening_withNothingLeft_closesTheInput() = runTest {
+        repository.remaining = Result.success(0)
+
+        val viewModel = createViewModel()
+        viewModel.onEvent(AiChatEvent.SuggestionClicked("Soru"))
+
+        assertTrue(viewModel.uiState.value.isLimitReached)
+        assertTrue(repository.requests.isEmpty())
+    }
+
+    @Test
+    fun opening_whenTheCountFails_staysUsable_withoutACountOrAnError() = runTest {
+        repository.remaining = Result.failure(Exception("404 from an older backend"))
+        repository.results += Result.success(ChatReply("Cevap", remainingMessages = 4))
+
+        val viewModel = createViewModel()
+        assertEquals(AiChatUiState(), viewModel.uiState.value)
+
+        viewModel.onEvent(AiChatEvent.SuggestionClicked("Soru"))
+        assertEquals(4, viewModel.uiState.value.remainingMessages)
+    }
+
+    @Test
+    fun aLateCount_neverReplacesTheOneFromAReply() = runTest {
+        repository.remaining = Result.success(5)
+        repository.remainingGate = CompletableDeferred()
+        repository.results += Result.success(ChatReply("Cevap", remainingMessages = 4))
+
+        val viewModel = createViewModel()
+        viewModel.onEvent(AiChatEvent.SuggestionClicked("Soru"))
+        repository.remainingGate?.complete(Unit)
+
+        assertEquals(4, viewModel.uiState.value.remainingMessages)
     }
 
     @Test
@@ -288,6 +339,13 @@ class AiChatViewModelTest {
         val requests = mutableListOf<Request>()
         val results = ArrayDeque<Result<ChatReply>>()
         var gate: CompletableDeferred<Unit>? = null
+        var remaining: Result<Int> = Result.failure(Exception("not set"))
+        var remainingGate: CompletableDeferred<Unit>? = null
+
+        override suspend fun getRemainingMessages(): Result<Int> {
+            remainingGate?.await()
+            return remaining
+        }
 
         override suspend fun sendMessage(message: String, history: List<ChatTurn>): Result<ChatReply> {
             requests += Request(message, history)

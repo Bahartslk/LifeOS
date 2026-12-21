@@ -77,7 +77,6 @@ private fun TaskHeaderPreview() {
                 category = TaskCategory.WORK,
                 status = TaskStatus.TODO,
                 source = TaskSource.PLANNER,
-                tags = emptyList(),
                 reminderMinutesBefore = 10,
                 createdAt = LocalDate(2024, 10, 18),
             ),

@@ -151,7 +151,6 @@ class CreateTaskViewModelPastReminderTest {
             category = TaskCategory.WORK,
             status = TaskStatus.TODO,
             source = TaskSource.PLANNER,
-            tags = emptyList(),
             createdAt = LocalDate(2026, 11, 1),
             type = TaskType.MEETING,
             durationMinutes = null,

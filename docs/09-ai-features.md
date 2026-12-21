@@ -94,6 +94,7 @@ A short, **stateless** chat with the assistant: `POST /api/v1/ai/chat` with `{ m
 **On mobile** the chat is a separate "Sohbet" screen (`features/ai/presentation/chat`), opened from the AI Assistant tab ("Asistanla sohbet et") and from Home's "AI Asistanına Sor" quick action.
 
 - User and assistant messages appear as bubbles. The input has a 500-character limit with a counter; "Asistan yazıyor…" shows while a reply is on its way.
+- The messages left today show as soon as the chat opens (`GetRemainingChatMessagesUseCase`, `GET /ai/chat/usage`: no AI call, uses no message). With none left the input is closed from the start and the example questions are hidden. If the count can't be loaded it stays hidden and the chat still works; once a message is sent, only its reply updates the count.
 - The empty screen offers three example questions; tapping one sends it.
 - The conversation lives only in `AiChatViewModel`, for as long as the screen is open. `SendChatMessageUseCase` sends the last 8 successful turns with each message.
 - A suggested task appears as a card under the answer (`SuggestedTaskCard`) with its title, full date with weekday, time and reminder. "Ajandaya ekle" saves it through `AddSuggestedTaskUseCase` and Planner's `CreateTaskUseCase` (`MEDIUM` priority, `PERSONAL` category). The button then shows "Eklendi" and can't be used again; if saving fails, the card says so and the button can be tapped again. If the time, its reminder or the whole day has already passed, the app asks for confirmation first.

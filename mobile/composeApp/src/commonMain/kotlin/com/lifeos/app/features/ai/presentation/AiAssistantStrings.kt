@@ -20,23 +20,23 @@ internal object AiAssistantStrings {
 
     // Today's Tasks
     const val TODAY_TASKS_TITLE = "Bugünün Görevleri"
-    const val TODAY_TASKS_EMPTY = "Bugün için göreviniz yok."
+    const val TODAY_TASKS_EMPTY = "Bugün için görevin yok."
 
     // Upcoming Tasks
     const val UPCOMING_TASKS_TITLE = "Yaklaşan Görevler"
-    const val UPCOMING_TASKS_EMPTY = "Yaklaşan göreviniz yok."
+    const val UPCOMING_TASKS_EMPTY = "Yaklaşan görevin yok."
 
     // High Priority Tasks
     const val HIGH_PRIORITY_TITLE = "Yüksek Öncelikli Görevler"
-    const val HIGH_PRIORITY_EMPTY = "Yüksek öncelikli göreviniz yok."
+    const val HIGH_PRIORITY_EMPTY = "Yüksek öncelikli görevin yok."
 
     // Overdue Tasks
     const val OVERDUE_TITLE = "Gecikmiş Görevler"
-    const val OVERDUE_EMPTY = "Gecikmiş göreviniz yok. Harika gidiyorsunuz!"
+    const val OVERDUE_EMPTY = "Gecikmiş görevin yok. Harika gidiyorsun!"
 
     // Travel Tasks
     const val TRAVEL_TASKS_TITLE = "Seyahat Görevleri"
-    const val TRAVEL_TASKS_EMPTY = "Seyahatle ilgili göreviniz yok."
+    const val TRAVEL_TASKS_EMPTY = "Seyahatle ilgili görevin yok."
 
     // Actions
     const val ADD_TASK_ACTION = "Görev Ekle"
@@ -51,13 +51,13 @@ internal object AiAssistantStrings {
     const val BRIEF_PRIORITIES_TITLE = "Önerilen sıra"
     const val BRIEF_MOTIVATION_TITLE = "Günün motivasyonu"
     const val BRIEF_PARTIAL_MESSAGE = "Özetin bir kısmı alınamadı. Yenilemeyi deneyebilirsin."
-    const val BRIEF_ERROR_MESSAGE = "Günün özeti şu anda alınamadı. Lütfen biraz sonra tekrar deneyin."
+    const val BRIEF_ERROR_MESSAGE = "Günün özeti şu anda alınamadı. Lütfen biraz sonra tekrar dene."
     const val BRIEF_EMPTY_PRIORITIES = "Bugün için sıralanacak görev yok."
     const val AI_QUOTA_EXCEEDED_MESSAGE = "Bugünlük yapay zeka hakkın doldu, yarın tekrar dene."
     const val BRIEF_REMINDERS_TITLE = "Hatırlatma önerileri"
     const val REMINDER_ADD_ACTION = "Ajandaya ekle"
     const val REMINDER_ADDED_LABEL = "Eklendi"
-    const val REMINDER_ADD_ERROR_MESSAGE = "Hatırlatma ajandaya eklenemedi. Lütfen tekrar deneyin."
+    const val REMINDER_ADD_ERROR_MESSAGE = "Hatırlatma ajandaya eklenemedi. Lütfen tekrar dene."
 
     fun reminderDateLabel(date: String) = "Önerilen tarih: $date"
 
@@ -66,5 +66,5 @@ internal object AiAssistantStrings {
     fun reminderAddedDescription(title: String) = "$title ajandaya eklendi"
 
     // Screen states
-    const val LOAD_ERROR_MESSAGE = "Yapay zeka bağlamı yüklenemedi. Lütfen tekrar deneyin."
+    const val LOAD_ERROR_MESSAGE = "Yapay zeka bağlamı yüklenemedi. Lütfen tekrar dene."
 }

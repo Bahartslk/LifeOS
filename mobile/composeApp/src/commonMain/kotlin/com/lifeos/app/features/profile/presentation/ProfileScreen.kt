@@ -167,7 +167,6 @@ private fun ProfileContent(
         }
         item {
             AccountSection(
-                onSecurityClick = { onEvent(ProfileEvent.SecurityClicked) },
                 onChangePasswordClick = { onEvent(ProfileEvent.ChangePasswordClicked) },
             )
         }
@@ -175,9 +174,6 @@ private fun ProfileContent(
             PreferencesSection(
                 themeMode = uiState.themeMode,
                 onThemeModeSelected = { mode -> onEvent(ProfileEvent.AppearanceOptionSelected(mode)) },
-                onLanguageClick = { onEvent(ProfileEvent.LanguageClicked) },
-                onAiPreferencesClick = { onEvent(ProfileEvent.AiPreferencesClicked) },
-                onTravelPreferencesClick = { onEvent(ProfileEvent.TravelPreferencesClicked) },
             )
         }
         item {
@@ -190,10 +186,7 @@ private fun ProfileContent(
             )
         }
         item {
-            AboutSection(
-                onPrivacyPolicyClick = { onEvent(ProfileEvent.PrivacyPolicyClicked) },
-                onTermsOfServiceClick = { onEvent(ProfileEvent.TermsOfServiceClicked) },
-            )
+            AboutSection()
         }
         item {
             SessionSection(

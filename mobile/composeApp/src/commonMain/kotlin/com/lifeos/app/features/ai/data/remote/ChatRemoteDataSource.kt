@@ -4,8 +4,10 @@ import com.lifeos.app.core.network.ApiConfig
 import com.lifeos.app.core.network.dataOrThrow
 import com.lifeos.app.features.ai.data.dto.ChatRequestDto
 import com.lifeos.app.features.ai.data.dto.ChatResponseDto
+import com.lifeos.app.features.ai.data.dto.ChatUsageDto
 import io.ktor.client.HttpClient
 import io.ktor.client.plugins.timeout
+import io.ktor.client.request.get
 import io.ktor.client.request.parameter
 import io.ktor.client.request.post
 import io.ktor.client.request.setBody
@@ -30,6 +32,9 @@ class ChatRemoteDataSource(private val httpClient: HttpClient) {
             setBody(request)
             timeout { requestTimeoutMillis = AI_REQUEST_TIMEOUT_MILLIS }
         }.dataOrThrow()
+
+    /** Today's remaining messages; uses none of them up. */
+    suspend fun getUsage(): ChatUsageDto = httpClient.get("${ApiConfig.BASE_URL}/ai/chat/usage").dataOrThrow()
 
     private companion object {
         const val AI_REQUEST_TIMEOUT_MILLIS: Long = 60_000

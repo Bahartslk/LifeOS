@@ -56,19 +56,13 @@ sealed interface ProfileEvent {
     data class EditNameChanged(val value: String) : ProfileEvent
     data object EditNameSaved : ProfileEvent
     data object EditNameDismissed : ProfileEvent
-    data object SecurityClicked : ProfileEvent
     data object ChangePasswordClicked : ProfileEvent
     data class AppearanceOptionSelected(val mode: ThemeMode) : ProfileEvent
-    data object LanguageClicked : ProfileEvent
-    data object AiPreferencesClicked : ProfileEvent
-    data object TravelPreferencesClicked : ProfileEvent
     data class TaskRemindersToggled(val enabled: Boolean) : ProfileEvent
     data class DailySummaryToggled(val enabled: Boolean) : ProfileEvent
     data object OpenSystemNotificationSettingsClicked : ProfileEvent
     data object ScreenResumed : ProfileEvent
     data object NotificationPreferencesRetryClicked : ProfileEvent
-    data object PrivacyPolicyClicked : ProfileEvent
-    data object TermsOfServiceClicked : ProfileEvent
     data object LogoutClicked : ProfileEvent
     data object LogoutConfirmed : ProfileEvent
     data object LogoutDismissed : ProfileEvent

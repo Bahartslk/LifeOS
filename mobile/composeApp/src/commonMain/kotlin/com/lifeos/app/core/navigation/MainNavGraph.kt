@@ -28,8 +28,7 @@ import com.lifeos.app.features.travel.presentation.TravelRoute
  * back stack, not sixth/seventh bottom-nav items. Home Dashboard, Travel
  * (List, Detail, Create Travel AI), Planner Dashboard, and AI Assistant
  * (its Planner-backed context dashboard — no LLM provider wired yet), and
- * Profile (settings + real local theme persistence, everything else a
- * placeholder action) all register their real screens now, the same way
+ * Profile all register their real screens now, the same way
  * `features/auth/presentation/navigation/AuthNavGraph.kt` registers
  * Authentication's real screens.
  *
@@ -75,7 +74,6 @@ fun NavGraphBuilder.mainGraph(
             onNavigateToTaskDetail = { taskId ->
                 navController.navigate(Destination.TaskDetail.createRoute(taskId))
             },
-            onNavigateToCreateTask = { navController.navigate(Destination.CreateTask.route) },
         )
     }
     composable(Destination.CreateTravel.route) {
@@ -204,6 +202,22 @@ fun NavHostController.navigateToMainTab(route: String) {
         popUpTo(graph.findStartDestination().route!!) { saveState = true }
         launchSingleTop = true
         restoreState = true
+    }
+}
+
+/**
+ * A tap on the bottom bar. Tapping the tab that is already selected goes back
+ * from a sub-screen (e.g. Task Detail) to the tab's own screen; a plain
+ * [navigateToMainTab] would save the sub-screen and restore it right away.
+ * Home is always the bottom of the back stack, so it is popped to for the same
+ * reason. The tab being left keeps its state either way.
+ */
+fun NavHostController.selectMainTab(tab: Destination, currentTab: Destination?) {
+    when {
+        tab.route == graph.findStartDestination().route ->
+            popBackStack(tab.route, inclusive = false, saveState = true)
+        tab == currentTab && popBackStack(tab.route, inclusive = false) -> Unit
+        else -> navigateToMainTab(tab.route)
     }
 }
 

@@ -37,8 +37,7 @@ data class TaskChanges(
         /**
          * Compares the form's result ([edited], built exactly as for creating)
          * with the task it was filled from. Text is compared trimmed, so an
-         * untouched field never counts as changed. [CreateTaskRequest.tags] and
-         * [CreateTaskRequest.notes] have no backend columns and are ignored.
+         * untouched field never counts as changed.
          */
         fun between(original: Task, edited: CreateTaskRequest): TaskChanges = TaskChanges(
             title = edited.title.trim().takeIf { it != original.title.trim() },

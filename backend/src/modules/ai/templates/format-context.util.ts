@@ -52,9 +52,9 @@ export function formatTravelContext(travel: AiTravelContext): string {
   const itinerary = travel.upcomingItineraryItems.map(formatItineraryItem).join('\n') || '(none)';
   return [
     `Upcoming trips:\n${upcoming}`,
-    `Active trips:\n${active}`,
+    `Active trips (in progress today):\n${active}`,
     `Next destination: ${travel.nextDestination ?? '(none)'}`,
     `Upcoming itinerary items:\n${itinerary}`,
-    `Total trip count: ${travel.tripCount}.`,
+    `Total trip count (past and cancelled trips included): ${travel.tripCount}.`,
   ].join('\n\n');
 }
