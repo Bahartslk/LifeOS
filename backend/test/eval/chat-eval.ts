@@ -45,7 +45,7 @@ import {
  * module is loaded, so nothing can be written.
  *
  * Only one model is asked (no fallback), so a score belongs to one model. A
- * used-up quota stops the run. Unanswered messages are reported apart from
+ * used-up quota stops the run, and so do two failures in a row. Unanswered messages are reported apart from
  * wrong ones. Results are saved after every message in `test/eval/results/`.
  */
 
@@ -53,6 +53,8 @@ import {
 const PAUSE_MS = 13_000;
 /** A hard stop, whatever the code above it does. */
 const MAX_REQUESTS = EVAL_CASES.length;
+/** An overloaded model rarely recovers within a run, and every try costs a request. */
+const MAX_FAILURES_IN_A_ROW = 2;
 const GEMINI_HOST = 'generativelanguage.googleapis.com';
 const USER_ID = 'eval-user';
 
@@ -83,18 +85,21 @@ function fixClock(): void {
   });
 }
 
-/** Counts the requests that really go out, and refuses any other host. */
-function countRequests(): () => number {
-  let count = 0;
+/** Counts the requests that really go out, keeps the last HTTP status, and refuses any other host. */
+function watchRequests(): { count: number; lastStatus: number | null } {
+  const watched: { count: number; lastStatus: number | null } = { count: 0, lastStatus: null };
   const realFetch = globalThis.fetch;
-  globalThis.fetch = (input, init) => {
+  globalThis.fetch = async (input, init) => {
     const url = new URL(input instanceof Request ? input.url : input);
     if (url.hostname !== GEMINI_HOST) throw new Error(`Unexpected request to ${url.hostname}.`);
-    if (count >= MAX_REQUESTS) throw new Error(`Request limit of ${MAX_REQUESTS} reached.`);
-    count += 1;
-    return realFetch(input, init);
+    if (watched.count >= MAX_REQUESTS) throw new Error(`Request limit of ${MAX_REQUESTS} reached.`);
+    watched.count += 1;
+    watched.lastStatus = null;
+    const response = await realFetch(input, init);
+    watched.lastStatus = response.status;
+    return response;
   };
-  return () => count;
+  return watched;
 }
 
 const planner = {
@@ -219,7 +224,7 @@ async function main(): Promise<void> {
   process.env.AI_MODEL_FALLBACKS = modelName;
 
   fixClock();
-  const requests = countRequests();
+  const requests = watchRequests();
   const chat = await createChat();
 
   const folder = join(__dirname, 'results');
@@ -227,31 +232,37 @@ async function main(): Promise<void> {
   const file = join(folder, `${startedAt.replace(/[:.]/g, '-')}.json`);
   const results: Result[] = [];
   let quotaUsedUp = false;
+  let failuresInARow = 0;
 
   for (const [index, item] of cases.entries()) {
     if (index > 0) await new Promise((resolve) => setTimeout(resolve, PAUSE_MS));
     try {
       results.push(await runCase(chat, item));
+      failuresInARow = 0;
     } catch (error) {
       const { id, category, message } = item;
-      const why = error instanceof Error ? error.message : 'unknown error';
+      const status = requests.lastStatus ?? 'none';
+      const why = `HTTP ${status}: ${error instanceof Error ? error.message : 'unknown error'}`;
       results.push({ id, category, message, outcome: 'no answer', why });
+      failuresInARow += 1;
       quotaUsedUp = error instanceof ProviderRateLimitException;
     }
     const last = results[results.length - 1];
     console.log(`${last.id}. ${last.outcome} | ${last.message}${last.why ? ` | ${last.why}` : ''}`);
     writeFileSync(
       file,
-      JSON.stringify({ startedAt, model: modelName, requests: requests(), results }, null, 2),
+      JSON.stringify({ startedAt, model: modelName, requests: requests.count, results }, null, 2),
     );
-    if (quotaUsedUp) break;
+    if (quotaUsedUp || failuresInARow >= MAX_FAILURES_IN_A_ROW) break;
   }
 
   const count = (outcome: Outcome) => results.filter((r) => r.outcome === outcome).length;
-  console.log(`\nModel: ${modelName} | Gemini requests: ${requests()}`);
+  console.log(`\nModel: ${modelName} | Gemini requests: ${requests.count}`);
   console.log(`Correct: ${count('correct')} / ${count('correct') + count('wrong')} answered`);
   console.log(`No answer (not counted as wrong): ${count('no answer')}`);
-  if (quotaUsedUp) console.log(`Quota used up: ${cases.length - results.length} not asked.`);
+  console.log(
+    `Not asked: ${cases.length - results.length}${quotaUsedUp ? ' (quota used up)' : ''}`,
+  );
   console.log(`Saved: ${file}`);
 }
 
