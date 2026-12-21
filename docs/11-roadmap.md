@@ -31,7 +31,7 @@ As of 2026-12-21:
 | Phase | Status | Still open |
 | --- | --- | --- |
 | Phase 0 — Foundation | Done | — |
-| Phase 1 — MVP | Mostly done | Task lists (FR-PLANNER-02): the table exists, but there is no endpoint or screen. Editing and deleting a trip and its itinerary items (FR-TRAVEL-03, FR-TRAVEL-04) and changing the avatar (FR-PROFILE-02): the API supports them, the app has no screen. |
+| Phase 1 — MVP | Mostly done | Task lists (FR-PLANNER-02): the table exists, but there is no endpoint or screen. Adding, editing and removing single itinerary items (FR-TRAVEL-03) and changing the avatar (FR-PROFILE-02): the API supports them, the app has no screen. |
 | Phase 2 — AI Depth | Mostly done | AI conversation history (FR-AI-03). |
 | Phase 3 — Planning Intelligence | Mostly done | Viewing and ending single sessions (FR-PROFILE-05). |
 | Phase 4 — Polish & Scale | Started | Performance measurements, wider accessibility checks and other languages. |
@@ -40,7 +40,7 @@ Built beyond the original phases: meetings and their reminders, the 08:00 mornin
 
 The backend runs on Render and the Android app uses it. The iOS source sets exist but have not been built or tested.
 
-**Next, in this order:** tests on real Android phones and with a screen reader; an iOS build; encrypted storage for the session tokens on the phone; editing and deleting trips in the app; conversation history, repeating tasks and task lists; trip reminders.
+**Next, in this order:** tests on real Android phones and with a screen reader; an iOS build, with the session tokens in the Keychain; editing itinerary items in the app; conversation history, repeating tasks and task lists; trip reminders.
 
 ## Roadmap Overview
 

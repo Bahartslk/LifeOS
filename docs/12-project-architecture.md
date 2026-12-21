@@ -342,6 +342,16 @@ Refresh tokens are hashed differently: SHA-256, not bcrypt. A raw refresh token 
 - Local development uses a `.env` file excluded from version control; deployed environments source secrets from the hosting platform's secret storage.
 - The JWT signing key pair is rotatable independently of application deployment, so a compromised key can be revoked without a full redeploy.
 
+### Session Storage on the Phone
+
+The app keeps the session in DataStore. `AuthTokenLocalDataSource` passes both tokens through the common `SecretCipher` interface, bound per platform in `PlatformModule`:
+
+- **Android** (`AesGcmSecretCipher`): AES-256-GCM with a key generated in the Android Keystore, which the app can use but never read. No extra library is used.
+- **iOS** (`PlainSecretCipher`): the tokens are stored as they are, in the app's sandbox. A Keychain implementation is still to be written, together with the first iOS build.
+- **Update from an older version:** tokens stored readable are encrypted in place the first time they are read. The same DataStore key is overwritten, so no readable copy stays and the user remains signed in.
+- **Unreadable tokens** (key gone, value damaged): the session is cleared and the app opens Sign In.
+- **Backups:** `allowBackup` is off, and `data_extraction_rules.xml` excludes everything from cloud backup and from phone-to-phone transfer on Android 12 and later.
+
 ## Scalability & Production Readiness
 
 This section documents how the architecture evolves to serve a growing user base, mapped to the phases already defined in [11-roadmap.md](11-roadmap.md), so scaling work is planned rather than reactive.
@@ -392,7 +402,7 @@ Architecturally, each technology in [CLAUDE.md](../CLAUDE.md#tech-stack) maps to
 | NestJS API ↔ PostgreSQL | Bidirectional | Accessed only through repository implementations, via a connection pool at scale. |
 | NestJS API ↔ Gemini API | Outbound | Isolated to the AI module's `AiProvider` abstraction; no other module calls Gemini directly. |
 | NestJS API ↔ Swagger | Generated | Documentation is generated from controller/DTO annotations, not maintained by hand. |
-| `TravelModule` ↔ `PlannerModule` | Outbound (Travel calls Planner) | Sprint 16.0: `TravelModule` imports `PlannerModule` and `ItineraryService` injects `PlannerService` directly (exported for exactly this) — the same cross-module-service-injection pattern `AuthModule` established with `UsersModule`. Never repository-to-repository, and never a duplicate task model: an itinerary item optionally links to a real Planner `Task` (`source = TRAVEL`) via `ItineraryItem.taskId`, created/updated/deleted through `PlannerService`'s own methods. This is the template for any future module (e.g. AI) that needs to create Planner tasks. |
+| `TravelModule` ↔ `PlannerModule` | Outbound (Travel calls Planner) | Sprint 16.0: `TravelModule` imports `PlannerModule` and `ItineraryService` injects `PlannerService` directly (exported for exactly this) — the same cross-module-service-injection pattern `AuthModule` established with `UsersModule`. Never repository-to-repository, and never a duplicate task model: an itinerary item optionally links to a real Planner `Task` (`source = TRAVEL`) via `ItineraryItem.taskId`, created/updated/deleted through `PlannerService`'s own methods. `TravelService` injects it too, to move linked tasks when a trip's dates change. This is the template for any future module (e.g. AI) that needs to create Planner tasks. |
 
 ## Notes
 

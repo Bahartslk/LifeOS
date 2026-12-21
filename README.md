@@ -37,7 +37,7 @@ Projede iki ilke korunur:
 | **Ana Sayfa** | Bugünün görevleri, yaklaşan seyahat ve hızlı işlemler |
 | **Ajanda** | Görev ve toplantı ekleme, düzenleme, tamamlama, silme; takvim; öncelik ve kategori |
 | **Arama** | Bütün görevlerin başlık ve açıklamasında Türkçe harflere duyarlı arama; durum, kategori ve öncelik filtreleri |
-| **Seyahat** | Seyahat listesi ve detayları; formdan yapay zekâ ile günlük program, ipuçları, bütçe dağılımı ve valiz listesi |
+| **Seyahat** | Seyahat listesi ve detayları; ad, yer ve tarih düzenleme, silme; formdan yapay zekâ ile günlük program, ipuçları, bütçe dağılımı ve valiz listesi |
 | **AI Asistan** | Günün özeti ve önerilen sıra; sohbet; sohbetten onaylı görev ekleme; mesajı sesle yazma |
 | **Haftalık rapor** | Son 7 günün sayıları ve grafiği; istenirse kısa bir yapay zekâ yorumu |
 | **Bildirimler** | Görev ve toplantı hatırlatmaları, saat 08.00'de sabah özeti |
@@ -200,6 +200,7 @@ Ayrıntılar: [docs/09-ai-features.md](docs/09-ai-features.md)
 
 - **Şifreler** bcrypt ile özetlenir. Şifre sıfırlama kodları da özet olarak saklanır, 15 dakika geçerlidir ve birkaç yanlış denemeden sonra kapanır.
 - **Oturum:** Erişim anahtarı RS256 imzalı bir JWT'dir ve 15 dakika geçerlidir. Yenileme anahtarı her kullanımda değişir ve veritabanında yalnızca özeti durur. Eski bir yenileme anahtarı yeniden kullanılırsa o oturum tamamen kapatılır.
+- **Telefondaki oturum:** Android uygulaması erişim ve yenileme anahtarlarını AES-GCM ile şifreleyip saklar. Şifreleme anahtarı Android Keystore'dadır ve uygulama dışına çıkmaz. Kayıt çözülemezse oturum kapatılır ve giriş ekranı açılır. Uygulama verisi buluta yedeklenmez ve yeni telefona aktarılmaz.
 - **Veri ayrımı:** Her sorgu, giriş yapan kullanıcıya göre süzülür. Başkasının görevine veya seyahatine erişmek isteyen `404` alır.
 - **Yönetici yetkisi** her istekte veritabanından okunur. API üzerinden yönetici olunamaz. Panel, kullanıcıların görev ve seyahat içeriklerini göstermez, oturum anahtarlarını yalnızca bellekte tutar.
 - **İstek denetimi:** Beklenmeyen alanlar reddedilir. Giriş, kayıt ve şifre işlemlerinde IP başına istek sınırı vardır. Güvenlik başlıkları Helmet ile eklenir.
@@ -211,10 +212,10 @@ Ayrıntılar: [docs/09-ai-features.md](docs/09-ai-features.md)
 
 | Bölüm | Test sayısı | Komut |
 | --- | ---: | --- |
-| Backend, birim ve HTTP testleri | 750 | `npm test` |
-| Backend, uçtan uca testler | 22 | `npm run test:e2e` |
+| Backend, birim ve HTTP testleri | 754 | `npm test` |
+| Backend, uçtan uca testler | 26 | `npm run test:e2e` |
 | Yönetim paneli | 117 | `npm test` |
-| Mobil, birim testleri | 372 | `./gradlew :composeApp:testDebugUnitTest` |
+| Mobil, birim testleri | 400 | `./gradlew :composeApp:testDebugUnitTest` |
 
 Uçtan uca testler, API'yi gerçek bir PostgreSQL ve gerçek migration'larla çalıştırır. Kayıt, oturum yenileme, görev, Türkçe arama, haftalık rapor, seyahat, kullanıcılar arası veri ayrımı, yönetici yetkisi ve hesap silme akışlarını denetler. Gemini, e-posta ve bildirim servislerinin yerinde sahteleri vardır.
 
@@ -277,21 +278,20 @@ Testler, verisi yalnızca bellekte duran ayrı bir veritabanı kullanır; geliş
 
 ## Bilinen sınırlar
 
-- **iOS:** Ortak kod iOS'u da hedefler, ancak iOS uygulaması henüz derlenip denenmedi. Bildirimler ve sesle yazma yalnızca Android'dedir.
+- **iOS:** Ortak kod iOS'u da hedefler, ancak iOS uygulaması henüz derlenip denenmedi. Bildirimler ve sesle yazma yalnızca Android'dedir. Oturum anahtarları iOS'ta henüz şifrelenmez.
 - **İnternet gerekir:** Çevrimdışı kullanım yoktur.
 - **Canlı sunucu uyuyabilir:** Backend ücretsiz bir planda çalışır. Bir süre kullanılmayınca kapanır ve ilk istek yaklaşık bir dakika sürebilir. Sunucu uykudayken hatırlatmalar da gönderilmez.
 - **Yapay zekâ kotası:** Gemini'nin ücretsiz kotası dolarsa yapay zekâ özellikleri o gün için hata verebilir. Diğer bölümler çalışmaya devam eder.
 - **Henüz yok:** Sohbet geçmişi, görev listesi yönetimi, alt görevler, tekrarlayan görevler, paylaşım ve Google ile giriş.
-- **Oturum anahtarları** telefonda uygulamanın kendi alanında saklanır, ayrıca şifrelenmez.
-- **Seyahatler** uygulamadan henüz düzenlenemez ve silinemez. API bunu destekler, ekranı yoktur.
+- **Seyahat programı:** Günlük programın tek tek maddeleri uygulamadan düzenlenemez. Seyahatin yeri veya tarihi değişince yapay zekâ planı yeniden hazırlanmaz.
 - **Arama** en fazla 1000 sonuç gösterir.
 
 ## Gelecek planları
 
 1. Uygulamayı gerçek Android telefonlarda ve ekran okuyucuyla kapsamlı denemek
 2. iOS uygulamasını derleyip yayımlanabilir hale getirmek
-3. Oturum anahtarlarını telefonda şifreli saklamak
-4. Uygulamaya seyahat düzenleme ve silme eklemek
+3. iOS'ta oturum anahtarlarını Keychain ile korumak
+4. Seyahat programının maddelerini uygulamadan düzenlemek
 5. Sohbet geçmişi, tekrarlayan görevler ve görev listeleri
 6. Seyahat hatırlatmaları
 7. Mağaza yayını kararı verilirse gizlilik politikası sayfası ve web üzerinden hesap silme
