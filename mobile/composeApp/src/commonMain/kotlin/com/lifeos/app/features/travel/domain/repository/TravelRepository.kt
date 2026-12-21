@@ -25,10 +25,9 @@ import com.lifeos.app.features.travel.domain.model.UpdateTripRequest
  * already known client-side before saving; [com.lifeos.app.features.travel.presentation.CreateTripViewModel]
  * needs the real id to navigate to the newly created trip's detail screen.
  *
- * [updateTrip]/[deleteTrip] (Iteration 3's addition) have no UI trigger yet
- * — added purely to implement the backend capability, the same
- * capability-without-a-UI-hook precedent [com.lifeos.app.features.auth.domain.usecase.LogoutUseCase]
- * already established for Authentication.
+ * [updateTrip] fails with [com.lifeos.app.features.travel.domain.model.TripProgramOutsideDatesException]
+ * when the new dates would cut the trip's program and the request doesn't
+ * allow that. [deleteTrip] keeps the Planner tasks made from the trip.
  *
  * Generating a *new* draft is deliberately a separate concern — see
  * [com.lifeos.app.features.travel.domain.repository.TripGenerationRepository] —

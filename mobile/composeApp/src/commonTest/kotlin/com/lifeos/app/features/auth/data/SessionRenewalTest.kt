@@ -1,6 +1,7 @@
 package com.lifeos.app.features.auth.data
 
 import com.lifeos.app.core.network.HttpClientFactory
+import com.lifeos.app.core.storage.PlainSecretCipher
 import com.lifeos.app.core.storage.PreferencesStorage
 import com.lifeos.app.features.auth.data.local.AuthTokenLocalDataSource
 import com.lifeos.app.features.auth.data.remote.AuthRemoteDataSource
@@ -39,7 +40,7 @@ import kotlin.test.assertTrue
  */
 class SessionRenewalTest {
 
-    private val tokenLocalDataSource = AuthTokenLocalDataSource(PreferencesStorage(InMemoryPreferencesDataStore()))
+    private val tokenLocalDataSource = AuthTokenLocalDataSource(PreferencesStorage(InMemoryPreferencesDataStore()), PlainSecretCipher())
     private val sessionExpiry = SessionExpiryRepositoryImpl()
     private val recordedRequests = mutableListOf<HttpRequestData>()
     private var refreshHandler: MockRequestHandleScope.() -> HttpResponseData = {

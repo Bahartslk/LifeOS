@@ -40,6 +40,7 @@ private val mainTabs = listOf(
 internal fun mainTabFor(route: String?): Destination? = when (route) {
     Destination.WeeklyReport.route -> Destination.Dashboard
     Destination.TripDetail.route,
+    Destination.EditTrip.route,
     Destination.CreateTravel.route,
     -> Destination.Travel
     Destination.TaskDetail.route,

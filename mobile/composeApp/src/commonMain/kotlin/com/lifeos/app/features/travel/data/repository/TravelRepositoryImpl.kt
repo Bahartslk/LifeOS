@@ -6,11 +6,13 @@ import com.lifeos.app.features.travel.data.mapper.toCreateDto
 import com.lifeos.app.features.travel.data.mapper.toDomain
 import com.lifeos.app.features.travel.data.mapper.toTravelListData
 import com.lifeos.app.features.travel.data.mapper.toTripDetail
+import com.lifeos.app.features.travel.data.TripCoverImages
 import com.lifeos.app.features.travel.data.remote.TravelRemoteDataSource
 import com.lifeos.app.features.travel.domain.model.TravelListData
 import com.lifeos.app.features.travel.domain.model.TripDetail
 import com.lifeos.app.features.travel.domain.model.TripDraft
 import com.lifeos.app.features.travel.domain.model.TripNotFoundException
+import com.lifeos.app.features.travel.domain.model.TripProgramOutsideDatesException
 import com.lifeos.app.features.travel.domain.model.UpdateTripRequest
 import com.lifeos.app.features.travel.domain.repository.TravelRepository
 import io.ktor.http.HttpStatusCode
@@ -59,10 +61,14 @@ class TravelRepositoryImpl(
     }
 
     override suspend fun updateTrip(tripId: String, request: UpdateTripRequest): Result<Unit> = try {
-        remoteDataSource.updateTrip(tripId, request)
+        // The stock photo belongs to the city, so it changes with it.
+        val coverImageUrl = request.coverImageUrl ?: request.destination?.let(TripCoverImages::forCity)
+        remoteDataSource.updateTrip(tripId, request.copy(coverImageUrl = coverImageUrl))
         Result.success(Unit)
     } catch (e: ApiException) {
-        Result.failure(e.toDomainOrSelf(tripId))
+        Result.failure(
+            if (e.code == PROGRAM_OUTSIDE_DATES) TripProgramOutsideDatesException() else e.toDomainOrSelf(tripId),
+        )
     } catch (e: Exception) {
         Result.failure(e)
     }
@@ -79,4 +85,9 @@ class TravelRepositoryImpl(
     /** A 404 from any per-trip endpoint means "not this caller's trip" — surfaced as [TripNotFoundException]. */
     private fun ApiException.toDomainOrSelf(tripId: String): Exception =
         if (statusCode == HttpStatusCode.NotFound.value) TripNotFoundException(tripId) else this
+
+    private companion object {
+        /** The backend's `code` when the new dates would cut the program. */
+        const val PROGRAM_OUTSIDE_DATES = "TRIP_ITINERARY_OUTSIDE_DATES"
+    }
 }

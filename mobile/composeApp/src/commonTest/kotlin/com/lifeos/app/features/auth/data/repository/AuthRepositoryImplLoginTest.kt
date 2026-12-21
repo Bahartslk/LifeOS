@@ -3,6 +3,7 @@ package com.lifeos.app.features.auth.data.repository
 import com.lifeos.app.core.network.AuthTokenProvider
 import com.lifeos.app.core.network.BearerTokenCache
 import com.lifeos.app.core.network.HttpClientFactory
+import com.lifeos.app.core.storage.PlainSecretCipher
 import com.lifeos.app.core.storage.PreferencesStorage
 import com.lifeos.app.features.auth.data.local.AuthTokenLocalDataSource
 import com.lifeos.app.features.auth.data.remote.AuthRemoteDataSource
@@ -20,7 +21,7 @@ import kotlin.test.assertEquals
 
 class AuthRepositoryImplLoginTest {
 
-    private val tokenLocalDataSource = AuthTokenLocalDataSource(PreferencesStorage(InMemoryPreferencesDataStore()))
+    private val tokenLocalDataSource = AuthTokenLocalDataSource(PreferencesStorage(InMemoryPreferencesDataStore()), PlainSecretCipher())
     private val recordedRequests = mutableListOf<HttpRequestData>()
 
     private val engine = MockEngine { request ->

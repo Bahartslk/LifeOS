@@ -160,7 +160,7 @@ erDiagram
 ## Relationships
 
 - A `user` has many `trips`, `task_lists`, `tasks`, `refresh_tokens`, `password_reset_codes`, `ai_chat_usage`, `ai_trip_plan_usage` and `ai_weekly_comment_usage` rows (one per day), and `ai_conversations`.
-- A `trip` has many `itinerary_items`; soft-deleting a trip does not delete its itinerary items, so a restored trip retains its itinerary.
+- A `trip` has many `itinerary_items`; soft-deleting a trip does not delete its itinerary items, so a restored trip retains its itinerary. The Planner tasks linked to those items are not touched either.
 - A `task_list` has many `tasks`. `tasks.task_list_id` is nullable — a task may exist without belonging to any list (FR-PLANNER-01), and deleting a list detaches rather than deletes its tasks.
 - An `ai_conversation` has many `ai_messages`, ordered by `created_at`.
 - All ownership foreign keys (`user_id`) enforce that a user can only ever access their own records, per [08-non-functional-requirements.md](08-non-functional-requirements.md#security) and the repository-level ownership filtering defined in [12-project-architecture.md](12-project-architecture.md#repository-pattern-backend).

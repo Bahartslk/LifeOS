@@ -7,8 +7,11 @@ import com.lifeos.app.features.ai.domain.model.AiQuotaExceededException
 import com.lifeos.app.features.travel.data.remote.TravelRemoteDataSource
 import com.lifeos.app.features.travel.data.remote.TripGenerationRemoteDataSource
 import com.lifeos.app.features.travel.domain.model.DayPeriod
+import com.lifeos.app.features.travel.domain.model.TripNotFoundException
 import com.lifeos.app.features.travel.domain.model.TripPlanLimitReachedException
+import com.lifeos.app.features.travel.domain.model.TripProgramOutsideDatesException
 import com.lifeos.app.features.travel.domain.model.TripStatus
+import com.lifeos.app.features.travel.domain.model.UpdateTripRequest
 import com.lifeos.app.features.travel.testDraft
 import com.lifeos.app.features.travel.testRequest
 import io.ktor.client.engine.mock.MockEngine
@@ -18,6 +21,7 @@ import io.ktor.client.plugins.HttpTimeoutCapability
 import io.ktor.client.request.HttpRequestData
 import io.ktor.client.request.HttpResponseData
 import io.ktor.http.HttpHeaders
+import io.ktor.http.HttpMethod
 import io.ktor.http.HttpStatusCode
 import io.ktor.http.content.OutgoingContent
 import io.ktor.http.encodedPath
@@ -251,6 +255,56 @@ class TravelRepositoriesTest {
         }
 
         assertEquals(listOf("task-1"), travel.getTripDetail("trip-1").getOrThrow().linkedTaskIds)
+    }
+
+    @Test
+    fun tripDetail_hasWhatTheEditFormNeeds() = runTest {
+        respondTo = { request ->
+            val isItinerary = request.url.encodedPath.endsWith("/itinerary")
+            respondJson(if (isItinerary) """{"data":[]}""" else """{"data":${tripJson()}}""")
+        }
+
+        val detail = travel.getTripDetail("trip-1").getOrThrow()
+
+        assertEquals("t", detail.title)
+        assertEquals(LocalDate(2099, 2, 28) to LocalDate(2099, 3, 1), detail.startDate to detail.endDate)
+    }
+
+    @Test
+    fun updateTrip_sendsOnlyTheChanges_andThePhotoOfANewCity() = runTest {
+        respondTo = { respondJson("""{"data":${tripJson()}}""") }
+
+        travel.updateTrip("trip-1", UpdateTripRequest(title = "Yeni", endDate = LocalDate(2099, 3, 4))).getOrThrow()
+        travel.updateTrip("trip-1", UpdateTripRequest(destination = "Paris", removeItineraryOutsideDates = true)).getOrThrow()
+
+        assertTrue(recordedRequests.all { it.method == HttpMethod.Patch && it.url.encodedPath.endsWith("/travel/trips/trip-1") })
+        val (first, second) = recordedRequests.map { it.jsonBody() }
+        assertEquals(Json.parseToJsonElement("""{"title":"Yeni","endDate":"2099-03-04"}"""), first)
+        assertEquals(setOf("destination", "coverImageUrl", "removeItineraryOutsideDates"), second.keys)
+        assertEquals("true", second.getValue("removeItineraryOutsideDates").jsonPrimitive.content)
+        assertTrue("photo-1502602898657" in second.getValue("coverImageUrl").jsonPrimitive.content)
+    }
+
+    @Test
+    fun updateTrip_tellsAProgramThatDoesNotFitFromAMissingTrip() = runTest {
+        val request = UpdateTripRequest(endDate = LocalDate(2099, 2, 28))
+
+        respondTo = { respondError(HttpStatusCode.Conflict, code = "TRIP_ITINERARY_OUTSIDE_DATES") }
+        assertIs<TripProgramOutsideDatesException>(travel.updateTrip("trip-1", request).exceptionOrNull())
+
+        respondTo = { respondError(HttpStatusCode.NotFound) }
+        assertIs<TripNotFoundException>(travel.updateTrip("trip-1", request).exceptionOrNull())
+    }
+
+    @Test
+    fun deleteTrip_succeedsOnAnEmptyAnswer() = runTest {
+        respondTo = { respond("", HttpStatusCode.NoContent) }
+
+        travel.deleteTrip("trip-1").getOrThrow()
+
+        val request = recordedRequests.single()
+        assertEquals(HttpMethod.Delete, request.method)
+        assertTrue(request.url.encodedPath.endsWith("/travel/trips/trip-1"))
     }
 
     @Test

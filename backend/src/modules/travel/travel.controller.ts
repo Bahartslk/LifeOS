@@ -14,6 +14,7 @@ import {
 } from '@nestjs/common';
 import {
   ApiBearerAuth,
+  ApiConflictResponse,
   ApiNotFoundResponse,
   ApiOkResponse,
   ApiOperation,
@@ -86,8 +87,11 @@ export class TravelController {
   }
 
   @Patch('trips/:id')
-  @ApiOperation({ summary: 'Update a trip (partial)' })
+  @ApiOperation({ summary: 'Update a trip (partial); new dates move its program too' })
   @ApiOkResponse({ type: TripResponseDto })
+  @ApiConflictResponse({
+    description: "The program doesn't fit the new dates (code: TRIP_ITINERARY_OUTSIDE_DATES).",
+  })
   @ApiNotFoundResponse({ description: "Trip does not exist or isn't the caller's." })
   updateTrip(
     @CurrentUser() user: JwtPayload,

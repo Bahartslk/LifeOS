@@ -105,6 +105,35 @@ internal object TravelStrings {
     const val DETAIL_EMPTY_TITLE = "Seyahat bulunamadı"
     const val DETAIL_EMPTY_DESCRIPTION = "Bu seyahat kaldırılmış veya artık mevcut değil."
 
+    // Edit and delete
+    const val DETAIL_ACTION_EDIT = "Düzenle"
+    const val DETAIL_ACTION_DELETE = "Seyahati Sil"
+    const val DELETE_CONFIRMATION_TITLE = "Seyahati Sil"
+    const val DELETE_CONFIRMATION_MESSAGE =
+        "Seyahat, planı ve günlük programıyla birlikte silinir. Bu işlem geri alınamaz.\n\n" +
+            "Bu seyahate bağlı görevler silinmez, ajandanda kalır."
+    const val DELETE_CONFIRMATION_CONFIRM = "Sil"
+    const val DELETE_CONFIRMATION_DISMISS = "Vazgeç"
+    const val DELETE_ERROR_MESSAGE = "Seyahat silinemedi. Lütfen tekrar dene."
+
+    // --- Edit Trip ---
+
+    const val EDIT_TITLE = "Seyahati Düzenle"
+    const val EDIT_SUBTITLE = "Değiştirmek istediğin alanları güncelle."
+    const val EDIT_NAME_LABEL = "Seyahat Adı"
+    const val EDIT_DESTINATION_TITLE = "Gidilecek Yer"
+    const val EDIT_PROGRAM_HINT =
+        "Başlangıç tarihini değiştirirsen günlük program ve ona bağlı görevler de aynı sayıda gün kayar."
+    const val EDIT_AI_PLAN_HINT = "AI planı yeniden hazırlanmaz, öneriler aynı kalır."
+    const val EDIT_NAME_REQUIRED_MESSAGE = "Seyahate bir ad yaz."
+    const val EDIT_LOAD_ERROR_MESSAGE = "Seyahat düzenleme için yüklenemedi."
+    const val EDIT_SAVE_ERROR_MESSAGE = "Değişiklikler kaydedilemedi. Lütfen tekrar dene."
+    const val SHORTEN_CONFIRMATION_TITLE = "Program Kısalacak"
+    fun shortenConfirmationMessage(dayCount: Int): String =
+        "Yeni tarihlerle seyahat $dayCount gün sürüyor. Günlük programın $dayCount. günden sonrası " +
+            "kalıcı olarak silinir.\n\nSilinen günlere bağlı görevler ajandanda kalır."
+    const val SHORTEN_CONFIRMATION_CONFIRM = "Sil ve Kaydet"
+
     // --- Create Travel (AI) (create-travel.png) ---
 
     const val CREATE_TITLE = "AI Seyahat Planlayıcı"

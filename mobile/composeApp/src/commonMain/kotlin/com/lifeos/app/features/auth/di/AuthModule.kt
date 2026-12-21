@@ -48,7 +48,7 @@ import org.koin.dsl.module
  */
 val authModule: Module = module {
     // Data sources
-    single { AuthTokenLocalDataSource(preferencesStorage = get()) }
+    single { AuthTokenLocalDataSource(preferencesStorage = get(), cipher = get()) }
     single { OnboardingLocalDataSource(preferencesStorage = get()) }
 
     // A second, unauthenticated HttpClient for this feature's own remote

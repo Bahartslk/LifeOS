@@ -108,6 +108,9 @@ class FakeTravelDataSource {
 
     fun getTripDetail(): TripDetail = TripDetail(
         trip = upcomingTrip,
+        title = "Kapadokya Seyahati",
+        startDate = LocalDate(2026, 11, 12),
+        endDate = LocalDate(2026, 11, 13),
         aiSummary = summary,
         itinerary = itinerary,
         flight = null,

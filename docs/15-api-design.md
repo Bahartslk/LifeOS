@@ -261,6 +261,12 @@ Implemented in Sprint 16.0 (Travel Backend) under `/travel/...`, not the bare `/
 
 `PATCH` accepts neither. Trip responses include `aiPlan` and itinerary item responses `dayPeriod`, both `null` when there is none. `weatherTemperatureCelsius` and `windSpeedKmh` are deprecated and accepted only for older app versions.
 
+**Changing a trip's dates.** `PATCH /travel/trips/:id` keeps the program inside the trip, in one transaction:
+
+- Every itinerary item moves by as many days as `startDate` did, so day 1 stays day 1. A Planner task linked to a moved item gets the item's new date.
+- If items still fall outside the new dates, nothing is saved and the answer is `409` with `code: TRIP_ITINERARY_OUTSIDE_DATES`. Sending the same request with `removeItineraryOutsideDates: true` deletes those items for good and saves the rest.
+- Planner tasks linked to deleted items are kept. `DELETE /travel/trips/:id` keeps the trip's linked tasks too. (Deleting a single item with `DELETE /travel/itinerary/:id` does delete its task.)
+
 `POST /api/v1/travel/trips/:id/ai-suggestions` (FR-TRAVEL-05) remains
 undelivered from this document's original spec — see
 [Travel AI Capabilities](#travel-ai-capabilities) below for what Sprint 20

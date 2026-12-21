@@ -54,8 +54,8 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 | Screen | Description |
 | --- | --- |
 | My Trips | List of the user's trips, grouped by status (upcoming, ongoing, past). The app works the status out from the dates: the backend keeps a trip `PLANNED`, so one that has started shows "Devam ediyor" and one that is over moves to "Anılar" as completed. The design's search, filters, trip options and archive are hidden: they are not built. |
-| Trip Details | Itinerary and details for a single trip, with the saved AI plan's summary, tips, budget split and packing list. Sections without data are hidden. "Seyahat Görevleri" lists only tasks linked to one of this trip's itinerary items (`itinerary_items.task_id`); without a link it is hidden. Sharing, booking, documents and notes are hidden: nothing saves them yet. |
-| Create / Edit Trip | Form to create a new trip or edit an existing one. Creating uses the AI trip planner: form, generated preview, then save (see [09-ai-features.md](09-ai-features.md#ai-trip-planner)). |
+| Trip Details | Itinerary and details for a single trip, with the saved AI plan's summary, tips, budget split and packing list. Sections without data are hidden. "Seyahat Görevleri" lists only tasks linked to one of this trip's itinerary items (`itinerary_items.task_id`); without a link it is hidden. Sharing, booking, documents and notes are hidden: nothing saves them yet. "Düzenle" opens Edit Trip. "Seyahati Sil" asks first, then returns to My Trips; Planner tasks linked to the trip are kept, and the question says so. |
+| Create / Edit Trip | Form to create a new trip or edit an existing one. Creating uses the AI trip planner: form, generated preview, then save (see [09-ai-features.md](09-ai-features.md#ai-trip-planner)). Editing changes the name, country, city and dates and never calls the AI. The program moves with the start date; when its last days don't fit the new dates, the app says they will be deleted and saves only after the user agrees. |
 | Itinerary Item Editor | Form to add or edit a single itinerary item within a trip. |
 
 ### Planner
@@ -96,8 +96,8 @@ The bottom bar keeps the tab a screen belongs to selected on its sub-screens too
 | AI Chat | AI Assistant | Dashboard, Trip Details, Task List | Send message, apply suggestion |
 | AI Conversation History | AI Assistant | AI Chat | Resume a past conversation |
 | My Trips | Travel | Dashboard, bottom navigation | Open trip, create trip |
-| Trip Details | Travel | My Trips, Dashboard | Add itinerary item, ask AI, edit trip |
-| Create / Edit Trip | Travel | My Trips | Save trip |
+| Trip Details | Travel | My Trips, Dashboard | Add itinerary item, ask AI, edit trip, delete trip |
+| Create / Edit Trip | Travel | My Trips, Trip Details | Save trip |
 | Itinerary Item Editor | Travel | Trip Details | Save itinerary item |
 | Task List | Planner | Dashboard, bottom navigation | Open task, create task, switch to calendar |
 | Calendar View | Planner | Task List | Open task, create task |

@@ -116,6 +116,9 @@ private fun periodFor(startTime: String?): DayPeriod {
  */
 fun TripDto.toTripDetail(itineraryItems: List<ItineraryItemDto>, today: LocalDate): TripDetail = TripDetail(
     trip = toDomain(today),
+    title = title,
+    startDate = LocalDate.parse(startDate),
+    endDate = LocalDate.parse(endDate),
     aiSummary = aiPlan?.let { AiTripSummary(highlightMessage = it.summary, travelTips = it.tips) },
     itinerary = itineraryItems.toItineraryDays(),
     flight = null,

@@ -8,13 +8,21 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SearchOff
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.lifeos.app.core.designsystem.components.AppOutlinedButton
+import com.lifeos.app.core.designsystem.components.AppSnackbarHost
+import com.lifeos.app.core.designsystem.components.ConfirmationDialog
 import com.lifeos.app.core.designsystem.components.EmptyState
 import com.lifeos.app.core.designsystem.components.ErrorView
 import com.lifeos.app.core.designsystem.components.SkeletonListContent
@@ -34,6 +42,7 @@ import com.lifeos.app.features.travel.presentation.sections.PackingChecklistSect
 import com.lifeos.app.features.travel.presentation.sections.TimelineSection
 import com.lifeos.app.features.travel.presentation.sections.TravelTasksSection
 import com.lifeos.app.features.travel.presentation.sections.TravelTipsSection
+import com.lifeos.app.features.travel.presentation.sections.TripActionsSection
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
 import org.koin.core.parameter.parametersOf
@@ -50,19 +59,36 @@ fun TravelDetailRoute(
     tripId: String,
     onNavigateBack: () -> Unit,
     onNavigateToTaskDetail: (String) -> Unit,
+    onNavigateToEdit: (String) -> Unit,
     viewModel: TravelDetailViewModel = koinViewModel(parameters = { parametersOf(tripId) }),
 ) {
     val uiState by viewModel.uiState.collectAsState()
+    val snackbarHostState = remember { SnackbarHostState() }
 
     CollectActions(viewModel.actions) { action ->
         when (action) {
             TravelDetailAction.NavigateBack -> onNavigateBack()
             is TravelDetailAction.NavigateToTaskDetail -> onNavigateToTaskDetail(action.taskId)
+            is TravelDetailAction.NavigateToEdit -> onNavigateToEdit(action.tripId)
+            is TravelDetailAction.ShowMessage -> snackbarHostState.showSnackbar(action.message)
         }
+    }
+
+    // Same ON_RESUME pattern as Task Detail, so an edit shows up on return.
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.onEvent(TravelDetailEvent.ScreenResumed)
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     TravelDetailScreen(
         uiState = uiState,
+        snackbarHostState = snackbarHostState,
         onEvent = viewModel::onEvent,
     )
 }
@@ -76,8 +102,11 @@ fun TravelDetailRoute(
 private fun TravelDetailScreen(
     uiState: TravelDetailUiState,
     onEvent: (TravelDetailEvent) -> Unit,
+    snackbarHostState: SnackbarHostState = remember { SnackbarHostState() },
 ) {
-    Scaffold { paddingValues ->
+    Scaffold(
+        snackbarHost = { AppSnackbarHost(snackbarHostState) },
+    ) { paddingValues ->
         when {
             uiState.isNotFound -> EmptyState(
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
@@ -108,6 +137,17 @@ private fun TravelDetailScreen(
             )
         }
     }
+
+    if (uiState.isDeleteConfirmationVisible) {
+        ConfirmationDialog(
+            title = TravelStrings.DELETE_CONFIRMATION_TITLE,
+            message = TravelStrings.DELETE_CONFIRMATION_MESSAGE,
+            confirmLabel = TravelStrings.DELETE_CONFIRMATION_CONFIRM,
+            dismissLabel = TravelStrings.DELETE_CONFIRMATION_DISMISS,
+            onConfirm = { onEvent(TravelDetailEvent.DeleteConfirmed) },
+            onDismiss = { onEvent(TravelDetailEvent.DeleteDismissed) },
+        )
+    }
 }
 
 @Composable
@@ -121,6 +161,7 @@ private fun TravelDetailContent(
         item {
             HeroSection(
                 trip = detail.trip,
+                title = detail.title,
                 onBackClick = { onEvent(TravelDetailEvent.BackClicked) },
             )
         }
@@ -199,6 +240,15 @@ private fun TravelDetailContent(
                         onTaskClick = { taskId -> onEvent(TravelDetailEvent.TaskClicked(taskId)) },
                     )
                 }
+            }
+        }
+        item {
+            SectionSpacer(bottomPadding = LifeOSSpacing.xl) {
+                TripActionsSection(
+                    enabled = !uiState.isDeleting,
+                    onEditClick = { onEvent(TravelDetailEvent.EditClicked) },
+                    onDeleteClick = { onEvent(TravelDetailEvent.DeleteClicked) },
+                )
             }
         }
     }

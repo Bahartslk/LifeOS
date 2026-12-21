@@ -70,6 +70,13 @@ sealed interface Destination {
         fun createRoute(tripId: String): String = "travel/trip-detail/$tripId"
     }
 
+    /** "Edit Trip", opened from [TripDetail]. */
+    data object EditTrip : Destination {
+        override val route: String = "travel/edit/{tripId}"
+        const val ARG_TRIP_ID = "tripId"
+        fun createRoute(tripId: String): String = "travel/edit/$tripId"
+    }
+
     /** "Create Travel (AI)" — pushed onto the Travel tab's back stack, same as [TripDetail]. */
     data object CreateTravel : Destination {
         override val route: String = "travel/create"
