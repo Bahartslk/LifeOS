@@ -3,6 +3,13 @@ import { PrismaService } from '../../src/prisma/prisma.service';
 
 type Where = Record<string, unknown>;
 type OrderBy = Record<string, 'asc' | 'desc'>[];
+interface FindManyArgs {
+  where: Where;
+  orderBy?: OrderBy;
+  cursor?: { id: string };
+  skip?: number;
+  take?: number;
+}
 
 /** The owner of every task `buildTask` makes unless told otherwise. */
 export const TASK_OWNER_ID = 'user-1';
@@ -59,12 +66,14 @@ export function inMemoryTaskPrisma(tasks: Task[]): PrismaService {
 
   return {
     task: {
-      findMany: jest.fn(async ({ where, orderBy }: { where: Where; orderBy?: OrderBy }) =>
-        sort(
+      findMany: jest.fn(async ({ where, orderBy, cursor, skip = 0, take }: FindManyArgs) => {
+        const rows = sort(
           tasks.filter((task) => matches(task, where)),
           orderBy,
-        ),
-      ),
+        );
+        const start = cursor ? rows.findIndex((task) => task.id === cursor.id) + skip : 0;
+        return rows.slice(start, take === undefined ? undefined : start + take);
+      }),
       count: jest.fn(
         async ({ where }: { where: Where }) => tasks.filter((task) => matches(task, where)).length,
       ),

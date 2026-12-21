@@ -1,6 +1,16 @@
 import { ApiPropertyOptional } from '@nestjs/swagger';
-import { TaskPriority, TaskStatus } from '@prisma/client';
-import { IsEnum, IsIn, IsOptional, IsUUID, Matches } from 'class-validator';
+import { TaskCategory, TaskPriority, TaskStatus } from '@prisma/client';
+import { Transform } from 'class-transformer';
+import {
+  IsBoolean,
+  IsEnum,
+  IsIn,
+  IsOptional,
+  IsString,
+  IsUUID,
+  Matches,
+  MaxLength,
+} from 'class-validator';
 import { PaginationQueryDto } from '../../../common/dto/pagination-query.dto';
 import { DATE_PATTERN } from '../../../common/utils/date-time.util';
 
@@ -23,6 +33,32 @@ export class TaskQueryDto extends PaginationQueryDto {
   @IsOptional()
   @IsEnum(TaskPriority)
   priority?: TaskPriority;
+
+  @ApiPropertyOptional({ enum: TaskCategory })
+  @IsOptional()
+  @IsEnum(TaskCategory)
+  category?: TaskCategory;
+
+  @ApiPropertyOptional({
+    description:
+      '`true`: only finished tasks (`DONE`). `false`: only unfinished ones (`TODO` and `IN_PROGRESS`); with `dueBefore` set to yesterday these are the overdue tasks.',
+  })
+  @IsOptional()
+  // A query string is always text, and Boolean("false") would be true.
+  @Transform(({ value }) => (value === 'true' ? true : value === 'false' ? false : value))
+  @IsBoolean({ message: 'completed must be true or false.' })
+  completed?: boolean;
+
+  @ApiPropertyOptional({
+    maxLength: 100,
+    description:
+      'Text to find in the title or description, ignoring case by Turkish rules. Blank means no search.',
+  })
+  @IsOptional()
+  @Transform(({ value }) => (typeof value === 'string' ? value.trim() : value))
+  @IsString()
+  @MaxLength(100)
+  search?: string;
 
   @ApiPropertyOptional({ format: 'uuid' })
   @IsOptional()
