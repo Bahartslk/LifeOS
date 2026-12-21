@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { DATE_PATTERN, TIME_PATTERN } from '../../common/utils/date-time.util';
+import { DATE_PATTERN, isCalendarDate, TIME_PATTERN } from '../../common/utils/date-time.util';
 
 const MAX_TITLE_LENGTH = 200;
 const MAX_REMINDER_MINUTES = 1440;
@@ -17,12 +17,6 @@ export interface TaskSuggestion {
   time: string | null;
   /** Minutes before `time` (0 = at the time); null = no reminder. Always null without a time. */
   reminderMinutesBefore: number | null;
-}
-
-/** "2026-02-30" matches the pattern but is no real day. */
-function isCalendarDate(value: string): boolean {
-  const date = new Date(`${value}T00:00:00.000Z`);
-  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
 const TASK_SUGGESTION_SCHEMA = z

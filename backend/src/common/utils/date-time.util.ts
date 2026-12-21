@@ -21,6 +21,12 @@ export const DATE_PATTERN = /^\d{4}-\d{2}-\d{2}$/;
 /** 24-hour "HH:mm", validated by `@Matches` on every time-only DTO field across Planner and Travel. */
 export const TIME_PATTERN = /^([01]\d|2[0-3]):[0-5]\d$/;
 
+/** Whether `value` is a real day: "2026-02-30" matches `DATE_PATTERN` but is not one. */
+export function isCalendarDate(value: string): boolean {
+  const date = new Date(`${value}T00:00:00.000Z`);
+  return !Number.isNaN(date.getTime()) && date.toISOString().slice(0, 10) === value;
+}
+
 /** "YYYY-MM-DD" -> a `Date` at UTC midnight, the value Prisma expects for a `@db.Date` column. */
 export function toDbDate(dateStr: string): Date {
   return new Date(`${dateStr}T00:00:00.000Z`);
