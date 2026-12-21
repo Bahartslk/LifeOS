@@ -47,7 +47,7 @@ internal object PlannerStrings {
     // Upcoming Tasks — "Yaklaşan Önemli Tarihler"
     const val UPCOMING_TASKS_TITLE = "Yaklaşan Önemli Tarihler"
     const val UPCOMING_TASKS_EMPTY_TITLE = "Yaklaşan önemli bir tarih yok"
-    const val UPCOMING_TASKS_EMPTY_DESCRIPTION = "Yeni bir görev veya seyahat eklediğinde burada görünecek."
+    const val UPCOMING_TASKS_EMPTY_DESCRIPTION = "Yeni bir görev eklediğinde burada görünecek."
 
     // Quick Categories
     const val CATEGORIES_TITLE = "Hızlı Kategoriler"

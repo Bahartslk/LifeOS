@@ -36,6 +36,7 @@ internal object HomeStrings {
     const val QUICK_ACTION_NEW_TASK = "Yeni Görev"
     const val QUICK_ACTION_CREATE_TRIP = "Seyahat Oluştur"
     const val QUICK_ACTION_ASK_AI = "AI Asistanına Sor"
+    const val QUICK_ACTION_WEEKLY_REPORT = "Haftalık Rapor"
 
     // Overview — home.png "Overview" / "TASKS COMPLETED" / "PRODUCTIVITY SCORE"
     const val OVERVIEW_TITLE = "Genel Bakış"

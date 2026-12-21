@@ -97,10 +97,25 @@ export class TasksRepository {
     return this.prisma.task.findFirst({ where: { id, userId, deletedAt: null } });
   }
 
+  /**
+   * Every status change goes through here, so `completedAt` is kept here too:
+   * set when the task becomes `DONE`, cleared when it is anything else. A task
+   * that already is `DONE` keeps the time it has (or its null, for one finished
+   * before the column existed).
+   */
   async update(id: string, userId: string, data: UpdateTaskData): Promise<Task | null> {
+    const where = { id, userId, deletedAt: null };
+    if (data.status === TaskStatus.DONE) {
+      const completed = await this.prisma.task.updateMany({
+        where: { ...where, status: { not: TaskStatus.DONE } },
+        data: { ...data, completedAt: new Date() },
+      });
+      if (completed.count > 0) return this.findById(id, userId);
+    }
+    const reopens = data.status !== undefined && data.status !== TaskStatus.DONE;
     const result = await this.prisma.task.updateMany({
-      where: { id, userId, deletedAt: null },
-      data,
+      where,
+      data: reopens ? { ...data, completedAt: null } : data,
     });
     if (result.count === 0) return null;
     return this.findById(id, userId);
@@ -201,6 +216,20 @@ export class TasksRepository {
         status: { in: [TaskStatus.TODO, TaskStatus.IN_PROGRESS] },
       },
       orderBy: [{ dueDate: 'asc' }, { dueTime: 'asc' }, { createdAt: 'asc' }],
+    });
+  }
+
+  /** Finished tasks completed at or after `since`. Ones without a `completedAt` never match. */
+  findCompletedSince(userId: string, since: Date): Promise<Task[]> {
+    return this.prisma.task.findMany({
+      where: { userId, deletedAt: null, status: TaskStatus.DONE, completedAt: { gte: since } },
+    });
+  }
+
+  /** Every active task due from `from` to `to` (inclusive dates), any status. */
+  findDueBetween(userId: string, from: Date, to: Date): Promise<Task[]> {
+    return this.prisma.task.findMany({
+      where: { userId, deletedAt: null, dueDate: { gte: from, lte: to } },
     });
   }
 

@@ -39,7 +39,8 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 
 | Screen | Description |
 | --- | --- |
-| Dashboard | The main landing screen after sign-in; surfaces upcoming trips, today's tasks, and a daily highlight computed from them. Quick actions: "Yeni Görev", "Seyahat Oluştur", "AI Asistanına Sor". The design's "Not Oluştur" tile is hidden: no notes screen exists. |
+| Dashboard | The main landing screen after sign-in; surfaces upcoming trips, today's tasks, and a daily highlight computed from them. Quick actions: "Yeni Görev", "Seyahat Oluştur", "AI Asistanına Sor", "Haftalık Rapor". The design's "Not Oluştur" tile is hidden: no notes screen exists. |
+| Weekly Report | The last 7 days, today included: finished tasks and the difference from the 7 days before, tasks that were due (finished, overdue), a 7-day bar chart, and the finished tasks by category. An AI comment comes only on the tap of "AI yorumu al". The numbers refresh each time the screen comes to the front. Has loading, error and empty states. |
 
 ### AI Assistant
 
@@ -90,6 +91,7 @@ The bottom bar keeps the tab a screen belongs to selected on its sub-screens too
 | Forgot Password | Authentication | Sign In | Submit reset request |
 | Reset Password | Authentication | Reset link/code | Submit new password |
 | Dashboard | Home Dashboard | Sign In/Up success | Navigate to any module |
+| Weekly Report | Home Dashboard | Dashboard quick action | Get an AI comment |
 | AI Chat | AI Assistant | Dashboard, Trip Details, Task List | Send message, apply suggestion |
 | AI Conversation History | AI Assistant | AI Chat | Resume a past conversation |
 | My Trips | Travel | Dashboard, bottom navigation | Open trip, create trip |
@@ -127,6 +129,7 @@ flowchart LR
         Dashboard --- Profile[Profile Overview]
     end
 
+    Dashboard --> WeeklyReport[Weekly Report]
     Travel --> TripDetails[Trip Details] --> ItineraryEditor[Itinerary Item Editor]
     Planner --> TaskDetails[Task Details]
     Planner --> Calendar[Calendar View]

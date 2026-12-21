@@ -55,6 +55,7 @@ This document defines the functional requirements for each of LifeOS's six core 
 | FR-HOME-02 | The Dashboard displays the user's upcoming trip(s), if any. | Must |
 | FR-HOME-03 | The Dashboard surfaces an AI-curated highlight (e.g., a suggestion or reminder) sourced from the AI Assistant. | Should |
 | FR-HOME-04 | The Dashboard provides navigation entry points into Travel, Planner, AI Assistant, and Profile. | Must |
+| FR-HOME-05 | Users can open a weekly report of their last 7 days of tasks and ask for a short AI comment on it. | Should |
 
 ### AI Assistant
 

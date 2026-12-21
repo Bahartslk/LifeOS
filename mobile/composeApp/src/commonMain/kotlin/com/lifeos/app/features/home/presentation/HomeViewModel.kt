@@ -97,6 +97,7 @@ class HomeViewModel(
             HomeQuickAction.NEW_TASK -> sendAction(HomeAction.NavigateToCreateTask)
             HomeQuickAction.CREATE_TRIP -> sendAction(HomeAction.NavigateToTravel)
             HomeQuickAction.ASK_AI -> sendAction(HomeAction.NavigateToAiChat)
+            HomeQuickAction.WEEKLY_REPORT -> sendAction(HomeAction.NavigateToWeeklyReport)
         }
     }
 

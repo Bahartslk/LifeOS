@@ -55,6 +55,10 @@ and the `/api/v1/ai/...` API contract itself is unchanged since Sprint 18B
   Planner task (`source = TRAVEL`) via `PlannerModule`'s exported
   `PlannerService` — Travel never duplicates Planner's task logic. Same
   ownership model as Planner (404, never 403) — see `src/modules/travel/`.
+- `GET /api/v1/reports/weekly` and `POST /api/v1/reports/weekly/comment` —
+  the last 7 days of tasks, counted by code, and a short AI comment on those
+  numbers with its own daily limit. See `src/modules/weekly-report/` and
+  [docs/15-api-design.md](../docs/15-api-design.md#weekly-report).
 - `POST /api/v1/travel/ai/{trips/draft,itinerary,budget-analysis,packing-list,risk-analysis,tags}`
   (Sprint 20) — Travel's own AI capabilities, owned and registered by
   `TravelModule` itself (not `AiModule`), built on the exact same

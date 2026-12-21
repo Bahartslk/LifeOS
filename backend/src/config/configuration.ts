@@ -87,6 +87,8 @@ export interface AppConfig {
     chatDailyLimit: number;
     /** AI trip plans each user may generate per day (in their own time zone); read by `TripPlanService`. */
     tripPlanDailyLimit: number;
+    /** AI comments on the weekly report each user may get per day (in their own time zone); read by `WeeklyReportService`. */
+    weeklyCommentDailyLimit: number;
     /**
      * Raw `"feature=providerId"` pairs (e.g. `{ planner: "gemini", travel:
      * "openrouter" }`) — kept as a plain string map here since this config
@@ -196,6 +198,7 @@ export default (): AppConfig => ({
     retryCount: parseInt(process.env.AI_RETRY_COUNT ?? '2', 10),
     chatDailyLimit: parseInt(process.env.AI_CHAT_DAILY_LIMIT ?? '5', 10),
     tripPlanDailyLimit: parseInt(process.env.AI_TRIP_PLAN_DAILY_LIMIT ?? '3', 10),
+    weeklyCommentDailyLimit: parseInt(process.env.AI_WEEKLY_COMMENT_DAILY_LIMIT ?? '3', 10),
     featureProviderOverrides: parseKeyValueMap(process.env.AI_FEATURE_PROVIDER_OVERRIDES),
   },
 });

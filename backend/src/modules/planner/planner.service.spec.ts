@@ -1,117 +1,15 @@
-import { Task, TaskCategory, TaskPriority, TaskSource, TaskStatus, TaskType } from '@prisma/client';
-import { PrismaService } from '../../prisma/prisma.service';
+import { Task, TaskPriority, TaskSource, TaskStatus } from '@prisma/client';
+import {
+  buildTask as task,
+  inMemoryTaskPrisma,
+  TASK_OWNER_ID as USER_ID,
+} from '../../../test/support/in-memory-tasks';
 import { UsersService } from '../users/users.service';
 import { PlannerService } from './planner.service';
 import { TaskListsRepository } from './repositories/task-lists.repository';
 import { TasksRepository } from './repositories/tasks.repository';
 
-const USER_ID = 'user-1';
 const OTHER_USER_ID = 'user-2';
-
-type Where = Record<string, unknown>;
-type OrderBy = Record<string, 'asc' | 'desc'>[];
-
-/**
- * A minimal in-memory stand-in for `prisma.task`, evaluating exactly the
- * `where`/`orderBy` shapes `TasksRepository` uses (equality, `lt`/`gt`/
- * `gte`/`lte`, `in`, `null`). Lets these tests run the real
- * `TasksRepository` queries — so the overdue filter itself (status,
- * soft-delete, owner, date) is under test, not a hand-written mock of it.
- */
-function inMemoryPrisma(tasks: Task[]): PrismaService {
-  const matches = (task: Task, where: Where) =>
-    Object.entries(where).every(([field, condition]) => {
-      const value = (task as unknown as Record<string, unknown>)[field];
-      if (condition === null || condition instanceof Date || typeof condition !== 'object') {
-        return compare(value, condition) === 0;
-      }
-      const ops = condition as Record<string, unknown>;
-      return Object.entries(ops).every(([op, operand]) => {
-        switch (op) {
-          case 'lt':
-            return compare(value, operand) < 0;
-          case 'gt':
-            return compare(value, operand) > 0;
-          case 'gte':
-            return compare(value, operand) >= 0;
-          case 'lte':
-            return compare(value, operand) <= 0;
-          case 'in':
-            return (operand as unknown[]).includes(value);
-          default:
-            throw new Error(`Unsupported operator in test double: ${op}`);
-        }
-      });
-    });
-
-  const sort = (rows: Task[], orderBy: OrderBy = []) =>
-    [...rows].sort((a, b) => {
-      for (const clause of orderBy) {
-        const [field, direction] = Object.entries(clause)[0];
-        const av = (a as unknown as Record<string, unknown>)[field];
-        const bv = (b as unknown as Record<string, unknown>)[field];
-        // PostgreSQL puts NULLs last in ascending order.
-        if (av === null && bv !== null) return 1;
-        if (bv === null && av !== null) return -1;
-        const result = compare(av, bv) * (direction === 'desc' ? -1 : 1);
-        if (result !== 0) return result;
-      }
-      return 0;
-    });
-
-  return {
-    task: {
-      findMany: jest.fn(async ({ where, orderBy }: { where: Where; orderBy?: OrderBy }) =>
-        sort(
-          tasks.filter((task) => matches(task, where)),
-          orderBy,
-        ),
-      ),
-      count: jest.fn(
-        async ({ where }: { where: Where }) => tasks.filter((task) => matches(task, where)).length,
-      ),
-    },
-  } as unknown as PrismaService;
-}
-
-function compare(a: unknown, b: unknown): number {
-  const norm = (v: unknown) => (v instanceof Date ? v.getTime() : v);
-  const x = norm(a) as number | string | null;
-  const y = norm(b) as number | string | null;
-  if (x === y) return 0;
-  if (x === null || x === undefined) return -1;
-  if (y === null || y === undefined) return 1;
-  return x < y ? -1 : 1;
-}
-
-function task(
-  id: string,
-  dueDate: string,
-  overrides: Partial<Omit<Task, 'dueDate' | 'dueTime'>> & { dueTime?: string | null } = {},
-): Task {
-  const { dueTime, ...rest } = overrides;
-  return {
-    id,
-    userId: USER_ID,
-    taskListId: null,
-    title: id,
-    description: null,
-    dueDate: new Date(`${dueDate}T00:00:00.000Z`),
-    dueTime: dueTime ? new Date(`1970-01-01T${dueTime}:00.000Z`) : null,
-    priority: TaskPriority.MEDIUM,
-    category: TaskCategory.PERSONAL,
-    status: TaskStatus.TODO,
-    source: TaskSource.PLANNER,
-    type: TaskType.TASK,
-    durationMinutes: null,
-    location: null,
-    reminderMinutesBefore: null,
-    createdAt: new Date('2026-09-01T10:00:00.000Z'),
-    updatedAt: new Date('2026-09-01T10:00:00.000Z'),
-    deletedAt: null,
-    ...rest,
-  };
-}
 
 describe('PlannerService.getDashboard', () => {
   let getProfile: jest.Mock;
@@ -120,7 +18,7 @@ describe('PlannerService.getDashboard', () => {
     getProfile = jest.fn().mockResolvedValue({ timezone });
     const usersService = { getProfile } as unknown as UsersService;
     return new PlannerService(
-      new TasksRepository(inMemoryPrisma(tasks)),
+      new TasksRepository(inMemoryTaskPrisma(tasks)),
       {} as TaskListsRepository,
       usersService,
     );
@@ -323,5 +221,78 @@ describe('PlannerService.getDashboard', () => {
       dueTime: '14:30',
       status: TaskStatus.TODO,
     });
+  });
+});
+
+describe('PlannerService completedAt', () => {
+  const NOW = new Date('2026-12-21T09:00:00Z');
+  const EARLIER = new Date('2026-12-18T15:00:00Z');
+
+  beforeEach(() => jest.useFakeTimers({ now: NOW }));
+  afterEach(() => jest.useRealTimers());
+
+  function serviceWith(row: Task): PlannerService {
+    return new PlannerService(
+      new TasksRepository(inMemoryTaskPrisma([row])),
+      {} as TaskListsRepository,
+      {} as UsersService,
+    );
+  }
+
+  it.each([TaskStatus.TODO, TaskStatus.IN_PROGRESS])(
+    'is set when a %s task is completed, on both routes',
+    async (status) => {
+      const viaComplete = task('t', '2026-12-21', { status });
+      await serviceWith(viaComplete).markComplete(USER_ID, 't');
+      expect(viaComplete).toMatchObject({ status: TaskStatus.DONE, completedAt: NOW });
+
+      const viaUpdate = task('t', '2026-12-21', { status });
+      await serviceWith(viaUpdate).updateTask(USER_ID, 't', {
+        status: TaskStatus.DONE,
+        title: 'Yeni ad',
+      });
+      expect(viaUpdate).toMatchObject({
+        status: TaskStatus.DONE,
+        completedAt: NOW,
+        title: 'Yeni ad',
+      });
+    },
+  );
+
+  it.each([[EARLIER], [null]])('completing a finished task again keeps %s', async (completedAt) => {
+    const row = task('t', '2026-12-18', { status: TaskStatus.DONE, completedAt });
+    const service = serviceWith(row);
+
+    await service.markComplete(USER_ID, 't');
+    await service.updateTask(USER_ID, 't', { status: TaskStatus.DONE, title: 'Yeni ad' });
+
+    expect(row).toMatchObject({ status: TaskStatus.DONE, completedAt, title: 'Yeni ad' });
+  });
+
+  it('is cleared when the task is reopened, on both routes', async () => {
+    const done = { status: TaskStatus.DONE, completedAt: EARLIER };
+    const viaIncomplete = task('t', '2026-12-18', done);
+    await serviceWith(viaIncomplete).markIncomplete(USER_ID, 't');
+    expect(viaIncomplete).toMatchObject({ status: TaskStatus.TODO, completedAt: null });
+
+    const viaUpdate = task('t', '2026-12-18', done);
+    await serviceWith(viaUpdate).updateTask(USER_ID, 't', { status: TaskStatus.IN_PROGRESS });
+    expect(viaUpdate).toMatchObject({ status: TaskStatus.IN_PROGRESS, completedAt: null });
+  });
+
+  it('is untouched by an edit that does not change the status', async () => {
+    const row = task('t', '2026-12-18', { status: TaskStatus.DONE, completedAt: EARLIER });
+
+    await serviceWith(row).updateTask(USER_ID, 't', { title: 'Yeni ad' });
+
+    expect(row.completedAt).toEqual(EARLIER);
+  });
+
+  it("never completes another user's task", async () => {
+    const row = task('t', '2026-12-21', { userId: OTHER_USER_ID });
+
+    await expect(serviceWith(row).markComplete(USER_ID, 't')).rejects.toThrow('Task not found.');
+
+    expect(row).toMatchObject({ status: TaskStatus.TODO, completedAt: null });
   });
 });

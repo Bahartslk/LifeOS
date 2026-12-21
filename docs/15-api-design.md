@@ -89,7 +89,7 @@ A forgotten password is reset with a 6-digit code sent by email (FR-AUTH-04).
 
 **Time zone rule** (`timezone` in `PATCH /users/me` and `PATCH /users/preferences`): any IANA time zone name the server's `Intl` knows, up to 64 characters. That includes aliases such as `UTC`, `Etc/UTC` and `GMT`, and names with more than one slash such as `America/Argentina/Buenos_Aires`. UTC offsets (`+03:00`, `GMT+03:00`) and unknown names are a `400`. The value is stored as sent; every server-side use (the user's "today", the chat limit day, the AI prompt date) goes through `Intl`, which understands the aliases.
 
-`DELETE /users/me` permanently deletes the caller's account and **all** of its data: tasks, task lists, trips and their itinerary items, sessions (refresh tokens) and the AI usage counters (`ai_chat_usage`, `ai_trip_plan_usage`). It is a hard delete through the database's `ON DELETE CASCADE` rules (see [14-database-design.md](14-database-design.md#foreign-keys-and-cascade-rules)), so the email can be used for a new sign-up afterwards.
+`DELETE /users/me` permanently deletes the caller's account and **all** of its data: tasks, task lists, trips and their itinerary items, sessions (refresh tokens) and the AI usage counters (`ai_chat_usage`, `ai_trip_plan_usage`, `ai_weekly_comment_usage`). It is a hard delete through the database's `ON DELETE CASCADE` rules (see [14-database-design.md](14-database-design.md#foreign-keys-and-cascade-rules)), so the email can be used for a new sign-up afterwards.
 
 - **Body:** `{ "password": string }`, the current password, to confirm. Unknown fields → `400`.
 - **Responses:** `200 { "success": true }`; `400` missing or empty password; `401` no or invalid token; **`403` wrong password** (nothing is deleted; `403`, not `401`, because the session itself is valid and a `401` would make clients try to refresh their token); `404` the account no longer exists.
@@ -567,6 +567,30 @@ Sprint 18B.5 built) before any response is ever sent.
 
 `POST /ai/chat` is a short, stateless chat turn (FR-AI-01, FR-AI-02; see [09-ai-features.md](09-ai-features.md#ai-chat)). `message` is 1–500 characters; `history` holds at most 8 earlier turns, oldest first, each up to 2,000 characters. The response is `{ reply, remainingMessages, suggestion }`: the assistant's short Turkish reply, how many messages the user can still send today, and a task or meeting to offer for approval, or `null`. Nothing is created, changed or stored: the app saves an approved suggestion itself with `POST /planner/tasks`. `suggestion` is `{ type: "TASK" | "MEETING", title, date: "YYYY-MM-DD", time: "HH:mm" | null, reminderMinutesBefore: number | null }`, checked by the server (an invalid one becomes `null` and the reply is kept). The optional query parameter `suggestions=true` says the app can show one; without it `suggestion` is always `null`, so app versions that predate it keep working. Each user may send `AI_CHAT_DAILY_LIMIT` messages a day (default 5), counted in the user's own time zone; once they are used up the endpoint answers `429` with `code: "CHAT_DAILY_LIMIT_REACHED"` (see [Error Handling](#error-handling)). A failed AI call does not use up a message. Provider errors are the same as every AI capability's (`429` without a `code` when the AI quota is used up, `502`, `503`).
 
+### Weekly report
+
+| Method | Path | Requirement | Auth Required |
+| --- | --- | --- | --- |
+| GET | `/api/v1/reports/weekly` | FR-HOME-05 | Yes |
+| POST | `/api/v1/reports/weekly/comment` | FR-HOME-05 | Yes |
+
+`GET /reports/weekly` covers the caller's last 7 days, today included, in the user's own time zone. Deleted tasks are never counted, and no AI is called.
+
+| Field | Meaning |
+| --- | --- |
+| `days` | 7 entries `{ date: "YYYY-MM-DD", completedCount }`, oldest first; a day without a finished task has `0` |
+| `completedCount` | Tasks finished in the 7 days, by `tasks.completed_at` |
+| `completedDifference` | `completedCount` minus the same count for the 7 days before |
+| `dueCount` | Tasks whose due date is in the 7 days |
+| `dueCompletedCount` | Of those, the finished ones, whenever they were finished |
+| `dueOverdueCount` | Of those, the unfinished ones due before today |
+| `categories` | `{ category, completedCount }` for the finished tasks, most first; only categories that have one |
+| `canComment` | Whether there is enough data for an AI comment |
+
+A task finished before `completed_at` existed has no completion time, so it is not in `completedCount`, `days` or `categories`; it still counts in `dueCompletedCount`.
+
+`POST /reports/weekly/comment` has no body and returns `{ comment, suggestion, remainingComments }` (see [09-ai-features.md](09-ai-features.md#weekly-report-comment)). With too little data both texts are `null`, the AI isn't called and nothing is used up. Each user may get `AI_WEEKLY_COMMENT_DAILY_LIMIT` comments a day (default 3, in the user's time zone); then the answer is `429` with `code: "WEEKLY_COMMENT_DAILY_LIMIT_REACHED"`. A failed AI call doesn't use up a comment. Provider errors are the same as every AI capability's.
+
 ### AI Assistant conversations (not yet implemented)
 
 | Method | Path | Requirement | Auth Required |
@@ -796,7 +820,7 @@ All error responses use a consistent envelope:
 
 `error` is NestJS's `HttpStatus` enum reverse-mapping (`HttpStatus[statusCode]`), so it's always UPPER_SNAKE_CASE (`BAD_REQUEST`, `NOT_FOUND`, `UNAUTHORIZED`, `CONFLICT`, ...) — see `AllExceptionsFilter`, `src/common/filters/all-exceptions.filter.ts`.
 
-Some errors add an optional, machine-readable `code` so a client can tell two errors with the same status apart. It is present only when the error sets one; today that is `CHAT_DAILY_LIMIT_REACHED` (`429` from `POST /ai/chat` when the user's daily chat messages are used up, as opposed to a `429` from the AI provider's quota, which has no `code`), and `TRIP_PLAN_DAILY_LIMIT_REACHED` (the same for `POST /travel/ai/trips/preview`).
+Some errors add an optional, machine-readable `code` so a client can tell two errors with the same status apart. It is present only when the error sets one; today that is `CHAT_DAILY_LIMIT_REACHED` (`429` from `POST /ai/chat` when the user's daily chat messages are used up, as opposed to a `429` from the AI provider's quota, which has no `code`), `TRIP_PLAN_DAILY_LIMIT_REACHED` (the same for `POST /travel/ai/trips/preview`), and `WEEKLY_COMMENT_DAILY_LIMIT_REACHED` (the same for `POST /reports/weekly/comment`).
 
 | Status Code | Meaning | Example |
 | --- | --- | --- |
@@ -805,7 +829,7 @@ Some errors add an optional, machine-readable `code` so a client can tell two er
 | 403 | Authenticated but not authorized | The account's role does not permit the action, e.g. a regular user calling an `/admin/*` route (see [Roles](#roles)). Distinct from ownership — see [Authorization](#authorization), which uses 404. |
 | 404 | Resource not found | Trip ID does not exist or belongs to another user. |
 | 409 | Conflict | Registering with an email that already exists. |
-| 429 | Rate limit exceeded | Too many requests from one client IP, e.g. more than 10 sign-in attempts in a minute (see [Rate Limiting](#rate-limiting)); the AI provider's quota used up; or the user's daily chat messages or trip plans used up (`code: "CHAT_DAILY_LIMIT_REACHED"` / `"TRIP_PLAN_DAILY_LIMIT_REACHED"`). |
+| 429 | Rate limit exceeded | Too many requests from one client IP, e.g. more than 10 sign-in attempts in a minute (see [Rate Limiting](#rate-limiting)); the AI provider's quota used up; or the user's daily chat messages, trip plans or weekly report comments used up (`code: "CHAT_DAILY_LIMIT_REACHED"` / `"TRIP_PLAN_DAILY_LIMIT_REACHED"` / `"WEEKLY_COMMENT_DAILY_LIMIT_REACHED"`). |
 | 502 / 504 | Upstream AI provider failure | Gemini API timeout or error, surfaced per [12-project-architecture.md](12-project-architecture.md#error-handling). |
 
 ## Versioning
