@@ -1,6 +1,7 @@
 package com.lifeos.app.features.ai.presentation.chat
 
 import com.lifeos.app.features.ai.domain.model.ChatRole
+import com.lifeos.app.features.ai.domain.model.TaskAction
 import com.lifeos.app.features.ai.presentation.chat.voice.VoiceInputResult
 import com.lifeos.app.features.planner.domain.model.TaskDraft
 
@@ -16,6 +17,20 @@ data class SuggestedTaskUi(
     val canAdd: Boolean get() = status == SuggestionStatus.READY || status == SuggestionStatus.FAILED
 }
 
+/**
+ * [FAILED] can be tried again. [APPLIED], [DISMISSED] and [TASK_GONE] (the
+ * task was deleted in the meantime) are final.
+ */
+enum class TaskActionStatus { READY, APPLYING, APPLIED, FAILED, DISMISSED, TASK_GONE }
+
+data class TaskActionUi(
+    val action: TaskAction,
+    val status: TaskActionStatus = TaskActionStatus.READY,
+) {
+    /** The user can still approve or dismiss it. */
+    val canDecide: Boolean get() = status == TaskActionStatus.READY || status == TaskActionStatus.FAILED
+}
+
 data class ChatMessageUi(
     val id: Long,
     val role: ChatRole,
@@ -23,7 +38,11 @@ data class ChatMessageUi(
     val status: ChatMessageStatus = ChatMessageStatus.SENT,
     /** The task the assistant prepared with this answer, shown as a card under it. */
     val suggestedTask: SuggestedTaskUi? = null,
-)
+    /** The change to an existing task it prepared instead, shown the same way. */
+    val taskAction: TaskActionUi? = null,
+) {
+    val hasCard: Boolean get() = suggestedTask != null || taskAction != null
+}
 
 /**
  * The chat screen's state. The conversation lives only here (the backend
@@ -39,9 +58,13 @@ data class AiChatUiState(
     val errorMessage: String? = null,
     /** Why the last try at speaking gave no text. Separate from [errorMessage], which belongs to sending. */
     val voiceMessage: String? = null,
-    /** The message whose suggested task is already in the past; the user confirms before it is added. */
+    /** The message whose suggested task or new time is already in the past; the user confirms before it is saved. */
     val pastWarningMessageId: Long? = null,
 ) {
+    /** The past-time warning is about moving an existing task, not about adding one. */
+    val isPastWarningForChange: Boolean
+        get() = messages.any { it.id == pastWarningMessageId && it.taskAction != null }
+
     val canSend: Boolean get() = input.isNotBlank() && !isSending && !isLimitReached
     val canUseVoice: Boolean get() = !isSending && !isLimitReached
     val showSuggestions: Boolean get() = messages.isEmpty()
@@ -60,6 +83,8 @@ sealed interface AiChatEvent {
     data object RetryClicked : AiChatEvent
     data class AddSuggestedTaskClicked(val messageId: Long) : AiChatEvent
     data class EditSuggestedTaskClicked(val messageId: Long) : AiChatEvent
+    data class TaskActionConfirmed(val messageId: Long) : AiChatEvent
+    data class TaskActionDismissed(val messageId: Long) : AiChatEvent
     data object PastTaskConfirmed : AiChatEvent
     data object PastTaskDismissed : AiChatEvent
     /** The form opened with "Düzenle" saved the task. */

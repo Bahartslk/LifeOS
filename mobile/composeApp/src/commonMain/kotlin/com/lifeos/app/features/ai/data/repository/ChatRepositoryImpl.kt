@@ -1,14 +1,17 @@
 package com.lifeos.app.features.ai.data.repository
 
 import com.lifeos.app.features.ai.data.dto.ChatRequestDto
+import com.lifeos.app.features.ai.data.dto.ChatTaskActionDto
 import com.lifeos.app.features.ai.data.dto.ChatTaskSuggestionDto
 import com.lifeos.app.features.ai.data.dto.ChatTurnDto
 import com.lifeos.app.features.ai.data.remote.ChatRemoteDataSource
 import com.lifeos.app.features.ai.domain.model.ChatReply
 import com.lifeos.app.features.ai.domain.model.ChatRole
 import com.lifeos.app.features.ai.domain.model.ChatTurn
+import com.lifeos.app.features.ai.domain.model.TaskAction
 import com.lifeos.app.features.ai.domain.repository.ChatRepository
 import com.lifeos.app.features.planner.domain.model.TaskDraft
+import com.lifeos.app.features.planner.domain.model.TaskDueDate
 import com.lifeos.app.features.planner.domain.model.TaskType
 import kotlinx.coroutines.CancellationException
 import kotlinx.datetime.LocalDate
@@ -26,6 +29,7 @@ class ChatRepositoryImpl(private val remoteDataSource: ChatRemoteDataSource) : C
                 reply = response.reply.trim(),
                 remainingMessages = response.remainingMessages,
                 suggestion = response.suggestion?.toDraft(),
+                taskAction = response.taskAction?.toDomainOrNull(),
             ),
         )
     } catch (e: CancellationException) {
@@ -52,6 +56,25 @@ private fun ChatTaskSuggestionDto.toDraft(): TaskDraft? = try {
         time = time?.let { LocalTime.parse(it) },
         reminderMinutesBefore = reminderMinutesBefore,
     ).takeIf { it.title.isNotEmpty() }
+} catch (_: IllegalArgumentException) {
+    null
+}
+
+/** Null when the app can't read it, or a move that changes nothing: the reply is still shown, without a card. */
+private fun ChatTaskActionDto.toDomainOrNull(): TaskAction? = try {
+    val current = TaskDueDate(date = LocalDate.parse(currentDate), time = currentTime?.let { LocalTime.parse(it) })
+    when (type) {
+        "RESCHEDULE" -> TaskAction.Reschedule(
+            taskId = taskId,
+            title = title,
+            current = current,
+            newDate = newDate?.let { LocalDate.parse(it) },
+            newTime = newTime?.let { LocalTime.parse(it) },
+            reminderMinutesBefore = reminderMinutesBefore,
+        ).takeIf { it.updated != current }
+        "COMPLETE" -> TaskAction.Complete(taskId = taskId, title = title, current = current)
+        else -> null
+    }
 } catch (_: IllegalArgumentException) {
     null
 }

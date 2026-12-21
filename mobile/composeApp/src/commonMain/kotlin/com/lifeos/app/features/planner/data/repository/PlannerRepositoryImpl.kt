@@ -93,6 +93,17 @@ class PlannerRepositoryImpl(
         Result.failure(e)
     }
 
+    override suspend fun completeTask(taskId: String): Result<Unit> = try {
+        remoteDataSource.markComplete(taskId)
+        Result.success(Unit)
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: ApiException) {
+        Result.failure(e.toDomainOrSelf(taskId))
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     override suspend fun getTaskDetail(taskId: String): Result<TaskDetail> = try {
         Result.success(TaskDetail(task = remoteDataSource.getTask(taskId).toDomain()))
     } catch (e: ApiException) {

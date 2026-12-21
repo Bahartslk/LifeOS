@@ -169,6 +169,7 @@ class PlannerViewModelTest {
             return dashboardResults.removeFirst()
         }
 
+        override suspend fun completeTask(taskId: String): Result<Unit> = error("unused")
         override suspend fun toggleTaskCompletion(taskId: String): Result<Unit> {
             toggledTaskIds += taskId
             return toggleResult

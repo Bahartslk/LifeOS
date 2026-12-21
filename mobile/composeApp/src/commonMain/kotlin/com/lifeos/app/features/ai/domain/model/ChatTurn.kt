@@ -12,13 +12,15 @@ data class ChatTurn(
 
 /**
  * The assistant's answer, how many chat messages the user can still send
- * today, and the task it prepared when the user asked to add one. Nothing is
- * saved until the user approves [suggestion].
+ * today, and what it prepared when the user asked for it: a new task
+ * ([suggestion]) or a change to an existing one ([taskAction]), never both.
+ * Nothing is saved until the user approves.
  */
 data class ChatReply(
     val reply: String,
     val remainingMessages: Int,
     val suggestion: TaskDraft? = null,
+    val taskAction: TaskAction? = null,
 )
 
 /**

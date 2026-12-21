@@ -10,6 +10,7 @@ import com.lifeos.app.features.ai.data.repository.DailyBriefRepositoryImpl
 import com.lifeos.app.features.ai.domain.repository.DailyBriefRepository
 import com.lifeos.app.features.ai.domain.usecase.AddReminderToAgendaUseCase
 import com.lifeos.app.features.ai.domain.usecase.AddSuggestedTaskUseCase
+import com.lifeos.app.features.ai.domain.usecase.ApplyTaskActionUseCase
 import com.lifeos.app.features.ai.domain.usecase.BuildAiTaskContextUseCase
 import com.lifeos.app.features.ai.domain.usecase.GetDailyBriefUseCase
 import com.lifeos.app.features.ai.domain.usecase.GetRemainingChatMessagesUseCase
@@ -42,7 +43,15 @@ val aiModule: Module = module {
     factory { SendChatMessageUseCase(chatRepository = get()) }
     factory { GetRemainingChatMessagesUseCase(chatRepository = get()) }
     factory { AddSuggestedTaskUseCase(createTask = get()) }
-    viewModel { AiChatViewModel(sendChatMessage = get(), getRemainingMessages = get(), addSuggestedTask = get()) }
+    factory { ApplyTaskActionUseCase(updateTask = get(), completeTask = get()) }
+    viewModel {
+        AiChatViewModel(
+            sendChatMessage = get(),
+            getRemainingMessages = get(),
+            addSuggestedTask = get(),
+            applyTaskAction = get(),
+        )
+    }
     viewModel {
         AiAssistantViewModel(
             getPlannerDashboard = get(),

@@ -26,6 +26,24 @@ data class ChatResponseDto(
     val remainingMessages: Int,
     /** Null (or missing, from an older backend) when there is nothing to offer. */
     val suggestion: ChatTaskSuggestionDto? = null,
+    /** Null (or missing, from an older backend) when no task is to be changed. */
+    val taskAction: ChatTaskActionDto? = null,
+)
+
+/**
+ * `type` is `"RESCHEDULE"` or `"COMPLETE"`; dates are `YYYY-MM-DD`, times
+ * `HH:mm`. A null `newDate` or `newTime` stays as it is.
+ */
+@Serializable
+data class ChatTaskActionDto(
+    val type: String,
+    val taskId: String,
+    val title: String,
+    val currentDate: String,
+    val currentTime: String? = null,
+    val reminderMinutesBefore: Int? = null,
+    val newDate: String? = null,
+    val newTime: String? = null,
 )
 
 /** `type` is `"TASK"` or `"MEETING"`, `date` `YYYY-MM-DD`, `time` `HH:mm`. */

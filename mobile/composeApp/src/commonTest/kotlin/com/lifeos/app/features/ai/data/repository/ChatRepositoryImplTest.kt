@@ -8,7 +8,9 @@ import com.lifeos.app.features.ai.domain.model.ChatDailyLimitReachedException
 import com.lifeos.app.features.ai.domain.model.ChatReply
 import com.lifeos.app.features.ai.domain.model.ChatRole
 import com.lifeos.app.features.ai.domain.model.ChatTurn
+import com.lifeos.app.features.ai.domain.model.TaskAction
 import com.lifeos.app.features.planner.domain.model.TaskDraft
+import com.lifeos.app.features.planner.domain.model.TaskDueDate
 import com.lifeos.app.features.planner.domain.model.TaskType
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -112,6 +114,45 @@ class ChatRepositoryImplTest {
                 respondJson("""{"data":{"reply":"Hazırladım.","remainingMessages":4,"suggestion":$suggestion}}""")
             }
             assertEquals(ChatReply("Hazırladım.", 4), repository.sendMessage("ekle", emptyList()).getOrThrow())
+        }
+    }
+
+    private fun respondWithAction(taskAction: String) {
+        respondWith = {
+            respondJson("""{"data":{"reply":"Hazırladım.","remainingMessages":4,"suggestion":null,"taskAction":$taskAction}}""")
+        }
+    }
+
+    @Test
+    fun sendMessage_asksForTaskActions_andMapsThem() = runTest {
+        val current = TaskDueDate(LocalDate(2026, 12, 21), LocalTime(15, 0))
+        respondWithAction(
+            """{"type":"RESCHEDULE","taskId":"t1","title":"Dişçi","currentDate":"2026-12-21","currentTime":"15:00","reminderMinutesBefore":30,"newDate":"2026-12-22","newTime":null}""",
+        )
+        val move = repository.sendMessage("yarına ertele", emptyList()).getOrThrow().taskAction
+        assertEquals("true", recordedRequests.single().url.parameters["taskActions"])
+        assertEquals(TaskAction.Reschedule("t1", "Dişçi", current, LocalDate(2026, 12, 22), null, 30), move)
+        assertEquals(TaskDueDate(LocalDate(2026, 12, 22), LocalTime(15, 0)), (move as TaskAction.Reschedule).updated)
+
+        respondWithAction(
+            """{"type":"COMPLETE","taskId":"t1","title":"Dişçi","currentDate":"2026-12-21","currentTime":"15:00","newDate":null,"newTime":null}""",
+        )
+        assertEquals(
+            TaskAction.Complete("t1", "Dişçi", current),
+            repository.sendMessage("bitirdim", emptyList()).getOrThrow().taskAction,
+        )
+    }
+
+    @Test
+    fun aTaskActionTheAppCantRead_leavesTheReply() = runTest {
+        listOf(
+            """{"type":"DELETE","taskId":"t1","title":"Dişçi","currentDate":"2026-12-21"}""",
+            """{"type":"RESCHEDULE","taskId":"t1","title":"Dişçi","currentDate":"2026-12-21"}""",
+            """{"type":"COMPLETE","taskId":"t1","title":"Dişçi","currentDate":"bugün"}""",
+            "null",
+        ).forEach { action ->
+            respondWithAction(action)
+            assertEquals(ChatReply("Hazırladım.", 4), repository.sendMessage("ertele", emptyList()).getOrThrow())
         }
     }
 

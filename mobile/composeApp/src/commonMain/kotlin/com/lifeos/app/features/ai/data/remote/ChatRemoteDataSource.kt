@@ -21,13 +21,15 @@ import io.ktor.http.contentType
  * between Gemini models before answering.
  *
  * `suggestions=true` tells the backend that this app can show a suggested
- * task; app versions before that card never send it and get the plain chat.
+ * task, and `taskActions=true` a change to an existing one; app versions
+ * before those cards never send them and never hear of a card.
  */
 class ChatRemoteDataSource(private val httpClient: HttpClient) {
 
     suspend fun sendMessage(request: ChatRequestDto): ChatResponseDto =
         httpClient.post("${ApiConfig.BASE_URL}/ai/chat") {
             parameter("suggestions", true)
+            parameter("taskActions", true)
             contentType(ContentType.Application.Json)
             setBody(request)
             timeout { requestTimeoutMillis = AI_REQUEST_TIMEOUT_MILLIS }

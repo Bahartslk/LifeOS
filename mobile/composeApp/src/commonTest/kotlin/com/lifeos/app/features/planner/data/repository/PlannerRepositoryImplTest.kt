@@ -252,6 +252,15 @@ class PlannerRepositoryImplTest {
     }
 
     @Test
+    fun completeTask_onlyCompletes_soAFinishedTaskIsNeverReopened() = runTest {
+        routes["PATCH planner/tasks/$TASK_ID/complete"] = { respondJson("""{"data":${taskJson(id = TASK_ID, status = "DONE")}}""") }
+
+        assertTrue(repository.completeTask(TASK_ID).isSuccess)
+
+        assertEquals(listOf("PATCH planner/tasks/$TASK_ID/complete"), recordedRequests.map { it.routeKey() })
+    }
+
+    @Test
     fun deleteTask_treats204AsSuccess() = runTest {
         routes["DELETE planner/tasks/$TASK_ID"] = { respond(content = "", status = HttpStatusCode.NoContent) }
 
@@ -269,10 +278,12 @@ class PlannerRepositoryImplTest {
         }
         routes["GET planner/tasks/$TASK_ID"] = notFound
         routes["DELETE planner/tasks/$TASK_ID"] = notFound
+        routes["PATCH planner/tasks/$TASK_ID/complete"] = notFound
 
         assertIs<TaskNotFoundException>(repository.getTaskDetail(TASK_ID).exceptionOrNull())
         assertIs<TaskNotFoundException>(repository.toggleTaskCompletion(TASK_ID).exceptionOrNull())
         assertIs<TaskNotFoundException>(repository.deleteTask(TASK_ID).exceptionOrNull())
+        assertIs<TaskNotFoundException>(repository.completeTask(TASK_ID).exceptionOrNull())
     }
 
     /**

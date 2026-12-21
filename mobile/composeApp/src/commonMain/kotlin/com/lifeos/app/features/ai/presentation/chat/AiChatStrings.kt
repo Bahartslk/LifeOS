@@ -18,7 +18,7 @@ object AiChatStrings {
     const val SEND_ERROR_MESSAGE = "Mesaj gönderilemedi. Bağlantını kontrol edip tekrar dene."
     const val LIMIT_REACHED_MESSAGE = "Bugünlük mesaj hakkın doldu, yarın görüşürüz."
     const val EMPTY_TITLE = "Asistana sor"
-    const val EMPTY_DESCRIPTION = "Görevlerin ve seyahatlerin hakkında kısa sorular sorabilirsin. Görev eklemesini istersen hazırlar, onaylayınca ajandana eklenir."
+    const val EMPTY_DESCRIPTION = "Görevlerin ve seyahatlerin hakkında kısa sorular sorabilirsin. Bir görevi eklemesini, ertelemesini ya da tamamlamasını da isteyebilirsin. Asistan hazırlar, sen onaylamadan hiçbir şey değişmez."
     const val SUGGESTIONS_TITLE = "Örnek sorular"
     const val ENTRY_ACTION = "Asistanla sohbet et"
 
@@ -42,6 +42,23 @@ object AiChatStrings {
         "Seçilen zaman ya da hatırlatması geçti, bu yüzden bildirim gelmeyebilir. Yine de eklemek istiyor musun?"
     const val PAST_TASK_CONFIRM = "Yine de ekle"
     const val PAST_TASK_DISMISS = "Vazgeç"
+
+    const val RESCHEDULE_LABEL = "Tarih değişikliği"
+    const val RESCHEDULE_OLD_LABEL = "Şimdi"
+    const val RESCHEDULE_NEW_LABEL = "Yeni"
+    const val RESCHEDULE_DONE = "Güncellendi"
+    const val COMPLETE_LABEL = "Görevi tamamla"
+    const val COMPLETE_DONE = "Tamamlandı"
+    const val ACTION_CONFIRM = "Onayla"
+    const val ACTION_DISMISS = "Vazgeç"
+    const val ACTION_DISMISSED = "Vazgeçtin, görev değişmedi."
+    const val ACTION_ERROR = "Değişiklik kaydedilemedi. Bağlantını kontrol edip tekrar dene."
+    const val ACTION_TASK_GONE = "Bu görev artık yok, silinmiş olabilir. Hiçbir şey değişmedi."
+    const val PAST_CHANGE_MESSAGE =
+        "Seçilen zaman ya da hatırlatması geçti, bu yüzden bildirim gelmeyebilir. Yine de değiştirmek istiyor musun?"
+    const val PAST_CHANGE_CONFIRM = "Yine de değiştir"
+
+    fun actionButtonDescription(title: String, label: String) = "$title: $label"
 
     fun suggestedEditDescription(title: String) = "$title düzenle"
 

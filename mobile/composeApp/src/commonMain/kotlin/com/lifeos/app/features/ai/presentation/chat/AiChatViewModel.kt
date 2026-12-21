@@ -7,10 +7,12 @@ import com.lifeos.app.features.ai.domain.model.ChatDailyLimitReachedException
 import com.lifeos.app.features.ai.domain.model.ChatRole
 import com.lifeos.app.features.ai.domain.model.ChatTurn
 import com.lifeos.app.features.ai.domain.usecase.AddSuggestedTaskUseCase
+import com.lifeos.app.features.ai.domain.usecase.ApplyTaskActionUseCase
 import com.lifeos.app.features.ai.domain.usecase.GetRemainingChatMessagesUseCase
 import com.lifeos.app.features.ai.domain.usecase.SendChatMessageUseCase
 import com.lifeos.app.features.ai.presentation.AiAssistantStrings
 import com.lifeos.app.features.ai.presentation.chat.voice.VoiceInputResult
+import com.lifeos.app.features.planner.domain.model.TaskNotFoundException
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -32,12 +34,14 @@ import kotlinx.coroutines.launch
  *
  * A task the assistant prepared becomes a real one only when the user taps
  * "Ajandaya ekle" (or saves it in the form opened with "Düzenle"). Its status
- * lives with the message, so a second tap can't add it again.
+ * lives with the message, so a second tap can't add it again. A change to an
+ * existing task works the same way: only "Onayla" applies it, once.
  */
 class AiChatViewModel(
     private val sendChatMessage: SendChatMessageUseCase,
     private val getRemainingMessages: GetRemainingChatMessagesUseCase,
     private val addSuggestedTask: AddSuggestedTaskUseCase,
+    private val applyTaskAction: ApplyTaskActionUseCase,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(AiChatUiState())
@@ -85,10 +89,15 @@ class AiChatViewModel(
             AiChatEvent.RetryClicked -> retry()
             is AiChatEvent.AddSuggestedTaskClicked -> addTask(event.messageId)
             is AiChatEvent.EditSuggestedTaskClicked -> editTask(event.messageId)
+            is AiChatEvent.TaskActionConfirmed -> applyAction(event.messageId)
+            is AiChatEvent.TaskActionDismissed ->
+                if (openAction(event.messageId) != null) setActionStatus(event.messageId, TaskActionStatus.DISMISSED)
             AiChatEvent.PastTaskConfirmed -> {
                 val messageId = _uiState.value.pastWarningMessageId ?: return
                 _uiState.update { it.copy(pastWarningMessageId = null) }
+                // A message has one card at most; the call for the other kind does nothing.
                 addTask(messageId, pastConfirmed = true)
+                applyAction(messageId, pastConfirmed = true)
             }
             AiChatEvent.PastTaskDismissed -> _uiState.update { it.copy(pastWarningMessageId = null) }
             AiChatEvent.EditedTaskSaved -> {
@@ -137,13 +146,35 @@ class AiChatViewModel(
     private fun addableTask(messageId: Long): SuggestedTaskUi? =
         _uiState.value.messages.find { it.id == messageId }?.suggestedTask?.takeIf { it.canAdd }
 
-    private fun setSuggestionStatus(messageId: Long, status: SuggestionStatus) = _uiState.update { state ->
-        state.copy(
-            messages = state.messages.map { message ->
-                if (message.id != messageId) return@map message
-                message.copy(suggestedTask = message.suggestedTask?.copy(status = status))
-            },
-        )
+    private fun setSuggestionStatus(messageId: Long, status: SuggestionStatus) =
+        updateMessage(messageId) { it.copy(suggestedTask = it.suggestedTask?.copy(status = status)) }
+
+    private fun applyAction(messageId: Long, pastConfirmed: Boolean = false) {
+        val task = openAction(messageId) ?: return
+        if (!pastConfirmed && applyTaskAction.isPast(task.action)) {
+            _uiState.update { it.copy(pastWarningMessageId = messageId) }
+            return
+        }
+        setActionStatus(messageId, TaskActionStatus.APPLYING)
+        viewModelScope.launch {
+            applyTaskAction(task.action)
+                .onSuccess { setActionStatus(messageId, TaskActionStatus.APPLIED) }
+                .onFailure { error ->
+                    val isGone = error is TaskNotFoundException
+                    setActionStatus(messageId, if (isGone) TaskActionStatus.TASK_GONE else TaskActionStatus.FAILED)
+                }
+        }
+    }
+
+    /** The message's change to a task, unless it is being applied or was already decided. */
+    private fun openAction(messageId: Long): TaskActionUi? =
+        _uiState.value.messages.find { it.id == messageId }?.taskAction?.takeIf { it.canDecide }
+
+    private fun setActionStatus(messageId: Long, status: TaskActionStatus) =
+        updateMessage(messageId) { it.copy(taskAction = it.taskAction?.copy(status = status)) }
+
+    private fun updateMessage(messageId: Long, transform: (ChatMessageUi) -> ChatMessageUi) = _uiState.update { state ->
+        state.copy(messages = state.messages.map { if (it.id == messageId) transform(it) else it })
     }
 
     private fun send(text: String) {
@@ -197,6 +228,7 @@ class AiChatViewModel(
                             role = ChatRole.ASSISTANT,
                             text = reply.reply,
                             suggestedTask = reply.suggestion?.let { draft -> SuggestedTaskUi(draft) },
+                            taskAction = reply.taskAction?.let { action -> TaskActionUi(action) },
                         )
                         it.copy(
                             messages = it.messages.withStatus(message.id, ChatMessageStatus.SENT) + answer,
