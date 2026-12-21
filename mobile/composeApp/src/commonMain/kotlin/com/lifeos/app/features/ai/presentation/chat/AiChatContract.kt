@@ -1,6 +1,7 @@
 package com.lifeos.app.features.ai.presentation.chat
 
 import com.lifeos.app.features.ai.domain.model.ChatRole
+import com.lifeos.app.features.ai.presentation.chat.voice.VoiceInputResult
 import com.lifeos.app.features.planner.domain.model.TaskDraft
 
 enum class ChatMessageStatus { SENT, SENDING, FAILED }
@@ -36,10 +37,13 @@ data class AiChatUiState(
     val remainingMessages: Int? = null,
     val isLimitReached: Boolean = false,
     val errorMessage: String? = null,
+    /** Why the last try at speaking gave no text. Separate from [errorMessage], which belongs to sending. */
+    val voiceMessage: String? = null,
     /** The message whose suggested task is already in the past; the user confirms before it is added. */
     val pastWarningMessageId: Long? = null,
 ) {
     val canSend: Boolean get() = input.isNotBlank() && !isSending && !isLimitReached
+    val canUseVoice: Boolean get() = !isSending && !isLimitReached
     val showSuggestions: Boolean get() = messages.isEmpty()
 
     /** The last message failed and can be sent again (not when today's limit is used up). */
@@ -49,6 +53,8 @@ data class AiChatUiState(
 
 sealed interface AiChatEvent {
     data class InputChanged(val value: String) : AiChatEvent
+    /** The speech screen closed. Its text only goes into the input; sending stays the user's tap. */
+    data class VoiceInputFinished(val result: VoiceInputResult) : AiChatEvent
     data object SendClicked : AiChatEvent
     data class SuggestionClicked(val text: String) : AiChatEvent
     data object RetryClicked : AiChatEvent

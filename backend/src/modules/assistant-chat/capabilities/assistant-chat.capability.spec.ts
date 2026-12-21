@@ -73,6 +73,14 @@ describe('ASSISTANT_CHAT_WITH_SUGGESTION', () => {
     expect(ASSISTANT_CHAT_WITH_SUGGESTION.jsonShapeInstruction).toContain('"suggestion"');
   });
 
+  it('reads 1 to 6 as the afternoon unless the caller says otherwise', () => {
+    const { basePrompt } = ASSISTANT_CHAT_WITH_SUGGESTION;
+    expect(basePrompt).toContain('An hour from 1 to 6 said without a part of the day');
+    expect(basePrompt).toContain('"3\'te" is 15:00');
+    expect(basePrompt).toContain('"sabah 6" is 06:00, "gece 2" is 02:00');
+    expect(basePrompt).toContain('a leading zero ("03:00"), take it as said');
+  });
+
   it('keeps the reply when the suggestion is malformed', () => {
     const answer = { reply: 'Hazırladım.', suggestion: 'yarın' };
     expect(ASSISTANT_CHAT_WITH_SUGGESTION.outputSchema.safeParse(answer).success).toBe(true);

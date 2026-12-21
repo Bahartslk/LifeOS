@@ -42,6 +42,7 @@ import com.lifeos.app.features.ai.domain.model.ChatRole
 import com.lifeos.app.features.ai.presentation.chat.sections.ChatInputBar
 import com.lifeos.app.features.ai.presentation.chat.sections.ChatMessageBubble
 import com.lifeos.app.features.ai.presentation.chat.sections.SuggestedTaskCard
+import com.lifeos.app.features.ai.presentation.chat.voice.rememberVoiceInput
 import com.lifeos.app.features.planner.domain.model.TaskDraft
 import org.jetbrains.compose.ui.tooling.preview.Preview
 import org.koin.compose.viewmodel.koinViewModel
@@ -71,14 +72,31 @@ fun AiChatRoute(
             onDraftSavedHandled()
         }
     }
-    AiChatScreen(uiState = uiState, onEvent = viewModel::onEvent, onNavigateBack = onNavigateBack)
+    val focusManager = LocalFocusManager.current
+    val voiceInput = rememberVoiceInput { viewModel.onEvent(AiChatEvent.VoiceInputFinished(it)) }
+    AiChatScreen(
+        uiState = uiState,
+        onEvent = viewModel::onEvent,
+        onNavigateBack = onNavigateBack,
+        onVoiceClick = if (voiceInput.isSupported) {
+            {
+                // A focused field would keep its cursor before the added text.
+                focusManager.clearFocus()
+                voiceInput.start()
+            }
+        } else {
+            null
+        },
+    )
 }
 
+/** [onVoiceClick] is null on a device without speech recognition, which hides the microphone. */
 @Composable
 private fun AiChatScreen(
     uiState: AiChatUiState,
     onEvent: (AiChatEvent) -> Unit,
     onNavigateBack: () -> Unit,
+    onVoiceClick: (() -> Unit)?,
 ) {
     Scaffold(
         topBar = {
@@ -94,6 +112,7 @@ private fun AiChatScreen(
             if (uiState.showSuggestions) {
                 ChatSuggestions(
                     enabled = !uiState.isLimitReached,
+                    showVoiceHint = onVoiceClick != null && uiState.canUseVoice,
                     onSuggestionClick = { onEvent(AiChatEvent.SuggestionClicked(it)) },
                     modifier = Modifier.weight(1f),
                 )
@@ -105,6 +124,7 @@ private fun AiChatScreen(
                 onInputChange = { onEvent(AiChatEvent.InputChanged(it)) },
                 onSendClick = { onEvent(AiChatEvent.SendClicked) },
                 onRetryClick = { onEvent(AiChatEvent.RetryClicked) },
+                onVoiceClick = onVoiceClick,
             )
         }
     }
@@ -175,6 +195,7 @@ private fun ChatMessageList(
 @Composable
 private fun ChatSuggestions(
     enabled: Boolean,
+    showVoiceHint: Boolean,
     onSuggestionClick: (String) -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -187,7 +208,11 @@ private fun ChatSuggestions(
     ) {
         EmptyState(
             title = AiChatStrings.EMPTY_TITLE,
-            description = AiChatStrings.EMPTY_DESCRIPTION,
+            description = if (showVoiceHint) {
+                "${AiChatStrings.EMPTY_DESCRIPTION} ${AiChatStrings.VOICE_HINT}"
+            } else {
+                AiChatStrings.EMPTY_DESCRIPTION
+            },
             icon = Icons.Filled.AutoAwesome,
         )
         // With no messages left today a tap could not be sent.
@@ -217,7 +242,14 @@ private fun ChatSuggestions(
 @Preview
 @Composable
 private fun AiChatScreenEmptyPreview() {
-    LifeOSTheme { AiChatScreen(uiState = AiChatUiState(remainingMessages = 5), onEvent = {}, onNavigateBack = {}) }
+    LifeOSTheme {
+        AiChatScreen(
+            uiState = AiChatUiState(remainingMessages = 5),
+            onEvent = {},
+            onNavigateBack = {},
+            onVoiceClick = {},
+        )
+    }
 }
 
 @Preview
@@ -234,6 +266,7 @@ private fun AiChatScreenConversationPreview() {
             ),
             onEvent = {},
             onNavigateBack = {},
+            onVoiceClick = {},
         )
     }
 }

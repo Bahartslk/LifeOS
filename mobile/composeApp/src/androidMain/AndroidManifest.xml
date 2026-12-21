@@ -5,6 +5,13 @@
     <!-- Android 13+: asked at runtime, after the app explains why (PushSetupEffect). -->
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
 
+    <!-- Android 11+: lets the app see whether the phone has a speech recognition screen (chat microphone). -->
+    <queries>
+        <intent>
+            <action android:name="android.speech.action.RECOGNIZE_SPEECH" />
+        </intent>
+    </queries>
+
     <application
         android:name=".LifeOSApplication"
         android:allowBackup="true"
