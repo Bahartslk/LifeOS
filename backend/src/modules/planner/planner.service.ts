@@ -226,7 +226,10 @@ export class PlannerService {
 
     const { items, hasMore } = await this.tasksRepository.findMany(userId, {
       status: query.status,
+      completed: query.completed,
       priority: query.priority,
+      category: query.category,
+      search: query.search,
       taskListId: query.taskListId,
       dueAfter: query.dueAfter ? toDbDate(query.dueAfter) : undefined,
       dueBefore: query.dueBefore ? toDbDate(query.dueBefore) : undefined,

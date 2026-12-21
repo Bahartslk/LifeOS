@@ -1,6 +1,7 @@
 package com.lifeos.app.features.planner.presentation
 
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.padding
@@ -61,6 +62,7 @@ fun PlannerRoute(
     onNavigateToTaskDetail: (String) -> Unit,
     onNavigateToCreateTask: () -> Unit,
     onNavigateToCalendar: () -> Unit,
+    onNavigateToSearch: () -> Unit,
     viewModel: PlannerViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -72,6 +74,7 @@ fun PlannerRoute(
             is PlannerAction.NavigateToTaskDetail -> onNavigateToTaskDetail(action.taskId)
             PlannerAction.NavigateToCreateTask -> onNavigateToCreateTask()
             PlannerAction.NavigateToCalendar -> onNavigateToCalendar()
+            PlannerAction.NavigateToSearch -> onNavigateToSearch()
             is PlannerAction.ShowMessage -> snackbarHostState.showSnackbar(action.message)
         }
     }
@@ -122,12 +125,16 @@ private fun PlannerScreen(
                 count = LOADING_SKELETON_COUNT,
                 modifier = Modifier.fillMaxSize().padding(paddingValues),
             )
-            !plannerHasAnyTasks(dashboard) -> EmptyState(
-                modifier = Modifier.fillMaxSize().padding(paddingValues),
-                title = PlannerStrings.EMPTY_TITLE,
-                description = PlannerStrings.EMPTY_DESCRIPTION,
-                icon = Icons.Filled.EventNote,
-            )
+            // Keeps the header: finished tasks of past days are in none of the lists, but can be searched.
+            !plannerHasAnyTasks(dashboard) -> Column(modifier = Modifier.fillMaxSize().padding(paddingValues)) {
+                AgendaHeader(dashboard = dashboard, onEvent = onEvent, modifier = Modifier.padding(top = LifeOSSpacing.md))
+                EmptyState(
+                    modifier = Modifier.weight(1f),
+                    title = PlannerStrings.EMPTY_TITLE,
+                    description = PlannerStrings.EMPTY_DESCRIPTION,
+                    icon = Icons.Filled.EventNote,
+                )
+            }
             else -> PlannerContent(
                 uiState = uiState,
                 dashboard = dashboard,
@@ -159,10 +166,7 @@ private fun PlannerContent(
         verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.xl),
     ) {
         item {
-            PlannerHeader(
-                dateLabel = AppDateFormatter.toDayMonthWeekdayLabel(dashboard.date),
-                onSettingsClick = { onEvent(PlannerEvent.SettingsClicked) },
-            )
+            AgendaHeader(dashboard = dashboard, onEvent = onEvent)
         }
         item {
             TodayOverviewCard(
@@ -217,6 +221,20 @@ private fun PlannerContent(
             )
         }
     }
+}
+
+@Composable
+private fun AgendaHeader(
+    dashboard: PlannerDashboard,
+    onEvent: (PlannerEvent) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    PlannerHeader(
+        dateLabel = AppDateFormatter.toDayMonthWeekdayLabel(dashboard.date),
+        onSearchClick = { onEvent(PlannerEvent.SearchClicked) },
+        onSettingsClick = { onEvent(PlannerEvent.SettingsClicked) },
+        modifier = modifier,
+    )
 }
 
 private const val LOADING_SKELETON_COUNT = 4

@@ -9,6 +9,7 @@ import {
   TaskType,
 } from '@prisma/client';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { containsTurkish } from '../../../common/utils/turkish-search.util';
 
 export interface CreateTaskData {
   userId: string;
@@ -46,7 +47,12 @@ export type UpdateTaskData = Partial<
 
 export interface FindManyQuery {
   status?: TaskStatus;
+  /** `true`: only `DONE`; `false`: everything but `DONE`. */
+  completed?: boolean;
   priority?: TaskPriority;
+  category?: TaskCategory;
+  /** Found in the title or the description, see `containsTurkish`. */
+  search?: string;
   taskListId?: string;
   dueAfter?: Date;
   dueBefore?: Date;
@@ -134,8 +140,17 @@ export class TasksRepository {
     const where: Prisma.TaskWhereInput = {
       userId,
       deletedAt: null,
-      ...(query.status && { status: query.status }),
+      ...((query.status || query.completed !== undefined) && {
+        status: {
+          in: Object.values(TaskStatus).filter(
+            (status) =>
+              (!query.status || status === query.status) &&
+              (query.completed === undefined || (status === TaskStatus.DONE) === query.completed),
+          ),
+        },
+      }),
       ...(query.priority && { priority: query.priority }),
+      ...(query.category && { category: query.category }),
       ...(query.taskListId && { taskListId: query.taskListId }),
       ...((query.dueAfter || query.dueBefore) && {
         dueDate: {
@@ -144,6 +159,10 @@ export class TasksRepository {
         },
       }),
     };
+
+    if (query.search) {
+      where.id = { in: await this.findIdsContaining(query.search, where) };
+    }
 
     // Fetch one extra row to detect hasMore without a separate count query.
     // `id` is always appended as a tiebreaker so paging stays stable when
@@ -157,6 +176,23 @@ export class TasksRepository {
 
     const hasMore = rows.length > query.limit;
     return { items: hasMore ? rows.slice(0, query.limit) : rows, hasMore };
+  }
+
+  /**
+   * The tasks matching `where` (which holds the owner filter) with `search` in
+   * their text. Reads only the text of one user's tasks, then compares in code:
+   * PostgreSQL's case rules depend on the database's locale.
+   */
+  private async findIdsContaining(search: string, where: Prisma.TaskWhereInput): Promise<string[]> {
+    const texts = await this.prisma.task.findMany({
+      where: { ...where },
+      select: { id: true, title: true, description: true },
+    });
+    return texts
+      .filter(({ title, description }) =>
+        [title, description ?? ''].some((text) => containsTurkish(text, search)),
+      )
+      .map(({ id }) => id);
   }
 
   /**

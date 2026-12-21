@@ -47,6 +47,7 @@ internal fun mainTabFor(route: String?): Destination? = when (route) {
     Destination.CreateTaskFromDraft.route,
     Destination.EditTask.route,
     Destination.Calendar.route,
+    Destination.TaskSearch.route,
     -> Destination.Planner
     Destination.AiConversation.route -> Destination.AiChat
     Destination.ChangePassword.route -> Destination.Profile

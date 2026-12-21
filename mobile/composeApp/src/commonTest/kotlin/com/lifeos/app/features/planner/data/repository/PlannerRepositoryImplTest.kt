@@ -11,8 +11,10 @@ import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskDueDate
 import com.lifeos.app.features.planner.domain.model.TaskNotFoundException
 import com.lifeos.app.features.planner.domain.model.TaskPriority
+import com.lifeos.app.features.planner.domain.model.TaskSearchFilter
 import com.lifeos.app.features.planner.domain.model.TaskSource
 import com.lifeos.app.features.planner.domain.model.TaskStatus
+import com.lifeos.app.features.planner.domain.model.TaskStatusFilter
 import com.lifeos.app.features.planner.domain.model.TaskType
 import io.ktor.client.engine.mock.MockEngine
 import io.ktor.client.engine.mock.MockRequestHandleScope
@@ -677,6 +679,54 @@ class PlannerRepositoryImplTest {
         priority = TaskPriority.MEDIUM,
         category = TaskCategory.PERSONAL,
     )
+
+    @Test
+    fun searchTasks_sendsTextAndFilters_andOverdueMeansUnfinishedBeforeToday() = runTest {
+        routes["GET planner/tasks"] = { respondJson(pageJson(tasks = listOf(taskJson(id = TASK_ID)))) }
+
+        val filter = TaskSearchFilter(" ışık ", TaskStatusFilter.OVERDUE, TaskCategory.WORK, TaskPriority.HIGH)
+        val tasks = repository.searchTasks(filter).getOrThrow()
+
+        assertEquals(listOf(TASK_ID), tasks.map { it.id })
+        val parameters = tasksRequests().single().url.parameters
+        assertEquals("ışık", parameters["search"])
+        assertEquals("false", parameters["completed"])
+        assertEquals("2026-10-01", parameters["dueBefore"])
+        assertEquals("WORK", parameters["category"])
+        assertEquals("HIGH", parameters["priority"])
+        assertEquals("-dueDate", parameters["sort"])
+    }
+
+    @Test
+    fun searchTasks_leavesOutUnsetFilters() = runTest {
+        routes["GET planner/tasks"] = { respondJson(pageJson(tasks = emptyList())) }
+
+        repository.searchTasks(TaskSearchFilter(status = TaskStatusFilter.COMPLETED)).getOrThrow()
+        repository.searchTasks(TaskSearchFilter(status = TaskStatusFilter.PENDING)).getOrThrow()
+
+        val (completed, pending) = tasksRequests().map { it.url.parameters }
+        assertEquals(setOf("completed", "limit", "sort"), completed.names())
+        assertEquals("true", completed["completed"])
+        assertEquals("false", pending["completed"])
+        assertNull(pending["dueBefore"])
+    }
+
+    @Test
+    fun searchTasks_followsEveryPage_andFailsWhenOneFails() = runTest {
+        routes["GET planner/tasks"] = {
+            if (tasksRequests().size == 1) {
+                respondJson(pageJson(tasks = listOf(taskJson(id = TASK_ID)), nextCursor = TASK_ID, hasMore = true))
+            } else {
+                respondJson(pageJson(tasks = listOf(taskJson(id = OTHER_TASK_ID))))
+            }
+        }
+        val tasks = repository.searchTasks(TaskSearchFilter(query = "görev")).getOrThrow()
+        assertEquals(listOf(TASK_ID, OTHER_TASK_ID), tasks.map { it.id })
+        assertEquals(TASK_ID, tasksRequests().last().url.parameters["cursor"])
+
+        routes["GET planner/tasks"] = { serverError() }
+        assertTrue(repository.searchTasks(TaskSearchFilter(query = "görev")).isFailure)
+    }
 
     private fun taskJson(
         id: String,

@@ -71,6 +71,22 @@ internal object PlannerStrings {
     const val EMPTY_TITLE = "Henüz görevin yok"
     const val EMPTY_DESCRIPTION = "İlk görevini oluşturarak ajandanı planlamaya başla."
 
+    // --- Task Search ---
+
+    const val SEARCH_TITLE = "Görev Ara"
+    const val SEARCH_PLACEHOLDER = "Görev ara"
+    const val SEARCH_STATUS_COMPLETED = "Tamamlanan"
+    const val SEARCH_STATUS_OVERDUE = "Geciken"
+    const val SEARCH_ANY_CATEGORY = "Tüm kategoriler"
+    const val SEARCH_ANY_PRIORITY = "Tüm öncelikler"
+    const val SEARCH_CLEAR_FILTERS = "Filtreleri temizle"
+    const val SEARCH_START_TITLE = "Görevlerinde ara"
+    const val SEARCH_START_DESCRIPTION = "Başlıkta veya açıklamada geçen bir kelime yaz ya da filtre seç."
+    const val SEARCH_EMPTY_TITLE = "Sonuç yok"
+    const val SEARCH_EMPTY_DESCRIPTION = "Aramana uyan görev bulamadık. Başka bir kelime veya filtre dene."
+    const val SEARCH_ERROR_MESSAGE = "Arama yapılamadı. Bağlantını kontrol edip tekrar dene."
+    fun searchResultCount(count: Int): String = "$count görev bulundu"
+
     // --- Task Detail ---
 
     const val HEADER_TITLE = "Görev Detayı"

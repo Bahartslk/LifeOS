@@ -8,6 +8,7 @@ import com.lifeos.app.features.planner.domain.model.Task
 import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskCategory
 import com.lifeos.app.features.planner.domain.model.TaskDetail
+import com.lifeos.app.features.planner.domain.model.TaskSearchFilter
 import com.lifeos.app.features.planner.domain.model.TaskDueDate
 import com.lifeos.app.features.planner.domain.model.TaskPriority
 import com.lifeos.app.features.planner.domain.model.TaskSource
@@ -287,6 +288,7 @@ class CalendarViewModelTest {
             return Result.success(CalendarMonthBuilder.build(year = year, month = month, tasks = emptyList()))
         }
 
+        override suspend fun searchTasks(filter: TaskSearchFilter): Result<List<Task>> = error("unused")
         override suspend fun getTasksForDay(date: LocalDate): Result<List<Task>> {
             agendaRequests += date
             return agendaResult(date)

@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.GridView
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -25,8 +26,8 @@ import com.lifeos.app.features.planner.presentation.PlannerStrings
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
- * The screen header (planner.png: small "LifeOS" brand row with a settings
- * shortcut, then "Ajandam" + today's date, then the AI subtitle). Composed
+ * The screen header (planner.png: small "LifeOS" brand row with search and
+ * settings shortcuts, then "Ajandam" + today's date, then the AI subtitle). Composed
  * from plain [Text]/[AppIcon] rather than [com.lifeos.app.core.designsystem.components.AppTopBar] —
  * unlike every other feature's header, Planner's has two distinct title
  * tiers (a small brand row, then a large screen title), which [AppTopBar]'s
@@ -35,6 +36,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 @Composable
 fun PlannerHeader(
     dateLabel: String,
+    onSearchClick: () -> Unit,
     onSettingsClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -58,11 +60,19 @@ fun PlannerHeader(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            IconButton(onClick = onSettingsClick) {
-                AppIcon(
-                    imageVector = Icons.Filled.Settings,
-                    contentDescription = PlannerStrings.SETTINGS_CONTENT_DESCRIPTION,
-                )
+            Row {
+                IconButton(onClick = onSearchClick) {
+                    AppIcon(
+                        imageVector = Icons.Filled.Search,
+                        contentDescription = PlannerStrings.SEARCH_TITLE,
+                    )
+                }
+                IconButton(onClick = onSettingsClick) {
+                    AppIcon(
+                        imageVector = Icons.Filled.Settings,
+                        contentDescription = PlannerStrings.SETTINGS_CONTENT_DESCRIPTION,
+                    )
+                }
             }
         }
         Spacer(modifier = Modifier.height(LifeOSSpacing.md))
@@ -90,6 +100,6 @@ fun PlannerHeader(
 @Composable
 private fun PlannerHeaderPreview() {
     LifeOSTheme {
-        PlannerHeader(dateLabel = "24 Ekim Perşembe", onSettingsClick = {})
+        PlannerHeader(dateLabel = "24 Ekim Perşembe", onSearchClick = {}, onSettingsClick = {})
     }
 }

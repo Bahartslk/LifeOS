@@ -11,11 +11,13 @@ import com.lifeos.app.features.planner.domain.usecase.GetCalendarMonthUseCase
 import com.lifeos.app.features.planner.domain.usecase.GetPlannerDashboardUseCase
 import com.lifeos.app.features.planner.domain.usecase.GetTaskDetailUseCase
 import com.lifeos.app.features.planner.domain.usecase.GetTasksForDayUseCase
+import com.lifeos.app.features.planner.domain.usecase.SearchTasksUseCase
 import com.lifeos.app.features.planner.domain.usecase.ToggleTaskCompletionUseCase
 import com.lifeos.app.features.planner.presentation.CalendarViewModel
 import com.lifeos.app.features.planner.presentation.CreateTaskViewModel
 import com.lifeos.app.features.planner.presentation.PlannerViewModel
 import com.lifeos.app.features.planner.presentation.TaskDetailViewModel
+import com.lifeos.app.features.planner.presentation.TaskSearchViewModel
 import io.ktor.client.HttpClient
 import org.koin.core.module.Module
 import org.koin.core.module.dsl.viewModel
@@ -41,6 +43,8 @@ val plannerModule: Module = module {
     factory { UpdateTaskUseCase(plannerRepository = get()) }
     factory { GetCalendarMonthUseCase(plannerRepository = get()) }
     factory { GetTasksForDayUseCase(plannerRepository = get()) }
+    factory { SearchTasksUseCase(plannerRepository = get()) }
+    viewModel { TaskSearchViewModel(searchTasks = get()) }
     viewModel { PlannerViewModel(getPlannerDashboard = get(), toggleTaskCompletion = get()) }
     viewModel { (taskId: String) ->
         TaskDetailViewModel(

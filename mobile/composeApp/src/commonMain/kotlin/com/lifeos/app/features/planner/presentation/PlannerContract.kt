@@ -23,6 +23,7 @@ sealed interface PlannerEvent {
     /** Dispatched by `PlannerRoute`'s `DisposableEffect` on `ON_RESUME` — see [PlannerViewModel]'s KDoc. */
     data object ScreenResumed : PlannerEvent
     data object SettingsClicked : PlannerEvent
+    data object SearchClicked : PlannerEvent
     data class TaskToggled(val taskId: String) : PlannerEvent
     data class TaskClicked(val taskId: String) : PlannerEvent
     data class CategorySelected(val category: TaskCategory?) : PlannerEvent
@@ -37,5 +38,6 @@ sealed interface PlannerAction {
     data class NavigateToTaskDetail(val taskId: String) : PlannerAction
     data object NavigateToCreateTask : PlannerAction
     data object NavigateToCalendar : PlannerAction
+    data object NavigateToSearch : PlannerAction
     data class ShowMessage(val message: String) : PlannerAction
 }

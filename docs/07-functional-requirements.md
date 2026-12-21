@@ -88,6 +88,7 @@ This document defines the functional requirements for each of LifeOS's six core 
 | FR-PLANNER-04 | Users can view tasks in a calendar view by due date. | Should |
 | FR-PLANNER-05 | Users can edit or delete an existing task. | Must |
 | FR-PLANNER-06 | Users can set a task priority (low, medium, high). | Should |
+| FR-PLANNER-07 | Users can search their tasks by title and description and filter them by status, category, and priority. | Should |
 
 ### Profile
 
