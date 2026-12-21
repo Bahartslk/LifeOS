@@ -6,7 +6,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.SearchOff
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -121,6 +123,17 @@ private fun TravelDetailContent(
                 trip = detail.trip,
                 onBackClick = { onEvent(TravelDetailEvent.BackClicked) },
             )
+        }
+        if (detail.aiSummary == null && detail.itinerary.isEmpty() && uiState.relatedTasks.isEmpty()) {
+            item {
+                SectionSpacer {
+                    Text(
+                        text = TravelStrings.DETAIL_NO_PLAN,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
         }
         if (detail.aiSummary != null) {
             item {

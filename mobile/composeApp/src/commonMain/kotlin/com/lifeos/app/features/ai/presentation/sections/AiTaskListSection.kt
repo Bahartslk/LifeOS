@@ -61,10 +61,10 @@ fun AiTaskListSection(
     AppCard(modifier = modifier.fillMaxWidth()) {
         Row(
             modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Text(text = title, style = MaterialTheme.typography.titleLarge)
+            Text(text = title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
             StatusChip(label = "${tasks.size}")
         }
         Spacer(modifier = Modifier.height(LifeOSSpacing.md))

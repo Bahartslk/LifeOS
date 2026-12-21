@@ -9,6 +9,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 
 /**
  * A section title with an optional trailing action — "Today's Priority" /
@@ -25,10 +26,10 @@ fun SectionHeader(
 ) {
     Row(
         modifier = modifier.fillMaxWidth(),
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.sm),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Text(text = title, style = MaterialTheme.typography.titleLarge)
+        Text(text = title, style = MaterialTheme.typography.titleLarge, modifier = Modifier.weight(1f))
         if (actionLabel != null && onActionClick != null) {
             Text(
                 text = actionLabel,

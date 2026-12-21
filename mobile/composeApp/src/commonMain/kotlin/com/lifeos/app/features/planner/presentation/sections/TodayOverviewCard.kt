@@ -34,19 +34,29 @@ fun TodayOverviewCard(
     modifier: Modifier = Modifier,
 ) {
     AppCard(modifier = modifier.fillMaxWidth()) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            OverviewStatColumn(label = PlannerStrings.STAT_TOTAL_TASKS, value = overview.totalTaskCount.toString())
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.md)) {
+            OverviewStatColumn(
+                label = PlannerStrings.STAT_TOTAL_TASKS,
+                value = overview.totalTaskCount.toString(),
+                modifier = Modifier.weight(1f),
+            )
             OverviewStatColumn(
                 label = PlannerStrings.STAT_UPCOMING_EVENTS,
                 value = overview.upcomingEventCount.toString(),
+                modifier = Modifier.weight(1f),
             )
         }
         Spacer(modifier = Modifier.height(LifeOSSpacing.lg))
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-            OverviewStatColumn(label = PlannerStrings.STAT_COMPLETED, value = overview.completedTaskCount.toString())
+        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.md)) {
+            OverviewStatColumn(
+                label = PlannerStrings.STAT_COMPLETED,
+                value = overview.completedTaskCount.toString(),
+                modifier = Modifier.weight(1f),
+            )
             OverviewStatColumn(
                 label = PlannerStrings.STAT_COMPLETION_RATE,
                 value = "${overview.productivityPercent}%",
+                modifier = Modifier.weight(1f),
             )
         }
         Spacer(modifier = Modifier.height(LifeOSSpacing.lg))

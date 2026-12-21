@@ -2,8 +2,10 @@ package com.lifeos.app.features.home.presentation.sections
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -31,21 +33,22 @@ fun QuickActionsSection(
     modifier: Modifier = Modifier,
 ) {
     Column(modifier = modifier.fillMaxWidth()) {
+        // Equal heights, also when only one of the labels wraps.
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.md),
         ) {
             QuickActionTile(
                 label = HomeStrings.QUICK_ACTION_NEW_TASK,
                 icon = Icons.Filled.AddTask,
                 onClick = { onActionClick(HomeQuickAction.NEW_TASK) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             QuickActionTile(
                 label = HomeStrings.QUICK_ACTION_CREATE_TRIP,
                 icon = Icons.Filled.FlightTakeoff,
                 onClick = { onActionClick(HomeQuickAction.CREATE_TRIP) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
         Spacer(modifier = Modifier.height(LifeOSSpacing.md))

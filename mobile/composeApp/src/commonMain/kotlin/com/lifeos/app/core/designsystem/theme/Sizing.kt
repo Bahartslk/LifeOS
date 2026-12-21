@@ -36,6 +36,9 @@ object LifeOSSize {
     val fabSize: Dp = 56.dp
     val fabSizeLarge: Dp = 64.dp
 
+    /** Bottom padding of a scrolling screen with a FAB, so its last item can be scrolled clear of the button: the FAB and a 16 dp margin on both sides. */
+    val fabClearance: Dp = 88.dp
+
     // Card imagery (travel-list.png, travel-details.png hero images)
     val cardImageHeightSmall: Dp = 120.dp
     val cardImageHeightMedium: Dp = 180.dp

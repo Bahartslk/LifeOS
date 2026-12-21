@@ -2,8 +2,10 @@ package com.lifeos.app.features.planner.presentation.sections
 
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
@@ -30,21 +32,22 @@ fun QuickActionsSection(
     Column(modifier = modifier.fillMaxWidth()) {
         SectionHeader(title = PlannerStrings.QUICK_ACTIONS_TITLE)
         Spacer(modifier = Modifier.height(LifeOSSpacing.md))
+        // Equal heights, also when only one of the labels wraps.
         Row(
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().height(IntrinsicSize.Min),
             horizontalArrangement = Arrangement.spacedBy(LifeOSSpacing.md),
         ) {
             QuickActionTile(
                 label = PlannerStrings.QUICK_ACTION_NEW_TASK,
                 icon = Icons.Filled.AddTask,
                 onClick = { onActionClick(PlannerQuickAction.NEW_TASK) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             QuickActionTile(
                 label = PlannerStrings.QUICK_ACTION_VIEW_CALENDAR,
                 icon = Icons.Filled.CalendarMonth,
                 onClick = { onActionClick(PlannerQuickAction.VIEW_CALENDAR) },
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).fillMaxHeight(),
             )
         }
     }

@@ -23,6 +23,7 @@ import com.lifeos.app.core.designsystem.components.AppSnackbarHost
 import com.lifeos.app.core.designsystem.components.EmptyState
 import com.lifeos.app.core.designsystem.components.ErrorView
 import com.lifeos.app.core.designsystem.components.SkeletonListContent
+import com.lifeos.app.core.designsystem.theme.LifeOSSize
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
 import com.lifeos.app.core.presentation.CollectActions
@@ -154,7 +155,7 @@ private fun PlannerContent(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(vertical = LifeOSSpacing.md),
+        contentPadding = PaddingValues(top = LifeOSSpacing.md, bottom = LifeOSSize.fabClearance),
         verticalArrangement = Arrangement.spacedBy(LifeOSSpacing.xl),
     ) {
         item {

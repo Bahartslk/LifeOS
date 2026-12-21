@@ -101,6 +101,7 @@ internal object TravelStrings {
 
     // Screen states
     const val DETAIL_LOAD_ERROR_MESSAGE = "Seyahat detayı yüklenemedi. Lütfen tekrar dene."
+    const val DETAIL_NO_PLAN = "Bu seyahat için kayıtlı bir plan yok."
     const val DETAIL_EMPTY_TITLE = "Seyahat bulunamadı"
     const val DETAIL_EMPTY_DESCRIPTION = "Bu seyahat kaldırılmış veya artık mevcut değil."
 
