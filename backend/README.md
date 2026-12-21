@@ -157,6 +157,13 @@ and the `/api/v1/ai/...` API contract itself is unchanged since Sprint 18B
 8. `npm test` runs the unit and HTTP-level tests. They use in-memory fakes and
    need no database or network. The end-to-end tests are separate, see below.
 
+## Chat Evaluation
+
+`npm run eval:chat` asks the real chat prompt 20 Turkish messages about invented
+tasks and compares the answers with fixed expectations. It spends real Gemini
+quota, so it is run by hand only and is not part of `npm test` or CI. It loads no
+database. See [docs/18-chat-evaluation.md](../docs/18-chat-evaluation.md).
+
 ## End-to-End Tests
 
 `npm run test:e2e` runs the real application (`AppModule` behind the real HTTP

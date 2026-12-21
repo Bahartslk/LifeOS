@@ -39,6 +39,9 @@ interface PlannerRepository {
 
     suspend fun toggleTaskCompletion(taskId: String): Result<Unit>
 
+    /** Marks the task as completed; one that already is stays completed. */
+    suspend fun completeTask(taskId: String): Result<Unit>
+
     suspend fun getTaskDetail(taskId: String): Result<TaskDetail>
 
     suspend fun deleteTask(taskId: String): Result<Unit>

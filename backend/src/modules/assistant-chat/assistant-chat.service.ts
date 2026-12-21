@@ -1,23 +1,33 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
+import { TaskStatus } from '@prisma/client';
 import { AppConfig } from '../../config/configuration';
 import { todayInTimeZone } from '../../common/utils/date-time.util';
 import { AiCapabilityService } from '../ai/capabilities/ai-capability.service';
+import { TaskResponseDto } from '../planner/dto/task-response.dto';
+import { PlannerService } from '../planner/planner.service';
 import { UsersService } from '../users/users.service';
 import {
   ASSISTANT_CHAT,
   ASSISTANT_CHAT_WITH_SUGGESTION,
+  ASSISTANT_CHAT_WITH_TASK_ACTIONS,
   buildCalendar,
   buildChatInput,
+  buildTaskList,
 } from './capabilities/assistant-chat.capability';
 import { ChatRequestDto } from './dto/chat-request.dto';
 import { ChatResponseDto, ChatUsageResponseDto } from './dto/chat-response.dto';
 import { ChatDailyLimitReachedException } from './exceptions/chat-daily-limit-reached.exception';
 import { ChatUsageRepository } from './repositories/chat-usage.repository';
+import { checkRequestedAction, numberedTasks, TaskAction, toTaskAction } from './task-action';
 import { checkTaskSuggestion, TaskSuggestion } from './task-suggestion';
 
 /** Used when a user somehow has no time zone; matches the `users.timezone` default. */
 const DEFAULT_TIME_ZONE = 'Europe/Istanbul';
+
+/** Replaces the model's reply when its change is unusable: that reply would point to a card that isn't there. */
+export const ACTION_NOT_PREPARED_REPLY =
+  'Bu değişikliği hazırlayamadım. Hangi görevi ne zamana almak ya da tamamlamak istediğini biraz daha açık yazar mısın?';
 
 /**
  * One stateless chat turn: reserve one of today's messages, ask the AI, and
@@ -32,6 +42,12 @@ const DEFAULT_TIME_ZONE = 'Europe/Istanbul';
  * meeting. It is only checked and returned here, never saved: the app saves
  * it through Planner's own endpoint once the user approves. Apps that don't
  * ask for suggestions can't show them, so they get the plain chat.
+ *
+ * With `includeTaskActions` the model may instead move or complete one of the
+ * open tasks, which it only knows by number. The number is turned into the
+ * caller's own task here, and the task is read again after the AI call. This
+ * too is only returned: the app applies it with Planner's update endpoints
+ * after the user approves.
  */
 @Injectable()
 export class AssistantChatService {
@@ -40,6 +56,7 @@ export class AssistantChatService {
   constructor(
     private readonly capabilityService: AiCapabilityService,
     private readonly usersService: UsersService,
+    private readonly plannerService: PlannerService,
     private readonly chatUsage: ChatUsageRepository,
     private readonly configService: ConfigService<AppConfig, true>,
   ) {}
@@ -56,6 +73,7 @@ export class AssistantChatService {
     userId: string,
     dto: ChatRequestDto,
     includeSuggestion = false,
+    includeTaskActions = false,
   ): Promise<ChatResponseDto> {
     const dailyLimit = this.configService.get('ai.chatDailyLimit', { infer: true });
     const timeZone = await this.timeZoneOf(userId);
@@ -68,17 +86,42 @@ export class AssistantChatService {
     }
 
     try {
-      const conversation = buildChatInput(dto.message, dto.history ?? []);
+      const tasks = includeTaskActions ? await this.openTasks(userId, day) : null;
+      const definition = tasks
+        ? ASSISTANT_CHAT_WITH_TASK_ACTIONS
+        : includeSuggestion
+          ? ASSISTANT_CHAT_WITH_SUGGESTION
+          : ASSISTANT_CHAT;
+      const input = [
+        includeSuggestion || tasks ? buildCalendar(now, timeZone) : null,
+        tasks ? buildTaskList(tasks.numbered, tasks.unlistedCount) : null,
+        buildChatInput(dto.message, dto.history ?? []),
+      ];
       const { result } = await this.capabilityService.run(
-        includeSuggestion ? ASSISTANT_CHAT_WITH_SUGGESTION : ASSISTANT_CHAT,
+        definition,
         userId,
         undefined,
-        includeSuggestion ? `${buildCalendar(now, timeZone)}\n\n${conversation}` : conversation,
+        input.filter((part) => part !== null).join('\n\n'),
       );
-      return {
+      const response: ChatResponseDto = {
         reply: result.reply,
         remainingMessages: Math.max(dailyLimit - used, 0),
         suggestion: includeSuggestion ? this.usableSuggestion(result.suggestion) : null,
+      };
+      if (!tasks) return response;
+
+      const { action, problem } = await this.usableAction(
+        userId,
+        result.taskAction,
+        tasks.numbered,
+      );
+      if (action) return { ...response, suggestion: null, taskAction: action };
+      if (problem) this.logger.warn(`Dropped an invalid chat task action: ${problem}`);
+      const cardIsMissing = problem !== undefined && response.suggestion === null;
+      return {
+        ...response,
+        reply: cardIsMissing ? ACTION_NOT_PREPARED_REPLY : response.reply,
+        taskAction: null,
       };
     } catch (error) {
       await this.chatUsage.release(userId, day);
@@ -91,6 +134,50 @@ export class AssistantChatService {
     const { suggestion, problem } = checkTaskSuggestion(raw);
     if (problem) this.logger.warn(`Dropped an invalid chat suggestion: ${problem}`);
     return suggestion;
+  }
+
+  /** The user's unfinished tasks, in the order the model sees them numbered. */
+  private async openTasks(
+    userId: string,
+    today: string,
+  ): Promise<{ numbered: TaskResponseDto[]; unlistedCount: number }> {
+    const dashboard = await this.plannerService.getDashboard(userId, today);
+    const open = [
+      ...dashboard.overdueTasks,
+      ...dashboard.todayTasks,
+      ...dashboard.upcomingTasks,
+    ].filter((task) => task.status !== TaskStatus.DONE);
+    const numbered = numberedTasks(open, today);
+    return { numbered, unlistedCount: open.length - numbered.length };
+  }
+
+  /** The model's change as one on a real task of this user, or why there is none (`problem` never holds the model's text). */
+  private async usableAction(
+    userId: string,
+    raw: unknown,
+    numbered: TaskResponseDto[],
+  ): Promise<{ action: TaskAction | null; problem?: string }> {
+    const { requested, problem } = checkRequestedAction(raw);
+    if (!requested) return { action: null, problem };
+    const listed = numbered[requested.taskNumber - 1];
+    if (!listed) return { action: null, problem: 'taskNumber: not in the list' };
+
+    // The answer took a few seconds: the task may be finished or deleted by now.
+    const task = await this.findTask(userId, listed.id);
+    if (!task || task.status === TaskStatus.DONE) {
+      return { action: null, problem: 'taskNumber: no longer an open task' };
+    }
+    const action = toTaskAction(requested, task);
+    return action ? { action } : { action: null, problem: 'date, time: nothing would change' };
+  }
+
+  private async findTask(userId: string, taskId: string): Promise<TaskResponseDto | null> {
+    try {
+      return await this.plannerService.getTask(userId, taskId);
+    } catch (error) {
+      if (error instanceof NotFoundException) return null;
+      throw error;
+    }
   }
 
   /** The user's own time zone: the limit resets at their midnight, and "yarın" is their tomorrow. */

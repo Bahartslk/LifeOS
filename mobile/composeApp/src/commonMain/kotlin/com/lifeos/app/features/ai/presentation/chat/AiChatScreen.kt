@@ -42,6 +42,7 @@ import com.lifeos.app.features.ai.domain.model.ChatRole
 import com.lifeos.app.features.ai.presentation.chat.sections.ChatInputBar
 import com.lifeos.app.features.ai.presentation.chat.sections.ChatMessageBubble
 import com.lifeos.app.features.ai.presentation.chat.sections.SuggestedTaskCard
+import com.lifeos.app.features.ai.presentation.chat.sections.TaskActionCard
 import com.lifeos.app.features.ai.presentation.chat.voice.rememberVoiceInput
 import com.lifeos.app.features.planner.domain.model.TaskDraft
 import org.jetbrains.compose.ui.tooling.preview.Preview
@@ -132,8 +133,16 @@ private fun AiChatScreen(
     if (uiState.pastWarningMessageId != null) {
         ConfirmationDialog(
             title = AiChatStrings.PAST_TASK_TITLE,
-            message = AiChatStrings.PAST_TASK_MESSAGE,
-            confirmLabel = AiChatStrings.PAST_TASK_CONFIRM,
+            message = if (uiState.isPastWarningForChange) {
+                AiChatStrings.PAST_CHANGE_MESSAGE
+            } else {
+                AiChatStrings.PAST_TASK_MESSAGE
+            },
+            confirmLabel = if (uiState.isPastWarningForChange) {
+                AiChatStrings.PAST_CHANGE_CONFIRM
+            } else {
+                AiChatStrings.PAST_TASK_CONFIRM
+            },
             dismissLabel = AiChatStrings.PAST_TASK_DISMISS,
             onConfirm = { onEvent(AiChatEvent.PastTaskConfirmed) },
             onDismiss = { onEvent(AiChatEvent.PastTaskDismissed) },
@@ -153,10 +162,10 @@ private fun ChatMessageList(
     val focusManager = LocalFocusManager.current
 
     // Keep the newest message (or the typing note) in view. An answer takes the typing note's
-    // place, so the item count alone would not change. A suggested task needs the room to show
+    // place, so the item count alone would not change. A card needs the room to show
     // its buttons, so the keyboard closes for it.
     LaunchedEffect(uiState.messages.size, uiState.isSending) {
-        if (uiState.messages.lastOrNull()?.suggestedTask != null) focusManager.clearFocus()
+        if (uiState.messages.lastOrNull()?.hasCard == true) focusManager.clearFocus()
         if (itemCount > 0) listState.animateScrollToItem(itemCount - 1)
     }
 
@@ -174,6 +183,13 @@ private fun ChatMessageList(
                         task = task,
                         onAddClick = { onEvent(AiChatEvent.AddSuggestedTaskClicked(message.id)) },
                         onEditClick = { onEvent(AiChatEvent.EditSuggestedTaskClicked(message.id)) },
+                    )
+                }
+                message.taskAction?.let { task ->
+                    TaskActionCard(
+                        task = task,
+                        onConfirmClick = { onEvent(AiChatEvent.TaskActionConfirmed(message.id)) },
+                        onDismissClick = { onEvent(AiChatEvent.TaskActionDismissed(message.id)) },
                     )
                 }
             }

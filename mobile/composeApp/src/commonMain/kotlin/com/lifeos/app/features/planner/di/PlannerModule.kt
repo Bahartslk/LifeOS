@@ -4,6 +4,7 @@ import com.lifeos.app.features.planner.data.remote.PlannerRemoteDataSource
 import com.lifeos.app.features.planner.data.repository.PlannerRepositoryImpl
 import com.lifeos.app.features.planner.domain.model.TaskDraft
 import com.lifeos.app.features.planner.domain.repository.PlannerRepository
+import com.lifeos.app.features.planner.domain.usecase.CompleteTaskUseCase
 import com.lifeos.app.features.planner.domain.usecase.CreateTaskUseCase
 import com.lifeos.app.features.planner.domain.usecase.UpdateTaskUseCase
 import com.lifeos.app.features.planner.domain.usecase.DeleteTaskUseCase
@@ -37,6 +38,7 @@ val plannerModule: Module = module {
     single<PlannerRepository> { PlannerRepositoryImpl(remoteDataSource = get()) }
     factory { GetPlannerDashboardUseCase(plannerRepository = get()) }
     factory { ToggleTaskCompletionUseCase(plannerRepository = get()) }
+    factory { CompleteTaskUseCase(plannerRepository = get()) }
     factory { GetTaskDetailUseCase(plannerRepository = get()) }
     factory { DeleteTaskUseCase(plannerRepository = get()) }
     factory { CreateTaskUseCase(plannerRepository = get()) }

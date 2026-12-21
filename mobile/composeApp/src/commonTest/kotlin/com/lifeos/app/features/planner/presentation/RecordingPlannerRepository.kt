@@ -39,6 +39,9 @@ class RecordingPlannerRepository(var task: Task? = null) : PlannerRepository {
     var updateFailure: Throwable? = null
     var createFailure: Throwable? = null
     var createGate: CompletableDeferred<Unit>? = null
+    val completions = mutableListOf<String>()
+    /** Holds an update or a completion until it completes. */
+    var updateGate: CompletableDeferred<Unit>? = null
 
     override suspend fun createTask(request: CreateTaskRequest): Result<Task> {
         requests += request
@@ -65,6 +68,7 @@ class RecordingPlannerRepository(var task: Task? = null) : PlannerRepository {
 
     override suspend fun updateTask(taskId: String, changes: TaskChanges): Result<Task> {
         updates += taskId to changes
+        updateGate?.await()
         updateFailure?.let { return Result.failure(it) }
         val current = task ?: error("no task to update")
         return Result.success(current.copy(title = changes.title ?: current.title)).onSuccess { task = it }
@@ -78,6 +82,13 @@ class RecordingPlannerRepository(var task: Task? = null) : PlannerRepository {
         }
         val current = task ?: return Result.failure(IllegalStateException("no task"))
         return Result.success(detailOf(current))
+    }
+
+    /** Fails with [updateFailure] too. */
+    override suspend fun completeTask(taskId: String): Result<Unit> {
+        completions += taskId
+        updateGate?.await()
+        return updateFailure?.let { Result.failure(it) } ?: Result.success(Unit)
     }
 
     override suspend fun getDashboard(): Result<PlannerDashboard> = error("unused")

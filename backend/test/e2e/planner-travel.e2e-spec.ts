@@ -319,4 +319,112 @@ describe('Tasks and trips (e2e)', () => {
     expect(app.ai.requests).toHaveLength(1);
     expect(await taskTitles(account)).toEqual([]);
   });
+
+  describe('changing a task from the chat', () => {
+    const askChat = async (account: TestAccount, taskAction: unknown) => {
+      app.ai.answer = { reply: 'Hazırladım.', suggestion: null, taskAction };
+      const chat = await app.http.post('/api/v1/ai/chat?suggestions=true&taskActions=true', {
+        token: account.token,
+        body: { message: 'Dişçi randevumu yarına ertele' },
+      });
+      expect(chat.status).toBe(200);
+      return chat.body.data;
+    };
+    const getTask = async (account: TestAccount, id: string) =>
+      (await app.http.get(`/api/v1/planner/tasks/${id}`, { token: account.token })).body.data;
+    const moveTo = (date: string, taskNumber = 1) => ({
+      type: 'RESCHEDULE',
+      taskNumber,
+      date,
+      time: null,
+    });
+
+    it('changes nothing until the app applies it, then moves only the date', async () => {
+      const account = await app.createAccount('erteleme');
+      const task = await createTask(account, {
+        title: 'Dişçi randevusu',
+        description: 'Kartı götür',
+        dueTime: '15:00',
+        reminderMinutesBefore: 30,
+      });
+
+      const { taskAction, remainingMessages } = await askChat(account, moveTo(daysFromToday(1)));
+
+      expect(remainingMessages).toBe(4);
+      expect(taskAction).toEqual(
+        expect.objectContaining({
+          taskId: task.id,
+          currentDate: daysFromToday(0),
+          currentTime: '15:00',
+          newDate: daysFromToday(1),
+          newTime: null,
+        }),
+      );
+      const { systemPrompt, userPrompt } = app.ai.requests[app.ai.requests.length - 1];
+      expect(systemPrompt + userPrompt).not.toContain(task.id);
+      expect(await getTask(account, task.id)).toEqual(task);
+
+      const applied = await app.http.patch(`/api/v1/planner/tasks/${task.id}`, {
+        token: account.token,
+        body: { dueDate: taskAction.newDate },
+      });
+      expect(applied.body.data).toEqual({
+        ...task,
+        dueDate: daysFromToday(1),
+        updatedAt: applied.body.data.updatedAt,
+      });
+    });
+
+    it('completes only after the app applies it, once, and the weekly report counts it', async () => {
+      const account = await app.createAccount('tamamlama');
+      const task = await createTask(account, { title: 'Kitap okuma' });
+
+      const { taskAction } = await askChat(account, { type: 'COMPLETE', taskNumber: 1 });
+      expect(taskAction).toEqual(expect.objectContaining({ type: 'COMPLETE', taskId: task.id }));
+      expect((await getTask(account, task.id)).status).toBe('TODO');
+
+      const path = `/api/v1/planner/tasks/${task.id}/complete`;
+      const taps = await Promise.all([
+        app.http.patch(path, { token: account.token }),
+        app.http.patch(path, { token: account.token }),
+      ]);
+      expect(taps.map(({ body }) => body.data.status)).toEqual(['DONE', 'DONE']);
+      expect((await weeklyReport(account)).completedCount).toBe(1);
+    });
+
+    it("never offers another user's, a finished or a deleted task, whatever number comes back", async () => {
+      const other = await app.createAccount('baskasi');
+      await createTask(other, { title: 'Gizli görev' });
+      const account = await app.createAccount('numara');
+      const done = await createTask(account, { title: 'Biten' });
+      await app.http.patch(`/api/v1/planner/tasks/${done.id}/complete`, { token: account.token });
+      const deleted = await createTask(account, { title: 'Silinen' });
+      await app.http.delete(`/api/v1/planner/tasks/${deleted.id}`, { token: account.token });
+
+      for (const taskNumber of [1, 2, 99]) {
+        const { taskAction } = await askChat(account, moveTo(daysFromToday(1), taskNumber));
+        expect(taskAction).toBeNull();
+      }
+      const { systemPrompt, userPrompt } = app.ai.requests[app.ai.requests.length - 1];
+      expect(systemPrompt + userPrompt).not.toContain('Gizli görev');
+      expect(userPrompt).toContain('(no open tasks)');
+    });
+
+    it('answers an older app exactly as before', async () => {
+      const account = await app.createAccount('eski-surum');
+      await createTask(account, { title: 'Dişçi randevusu' });
+      app.ai.answer = { reply: 'Merhaba!', suggestion: null, taskAction: moveTo(daysFromToday(1)) };
+
+      const chat = await app.http.post('/api/v1/ai/chat?suggestions=true', {
+        token: account.token,
+        body: { message: 'Dişçi randevumu yarına ertele' },
+      });
+
+      expect(chat.body.data).toEqual({
+        reply: 'Merhaba!',
+        remainingMessages: 4,
+        suggestion: null,
+      });
+    });
+  });
 });

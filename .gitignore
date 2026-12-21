@@ -9,6 +9,8 @@ backend/node_modules/
 backend/dist/
 backend/coverage/
 backend/generated/
+# Raw output of `npm run eval:chat`; the results are written up in docs/18-chat-evaluation.md
+backend/test/eval/results/
 
 # --- Admin web (React / Vite) ---
 admin/node_modules/

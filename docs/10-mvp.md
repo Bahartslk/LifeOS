@@ -62,7 +62,7 @@ flowchart LR
 
 ## Out of Scope
 
-> **Status (2026-12-21):** this list describes the original MVP. Trip plans from AI, the calendar, task priority, app preferences, adding a task from the chat after approval, and push notifications have been built since. See [11-roadmap.md](11-roadmap.md#current-status).
+> **Status (2026-12-21):** this list describes the original MVP. Trip plans from AI, the calendar, task priority, app preferences, adding, moving and completing tasks from the chat after approval, and push notifications have been built since. See [11-roadmap.md](11-roadmap.md#current-status).
 
 The following are explicitly **not** part of the MVP and are tracked in [11-roadmap.md](11-roadmap.md):
 

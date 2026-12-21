@@ -47,7 +47,7 @@ export class AssistantChatController {
   @HttpCode(HttpStatus.OK)
   @ApiOperation({
     summary:
-      "Send one chat message; the assistant answers in Turkish using the caller's Planner and Travel data. Suggestions only, nothing is stored or changed: a prepared task or meeting (`suggestion`) is saved by the app after the user approves.",
+      "Send one chat message; the assistant answers in Turkish using the caller's Planner and Travel data. Suggestions only, nothing is stored or changed: a prepared task or meeting (`suggestion`) or change to a task (`taskAction`) is applied by the app after the user approves.",
   })
   @ApiQuery({
     name: 'suggestions',
@@ -55,6 +55,13 @@ export class AssistantChatController {
     enum: ['true'],
     description:
       '`true` when the app can show a suggested task or meeting. Without it (older app versions) `suggestion` is always null and the assistant never mentions one.',
+  })
+  @ApiQuery({
+    name: 'taskActions',
+    required: false,
+    enum: ['true'],
+    description:
+      '`true` when the app can also show a change to an existing task (`taskAction`: moving or completing one). Sent together with `suggestions=true`.',
   })
   @ApiOkResponse({ type: ChatResponseDto })
   @ApiBadRequestResponse({
@@ -69,7 +76,13 @@ export class AssistantChatController {
     @CurrentUser() user: JwtPayload,
     @Body() dto: ChatRequestDto,
     @Query('suggestions') suggestions?: string,
+    @Query('taskActions') taskActions?: string,
   ): Promise<ChatResponseDto> {
-    return this.assistantChatService.sendMessage(user.sub, dto, suggestions === 'true');
+    return this.assistantChatService.sendMessage(
+      user.sub,
+      dto,
+      suggestions === 'true',
+      taskActions === 'true',
+    );
   }
 }

@@ -296,6 +296,7 @@ class CalendarViewModelTest {
 
         override suspend fun getDashboard(): Result<PlannerDashboard> = error("unused")
         override suspend fun toggleTaskCompletion(taskId: String): Result<Unit> = error("unused")
+        override suspend fun completeTask(taskId: String): Result<Unit> = error("unused")
         override suspend fun getTaskDetail(taskId: String): Result<TaskDetail> = error("unused")
         override suspend fun deleteTask(taskId: String): Result<Unit> = error("unused")
         override suspend fun updateTask(taskId: String, changes: TaskChanges): Result<Task> = error("unused")

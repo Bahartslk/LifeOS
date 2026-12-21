@@ -231,6 +231,7 @@ class AiAssistantViewModelTest {
         }
 
         override suspend fun toggleTaskCompletion(taskId: String): Result<Unit> = error("unused")
+        override suspend fun completeTask(taskId: String): Result<Unit> = error("unused")
         override suspend fun getTaskDetail(taskId: String): Result<TaskDetail> = error("unused")
         override suspend fun deleteTask(taskId: String): Result<Unit> = error("unused")
         val createdRequests = mutableListOf<CreateTaskRequest>()

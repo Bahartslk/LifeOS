@@ -5,15 +5,27 @@ import com.lifeos.app.features.ai.domain.model.ChatDailyLimitReachedException
 import com.lifeos.app.features.ai.domain.model.ChatReply
 import com.lifeos.app.features.ai.domain.model.ChatRole
 import com.lifeos.app.features.ai.domain.model.ChatTurn
+import com.lifeos.app.features.ai.domain.model.TaskAction
 import com.lifeos.app.features.ai.domain.repository.ChatRepository
 import com.lifeos.app.features.ai.domain.usecase.AddSuggestedTaskUseCase
+import com.lifeos.app.features.ai.domain.usecase.ApplyTaskActionUseCase
 import com.lifeos.app.features.ai.domain.usecase.GetRemainingChatMessagesUseCase
 import com.lifeos.app.features.ai.domain.usecase.SendChatMessageUseCase
 import com.lifeos.app.features.ai.presentation.AiAssistantStrings
 import com.lifeos.app.features.ai.presentation.chat.voice.VoiceInputResult
+import com.lifeos.app.features.planner.domain.model.Task
+import com.lifeos.app.features.planner.domain.model.TaskCategory
+import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskDraft
+import com.lifeos.app.features.planner.domain.model.TaskDueDate
+import com.lifeos.app.features.planner.domain.model.TaskNotFoundException
+import com.lifeos.app.features.planner.domain.model.TaskPriority
+import com.lifeos.app.features.planner.domain.model.TaskSource
+import com.lifeos.app.features.planner.domain.model.TaskStatus
 import com.lifeos.app.features.planner.domain.model.TaskType
+import com.lifeos.app.features.planner.domain.usecase.CompleteTaskUseCase
 import com.lifeos.app.features.planner.domain.usecase.CreateTaskUseCase
+import com.lifeos.app.features.planner.domain.usecase.UpdateTaskUseCase
 import com.lifeos.app.features.planner.presentation.RecordingPlannerRepository
 import com.lifeos.app.features.planner.presentation.fixedClock
 import kotlinx.coroutines.CompletableDeferred
@@ -53,6 +65,12 @@ class AiChatViewModelTest {
         getRemainingMessages = GetRemainingChatMessagesUseCase(repository),
         addSuggestedTask = AddSuggestedTaskUseCase(
             createTask = CreateTaskUseCase(planner),
+            clock = fixedClock("2026-12-20T12:00:00Z"),
+            timeZone = { TimeZone.UTC },
+        ),
+        applyTaskAction = ApplyTaskActionUseCase(
+            updateTask = UpdateTaskUseCase(planner),
+            completeTask = CompleteTaskUseCase(planner),
             clock = fixedClock("2026-12-20T12:00:00Z"),
             timeZone = { TimeZone.UTC },
         ),
@@ -390,8 +408,119 @@ class AiChatViewModelTest {
         assertTrue(planner.requests.isEmpty())
     }
 
+    /** Sends a message answered with [action] and returns the answer's id. */
+    private fun receiveAction(action: TaskAction = MOVE): Long {
+        planner.task = TASK
+        repository.results += Result.success(ChatReply("Hazırladım.", remainingMessages = 4, taskAction = action))
+        viewModel.onEvent(AiChatEvent.SuggestionClicked("yarına ertele"))
+        return viewModel.uiState.value.messages.last().id
+    }
+
+    private fun actionStatus() = viewModel.uiState.value.messages.last().taskAction?.status
+
+    @Test
+    fun aPreparedMove_changesNothing_untilApproved_andThenSendsOnlyTheNewDate() = runTest {
+        val id = receiveAction()
+        assertEquals(TaskActionStatus.READY, actionStatus())
+        assertTrue(planner.updates.isEmpty())
+
+        viewModel.onEvent(AiChatEvent.TaskActionConfirmed(id))
+
+        assertEquals(TaskActionStatus.APPLIED, actionStatus())
+        assertEquals(listOf("task-1" to TaskChanges(dueDate = LocalDate(2026, 12, 22))), planner.updates)
+        assertTrue(planner.requests.isEmpty())
+    }
+
+    @Test
+    fun aPreparedCompletion_completesTheTask_onceApproved() = runTest {
+        val id = receiveAction(COMPLETION)
+        assertTrue(planner.completions.isEmpty())
+
+        viewModel.onEvent(AiChatEvent.TaskActionConfirmed(id))
+
+        assertEquals(TaskActionStatus.APPLIED, actionStatus())
+        assertEquals(listOf("task-1"), planner.completions)
+        assertTrue(planner.updates.isEmpty())
+    }
+
+    @Test
+    fun tappingApproveAgain_whileSavingOrAfterwards_sendsOneRequest() = runTest {
+        listOf(MOVE, COMPLETION).forEach { action ->
+            val gate = CompletableDeferred<Unit>()
+            planner.updateGate = gate
+            val id = receiveAction(action)
+
+            viewModel.onEvent(AiChatEvent.TaskActionConfirmed(id))
+            viewModel.onEvent(AiChatEvent.TaskActionConfirmed(id))
+            viewModel.onEvent(AiChatEvent.TaskActionDismissed(id))
+            assertEquals(TaskActionStatus.APPLYING, actionStatus())
+            gate.complete(Unit)
+            viewModel.onEvent(AiChatEvent.TaskActionConfirmed(id))
+            assertEquals(TaskActionStatus.APPLIED, actionStatus())
+        }
+
+        assertEquals(1, planner.updates.size)
+        assertEquals(1, planner.completions.size)
+    }
+
+    @Test
+    fun aDismissedChange_isNeverApplied() = runTest {
+        val id = receiveAction()
+
+        viewModel.onEvent(AiChatEvent.TaskActionDismissed(id))
+        viewModel.onEvent(AiChatEvent.TaskActionConfirmed(id))
+
+        assertEquals(TaskActionStatus.DISMISSED, actionStatus())
+        assertTrue(planner.updates.isEmpty())
+    }
+
+    @Test
+    fun aFailedChange_canBeTriedAgain_butNotForADeletedTask() = runTest {
+        planner.updateFailure = RuntimeException("offline")
+        val id = receiveAction()
+        viewModel.onEvent(AiChatEvent.TaskActionConfirmed(id))
+        assertEquals(TaskActionStatus.FAILED, actionStatus())
+
+        planner.updateFailure = TaskNotFoundException("task-1")
+        viewModel.onEvent(AiChatEvent.TaskActionConfirmed(id))
+        assertEquals(TaskActionStatus.TASK_GONE, actionStatus())
+
+        viewModel.onEvent(AiChatEvent.TaskActionConfirmed(id))
+        assertEquals(2, planner.updates.size)
+    }
+
+    @Test
+    fun aMoveIntoThePast_isAppliedOnlyAfterConfirming() = runTest {
+        val id = receiveAction(MOVE.copy(newDate = LocalDate(2026, 12, 20), newTime = LocalTime(9, 0)))
+
+        viewModel.onEvent(AiChatEvent.TaskActionConfirmed(id))
+        assertEquals(id, viewModel.uiState.value.pastWarningMessageId)
+        assertTrue(viewModel.uiState.value.isPastWarningForChange)
+        viewModel.onEvent(AiChatEvent.PastTaskDismissed)
+        assertEquals(TaskActionStatus.READY, actionStatus())
+        assertTrue(planner.updates.isEmpty())
+
+        viewModel.onEvent(AiChatEvent.TaskActionConfirmed(id))
+        viewModel.onEvent(AiChatEvent.PastTaskConfirmed)
+        assertEquals(TaskActionStatus.APPLIED, actionStatus())
+        assertEquals(1, planner.updates.size)
+    }
+
     private companion object {
         val DRAFT = TaskDraft(TaskType.TASK, "Diş randevusu", LocalDate(2026, 12, 21), LocalTime(15, 0), 0)
+        val TASK = Task(
+            id = "task-1",
+            title = "Dişçi randevusu",
+            description = null,
+            dueDate = TaskDueDate(LocalDate(2026, 12, 21), LocalTime(15, 0)),
+            priority = TaskPriority.MEDIUM,
+            category = TaskCategory.PERSONAL,
+            status = TaskStatus.TODO,
+            source = TaskSource.PLANNER,
+            createdAt = LocalDate(2026, 12, 1),
+        )
+        val MOVE = TaskAction.Reschedule("task-1", TASK.title, TASK.dueDate, LocalDate(2026, 12, 22), null, 30)
+        val COMPLETION = TaskAction.Complete("task-1", TASK.title, TASK.dueDate)
     }
 
     private class FakeChatRepository : ChatRepository {
