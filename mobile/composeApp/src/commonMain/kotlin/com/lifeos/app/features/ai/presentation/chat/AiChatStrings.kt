@@ -18,7 +18,7 @@ object AiChatStrings {
     const val SEND_ERROR_MESSAGE = "Mesaj gönderilemedi. Bağlantını kontrol edip tekrar dene."
     const val LIMIT_REACHED_MESSAGE = "Bugünlük mesaj hakkın doldu, yarın görüşürüz."
     const val EMPTY_TITLE = "Asistana sor"
-    const val EMPTY_DESCRIPTION = "Görevlerin ve seyahatlerin hakkında kısa sorular sorabilirsin. Bir görevi eklemesini, ertelemesini ya da tamamlamasını da isteyebilirsin. Asistan hazırlar, sen onaylamadan hiçbir şey değişmez."
+    const val EMPTY_DESCRIPTION = "Görevlerin ve seyahatlerin hakkında soru sorabilir, görev eklemesini, ertelemesini ya da tamamlamasını isteyebilirsin. Sen onaylamadan hiçbir şey değişmez."
     const val SUGGESTIONS_TITLE = "Örnek sorular"
     const val ENTRY_ACTION = "Asistanla sohbet et"
 
