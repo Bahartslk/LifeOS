@@ -10,6 +10,7 @@ import com.lifeos.app.features.ai.domain.usecase.AddSuggestedTaskUseCase
 import com.lifeos.app.features.ai.domain.usecase.GetRemainingChatMessagesUseCase
 import com.lifeos.app.features.ai.domain.usecase.SendChatMessageUseCase
 import com.lifeos.app.features.ai.presentation.AiAssistantStrings
+import com.lifeos.app.features.ai.presentation.chat.voice.VoiceInputResult
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -73,8 +74,12 @@ class AiChatViewModel(
     fun onEvent(event: AiChatEvent) {
         when (event) {
             is AiChatEvent.InputChanged -> _uiState.update {
-                it.copy(input = event.value.take(SendChatMessageUseCase.MAX_MESSAGE_LENGTH))
+                it.copy(
+                    input = event.value.take(SendChatMessageUseCase.MAX_MESSAGE_LENGTH),
+                    voiceMessage = null,
+                )
             }
+            is AiChatEvent.VoiceInputFinished -> onVoiceInputFinished(event.result)
             AiChatEvent.SendClicked -> send(_uiState.value.input)
             is AiChatEvent.SuggestionClicked -> send(event.text)
             AiChatEvent.RetryClicked -> retry()
@@ -90,6 +95,21 @@ class AiChatViewModel(
                 editedMessageId?.let { setSuggestionStatus(it, SuggestionStatus.ADDED) }
                 editedMessageId = null
             }
+        }
+    }
+
+    /** Adds recognized speech to the end of the input. Without any, the input stays as it was. */
+    private fun onVoiceInputFinished(result: VoiceInputResult) = _uiState.update { state ->
+        when (result) {
+            is VoiceInputResult.Recognized -> {
+                val typed = state.input.trimEnd()
+                val spoken = result.text.trim()
+                val input = if (typed.isEmpty()) spoken else "$typed $spoken"
+                state.copy(input = input.take(SendChatMessageUseCase.MAX_MESSAGE_LENGTH), voiceMessage = null)
+            }
+            VoiceInputResult.Cancelled -> state.copy(voiceMessage = null)
+            VoiceInputResult.NotUnderstood -> state.copy(voiceMessage = AiChatStrings.VOICE_NOT_UNDERSTOOD_MESSAGE)
+            VoiceInputResult.Failed -> state.copy(voiceMessage = AiChatStrings.VOICE_FAILED_MESSAGE)
         }
     }
 
@@ -138,7 +158,13 @@ class AiChatViewModel(
             status = ChatMessageStatus.SENDING,
         )
         _uiState.update {
-            it.copy(messages = it.messages + pending, input = "", isSending = true, errorMessage = null)
+            it.copy(
+                messages = it.messages + pending,
+                input = "",
+                isSending = true,
+                errorMessage = null,
+                voiceMessage = null,
+            )
         }
         request(pending)
     }

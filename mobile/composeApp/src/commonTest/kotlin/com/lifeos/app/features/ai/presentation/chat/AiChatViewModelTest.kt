@@ -10,6 +10,7 @@ import com.lifeos.app.features.ai.domain.usecase.AddSuggestedTaskUseCase
 import com.lifeos.app.features.ai.domain.usecase.GetRemainingChatMessagesUseCase
 import com.lifeos.app.features.ai.domain.usecase.SendChatMessageUseCase
 import com.lifeos.app.features.ai.presentation.AiAssistantStrings
+import com.lifeos.app.features.ai.presentation.chat.voice.VoiceInputResult
 import com.lifeos.app.features.planner.domain.model.TaskDraft
 import com.lifeos.app.features.planner.domain.model.TaskType
 import com.lifeos.app.features.planner.domain.usecase.CreateTaskUseCase
@@ -163,6 +164,66 @@ class AiChatViewModelTest {
         viewModel.onEvent(AiChatEvent.InputChanged("a".repeat(520)))
 
         assertEquals(500, viewModel.uiState.value.input.length)
+    }
+
+    private fun speak(result: VoiceInputResult) = viewModel.onEvent(AiChatEvent.VoiceInputFinished(result))
+
+    @Test
+    fun speech_goesIntoTheInput_andIsNotSent() = runTest {
+        speak(VoiceInputResult.Recognized("yarın toplantı ekle"))
+
+        assertEquals("yarın toplantı ekle", viewModel.uiState.value.input)
+        assertTrue(viewModel.uiState.value.canSend)
+        assertTrue(repository.requests.isEmpty())
+    }
+
+    @Test
+    fun speech_isAddedAfterTypedText_withinTheLimit() = runTest {
+        viewModel.onEvent(AiChatEvent.InputChanged("Merhaba, "))
+        speak(VoiceInputResult.Recognized("yarın ne var"))
+        assertEquals("Merhaba, yarın ne var", viewModel.uiState.value.input)
+
+        viewModel.onEvent(AiChatEvent.InputChanged("a".repeat(495)))
+        speak(VoiceInputResult.Recognized("toplantı"))
+        assertEquals("a".repeat(495) + " topl", viewModel.uiState.value.input)
+    }
+
+    @Test
+    fun cancelledSpeech_keepsTheInput_withoutAMessage() = runTest {
+        viewModel.onEvent(AiChatEvent.InputChanged("Yarım kalan"))
+        speak(VoiceInputResult.Cancelled)
+
+        assertEquals("Yarım kalan", viewModel.uiState.value.input)
+        assertNull(viewModel.uiState.value.voiceMessage)
+    }
+
+    @Test
+    fun failedSpeech_keepsTheInput_andSaysWhy_untilTheNextInput() = runTest {
+        viewModel.onEvent(AiChatEvent.InputChanged("Yarım kalan"))
+        speak(VoiceInputResult.NotUnderstood)
+        assertEquals(AiChatStrings.VOICE_NOT_UNDERSTOOD_MESSAGE, viewModel.uiState.value.voiceMessage)
+
+        speak(VoiceInputResult.Failed)
+        assertEquals(AiChatStrings.VOICE_FAILED_MESSAGE, viewModel.uiState.value.voiceMessage)
+        assertEquals("Yarım kalan", viewModel.uiState.value.input)
+
+        viewModel.onEvent(AiChatEvent.InputChanged("Yarım kalan mesaj"))
+        assertNull(viewModel.uiState.value.voiceMessage)
+    }
+
+    @Test
+    fun voice_isOff_whileSendingAndWithNothingLeftToday() = runTest {
+        assertTrue(viewModel.uiState.value.canUseVoice)
+        val gate = CompletableDeferred<Unit>()
+        repository.gate = gate
+        repository.results += Result.success(ChatReply("Son cevap", remainingMessages = 0))
+
+        viewModel.onEvent(AiChatEvent.SuggestionClicked("Son soru"))
+        assertFalse(viewModel.uiState.value.canUseVoice)
+        gate.complete(Unit)
+
+        assertTrue(viewModel.uiState.value.isLimitReached)
+        assertFalse(viewModel.uiState.value.canUseVoice)
     }
 
     @Test
