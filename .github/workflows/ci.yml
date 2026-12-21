@@ -20,6 +20,22 @@ jobs:
     defaults:
       run:
         working-directory: backend
+    # Empty database for the end-to-end tests; same name, port and throwaway
+    # credentials as `postgres-test` in docker/docker-compose.yml.
+    services:
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: lifeos_test
+          POSTGRES_PASSWORD: lifeos_test
+          POSTGRES_DB: lifeos_test
+        ports:
+          - 5433:5432
+        options: >-
+          --health-cmd "pg_isready -U lifeos_test"
+          --health-interval 2s
+          --health-timeout 5s
+          --health-retries 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -38,10 +54,13 @@ jobs:
 
       # The `lint` script runs with --fix; CI must only report, never rewrite sources.
       - name: Lint
-        run: npx eslint "src/**/*.ts"
+        run: npx eslint "src/**/*.ts" "test/**/*.ts"
 
       - name: Test
         run: npm test
+
+      - name: End-to-end test (real PostgreSQL and migrations)
+        run: npm run test:e2e
 
       - name: Build
         run: npm run build

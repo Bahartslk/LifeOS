@@ -1,0 +1,202 @@
+import { fromDbDate, toDbDate, todayInTimeZone } from '../../src/common/utils/date-time.util';
+import { createE2eApp, E2eApp, TestAccount } from './support/e2e-app';
+
+/** The time zone a new account starts with. */
+const TIME_ZONE = 'Europe/Istanbul';
+
+function daysFromToday(days: number): string {
+  const date = toDbDate(todayInTimeZone(TIME_ZONE));
+  date.setUTCDate(date.getUTCDate() + days);
+  return fromDbDate(date);
+}
+
+describe('Tasks and trips (e2e)', () => {
+  let app: E2eApp;
+
+  beforeAll(async () => {
+    app = await createE2eApp();
+  });
+  afterAll(() => app?.close());
+
+  const createTask = async (account: TestAccount, body: Record<string, unknown>) => {
+    const result = await app.http.post('/api/v1/planner/tasks', {
+      token: account.token,
+      body: { dueDate: daysFromToday(0), priority: 'MEDIUM', category: 'PERSONAL', ...body },
+    });
+    expect(result.status).toBe(201);
+    return result.body.data;
+  };
+
+  const createTrip = async (account: TestAccount, body: Record<string, unknown> = {}) => {
+    const result = await app.http.post('/api/v1/travel/trips', {
+      token: account.token,
+      body: {
+        title: 'Kapadokya gezisi',
+        destination: 'Kapadokya',
+        country: 'Türkiye',
+        startDate: daysFromToday(10),
+        endDate: daysFromToday(12),
+        ...body,
+      },
+    });
+    expect(result.status).toBe(201);
+    return result.body.data;
+  };
+
+  const taskTitles = async (account: TestAccount, query = ''): Promise<string[]> => {
+    const result = await app.http.get(`/api/v1/planner/tasks?${query}`, { token: account.token });
+    expect(result.status).toBe(200);
+    return result.body.data.map((task: { title: string }) => task.title).sort();
+  };
+
+  const weeklyReport = async (account: TestAccount) => {
+    const result = await app.http.get('/api/v1/reports/weekly', { token: account.token });
+    expect(result.status).toBe(200);
+    return result.body.data;
+  };
+
+  it('counts a completed task in the weekly report, and takes it back when it is undone', async () => {
+    const account = await app.createAccount('rapor');
+    const task = await createTask(account, { title: 'Sunumu bitir', category: 'WORK' });
+    await createTask(account, { title: 'Geciken iş', dueDate: daysFromToday(-1) });
+    expect((await weeklyReport(account)).completedCount).toBe(0);
+
+    const completed = await app.http.patch(`/api/v1/planner/tasks/${task.id}/complete`, {
+      token: account.token,
+    });
+    expect(completed.body.data.status).toBe('DONE');
+
+    const report = await weeklyReport(account);
+    expect(report).toEqual(
+      expect.objectContaining({
+        completedCount: 1,
+        completedDifference: 1,
+        dueCount: 2,
+        dueCompletedCount: 1,
+        dueOverdueCount: 1,
+        categories: [{ category: 'WORK', completedCount: 1 }],
+      }),
+    );
+    expect(report.days).toHaveLength(7);
+    expect(report.days[6]).toEqual({ date: daysFromToday(0), completedCount: 1 });
+
+    await app.http.patch(`/api/v1/planner/tasks/${task.id}/incomplete`, { token: account.token });
+    expect((await weeklyReport(account)).completedCount).toBe(0);
+  });
+
+  it('finds tasks whatever the Turkish letter case, together with filters', async () => {
+    const account = await app.createAccount('arama');
+    await createTask(account, { title: 'İSTANBUL bileti al', category: 'TRAVEL' });
+    await createTask(account, { title: 'Otel ara', description: 'Istanbul merkezde' });
+    await createTask(account, { title: 'IŞIK faturası' });
+    const deleted = await createTask(account, { title: 'istanbul silinen' });
+    const removed = await app.http.delete(`/api/v1/planner/tasks/${deleted.id}`, {
+      token: account.token,
+    });
+    expect(removed.status).toBe(204);
+
+    expect(await taskTitles(account, 'search=istanbul')).toEqual([
+      'Otel ara',
+      'İSTANBUL bileti al',
+    ]);
+    expect(await taskTitles(account, `search=${encodeURIComponent('ışık')}`)).toEqual([
+      'IŞIK faturası',
+    ]);
+    expect(await taskTitles(account, 'search=istanbul&category=TRAVEL')).toEqual([
+      'İSTANBUL bileti al',
+    ]);
+    expect(await taskTitles(account, 'search=istanbul&completed=true')).toEqual([]);
+  });
+
+  it('saves a trip with its program and lists it', async () => {
+    const account = await app.createAccount('seyahat');
+    const trip = await createTrip(account, {
+      itinerary: [
+        { date: daysFromToday(10), period: 'MORNING', text: 'Balon turu' },
+        { date: daysFromToday(11), period: 'EVENING', text: 'Göreme' },
+      ],
+    });
+
+    const list = await app.http.get('/api/v1/travel/trips', { token: account.token });
+    expect(list.body.data).toEqual([
+      expect.objectContaining({
+        id: trip.id,
+        title: 'Kapadokya gezisi',
+        startDate: daysFromToday(10),
+        endDate: daysFromToday(12),
+        status: 'PLANNED',
+      }),
+    ]);
+
+    const itinerary = await app.http.get(`/api/v1/travel/trips/${trip.id}/itinerary`, {
+      token: account.token,
+    });
+    expect(itinerary.body.data).toHaveLength(2);
+    expect(JSON.stringify(itinerary.body.data[0])).toContain('Balon turu');
+  });
+
+  it("hides one user's tasks and trips from another, and refuses to change or delete them", async () => {
+    const owner = await app.createAccount('sahip');
+    const { token, ...stranger } = await app.createAccount('yabanci');
+    const task = await createTask(owner, { title: 'Özel görev' });
+    const trip = await createTrip(owner, {
+      itinerary: [{ date: daysFromToday(10), period: 'MORNING', text: 'Özel plan' }],
+    });
+    const taskPath = `/api/v1/planner/tasks/${task.id}`;
+    const tripPath = `/api/v1/travel/trips/${trip.id}`;
+    const [item] = (await app.http.get(`${tripPath}/itinerary`, { token: owner.token })).body.data;
+    const itemPath = `/api/v1/travel/itinerary/${item.id}`;
+    const newItem = { title: 'Ekleme', date: daysFromToday(10), type: 'ACTIVITY' };
+    const newTitle = { title: 'Değişti' };
+
+    const attempts = [
+      await app.http.get(taskPath, { token }),
+      await app.http.patch(taskPath, { token, body: newTitle }),
+      await app.http.patch(`${taskPath}/complete`, { token }),
+      await app.http.patch(`${taskPath}/incomplete`, { token }),
+      await app.http.delete(taskPath, { token }),
+      await app.http.get(tripPath, { token }),
+      await app.http.patch(tripPath, { token, body: newTitle }),
+      await app.http.delete(tripPath, { token }),
+      await app.http.get(`${tripPath}/itinerary`, { token }),
+      await app.http.post(`${tripPath}/itinerary`, { token, body: newItem }),
+      await app.http.patch(`${tripPath}/reorder`, { token, body: { itemIds: [item.id] } }),
+      await app.http.patch(itemPath, { token, body: newTitle }),
+      await app.http.delete(itemPath, { token }),
+    ];
+    expect(attempts.map((attempt) => attempt.status)).toEqual(attempts.map(() => 404));
+
+    expect(await taskTitles({ token, ...stranger })).toEqual([]);
+    expect((await app.http.get('/api/v1/travel/trips', { token })).body.data).toEqual([]);
+
+    const task2 = await app.http.get(taskPath, { token: owner.token });
+    const trip2 = await app.http.get(tripPath, { token: owner.token });
+    const program = await app.http.get(`${tripPath}/itinerary`, { token: owner.token });
+    expect(task2.body.data).toEqual(task);
+    expect(trip2.body.data).toEqual(trip);
+    expect(program.body.data).toEqual([item]);
+  });
+
+  it('returns the task the chat prepared without saving it', async () => {
+    const account = await app.createAccount('sohbet');
+    app.ai.answer = {
+      reply: 'Hazırladım, aşağıdan onaylayabilirsin.',
+      suggestion: { type: 'TASK', title: 'Diş randevusu', date: daysFromToday(1), time: '15:00' },
+    };
+
+    const chat = await app.http.post('/api/v1/ai/chat?suggestions=true', {
+      token: account.token,
+      body: { message: 'Yarın 15.00 diş randevusu ekle' },
+    });
+
+    expect(chat.status).toBeLessThan(300);
+    expect(chat.body.data).toEqual(
+      expect.objectContaining({
+        remainingMessages: 4,
+        suggestion: expect.objectContaining({ title: 'Diş randevusu', time: '15:00' }),
+      }),
+    );
+    expect(app.ai.requests).toHaveLength(1);
+    expect(await taskTitles(account)).toEqual([]);
+  });
+});

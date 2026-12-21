@@ -1,10 +1,10 @@
 import { generateKeyPairSync, randomUUID } from 'crypto';
-import { AddressInfo } from 'net';
 import { ConfigService } from '@nestjs/config';
 import { JwtService } from '@nestjs/jwt';
 import { NestExpressApplication } from '@nestjs/platform-express';
 import { Test } from '@nestjs/testing';
 import { DeviceToken, PasswordResetCode, ThemeMode, User, UserRole } from '@prisma/client';
+import { createHttpClient, HttpClient } from './http-client';
 import { AdminSeed, createAdminPrismaDelegates } from './in-memory-admin-prisma';
 
 /**
@@ -193,32 +193,9 @@ function createDeviceTokenDelegate() {
   };
 }
 
-export interface HttpResult {
-  status: number;
-  /** Response headers, lower-cased names. */
-  headers: Record<string, string>;
-  /** Parsed JSON body, or `undefined` when the response has none. */
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  body: any;
-}
-
-export interface HttpRequestOptions {
-  /** Sent as `Authorization: Bearer <token>`. */
-  token?: string;
-  headers?: Record<string, string>;
-  body?: unknown;
-}
-
 export interface HttpTestApp {
   app: NestExpressApplication;
-  http: {
-    get(path: string, options?: HttpRequestOptions): Promise<HttpResult>;
-    post(path: string, options?: HttpRequestOptions): Promise<HttpResult>;
-    patch(path: string, options?: HttpRequestOptions): Promise<HttpResult>;
-    put(path: string, options?: HttpRequestOptions): Promise<HttpResult>;
-    delete(path: string, options?: HttpRequestOptions): Promise<HttpResult>;
-    options(path: string, options?: HttpRequestOptions): Promise<HttpResult>;
-  };
+  http: HttpClient;
   prisma: ReturnType<typeof createPrismaStub>;
   /** Signs an access token with the app's own key; `payload` is taken as-is, so a test can forge any claim. */
   signAccessToken(
@@ -254,43 +231,12 @@ export async function createHttpTestApp(
   const app = moduleRef.createNestApplication<NestExpressApplication>({ logger: false });
   configureApp(app, app.get(ConfigService));
   await app.listen(0, '127.0.0.1');
-  const address = app.getHttpServer().address() as AddressInfo;
-  const baseUrl = `http://127.0.0.1:${address.port}`;
-
-  const send = async (
-    method: string,
-    path: string,
-    options: HttpRequestOptions = {},
-  ): Promise<HttpResult> => {
-    const response = await fetch(baseUrl + path, {
-      method,
-      headers: {
-        ...(options.body === undefined ? {} : { 'Content-Type': 'application/json' }),
-        ...(options.token ? { Authorization: `Bearer ${options.token}` } : {}),
-        ...options.headers,
-      },
-      body: options.body === undefined ? undefined : JSON.stringify(options.body),
-    });
-    const text = await response.text();
-    return {
-      status: response.status,
-      headers: Object.fromEntries(response.headers.entries()),
-      body: text ? JSON.parse(text) : undefined,
-    };
-  };
 
   const jwtService = app.get(JwtService, { strict: false });
 
   return {
     app,
-    http: {
-      get: (path, options) => send('GET', path, options),
-      post: (path, options) => send('POST', path, options),
-      patch: (path, options) => send('PATCH', path, options),
-      put: (path, options) => send('PUT', path, options),
-      delete: (path, options) => send('DELETE', path, options),
-      options: (path, options) => send('OPTIONS', path, options),
-    },
+    http: createHttpClient(app),
     prisma,
     signAccessToken: (payload, options = {}) =>
       jwtService.signAsync(

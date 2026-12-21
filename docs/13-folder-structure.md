@@ -59,18 +59,19 @@ mobile/
             components/        # Reusable UI primitives (06-design-system.md#components)
           navigation/          # Destination routes + LifeOSNavHost
         features/
-          auth/{presentation,domain,data}/     # reserved, empty
-          home/{presentation,domain,data}/     # reserved, empty
-          aiassistant/{presentation,domain,data}/  # reserved, empty
-          travel/{presentation,domain,data}/   # reserved, empty
-          planner/{presentation,domain,data}/  # reserved, empty
-          profile/{presentation,domain,data}/  # reserved, empty
+          auth/                # sign-in, sign-up, password reset, session renewal
+          home/                # dashboard composed from Planner + Travel
+          ai/                  # AI Assistant tab, daily brief, chat (chat/, chat/voice/)
+          planner/             # tasks, meetings, calendar, search
+          travel/              # trips, itinerary, AI trip planner
+          weeklyreport/        # last 7 days, AI comment
+          profile/             # account, theme, notification settings, password change
           notifications/{presentation,domain,data,di}/  # push: device registration, tap targets, permission prompt (15-api-design.md#notifications)
       androidMain/kotlin/com/lifeos/app/       # LifeOSApplication, MainActivity, platform DI actuals, features/notifications (Firebase Messaging service, channels)
       iosMain/kotlin/com/lifeos/app/           # MainViewController, platform DI actuals
 ```
 
-Each `presentation/domain/data` triad follows the layering defined in [12-project-architecture.md](12-project-architecture.md#clean-architecture-layers). The `features/*` folders exist but are empty until each feature is implemented — see `mobile/README.md`.
+Each `presentation/domain/data` triad follows the layering defined in [12-project-architecture.md](12-project-architecture.md#clean-architecture-layers).
 
 ### `backend/`
 
@@ -104,6 +105,10 @@ backend/
       notifications/         # device tokens (PUT/DELETE /notifications/devices), FCM sending, the minute-by-minute reminder scheduler (15-api-design.md#notifications); profile/ removed in Sprint 17.5 once superseded by users/
     app.module.ts
     main.ts
+  test/
+    support/                # In-memory fakes and the HTTP client shared by the HTTP-level tests
+    e2e/                    # End-to-end tests on a real PostgreSQL (npm run test:e2e, backend/README.md#end-to-end-tests)
+    jest-e2e.json
 ```
 
 `modules/` holds one subfolder per feature, registered in `app.module.ts` but implemented one at a time — see [modules/README.md](../backend/src/modules/README.md) for build order and naming notes.
@@ -160,6 +165,8 @@ docs/
   14-database-design.md
   15-api-design.md
   16-development-guidelines.md
+  17-deployment-guide.md
+  images/                 # Screenshots shown in the root README (invented demo data only)
 ```
 
 ### `design/`
@@ -173,7 +180,7 @@ design/
 
 ```
 docker/
-  docker-compose.yml       # Local backend + PostgreSQL orchestration
+  docker-compose.yml       # Local backend + PostgreSQL; `test` profile: throwaway database for the end-to-end tests
   backend.Dockerfile       # Backend container image definition
 ```
 

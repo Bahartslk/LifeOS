@@ -38,10 +38,10 @@ Coding standards, architecture rules, and per-platform (Compose Multiplatform / 
 
 ## Branching Strategy
 
-- `main` is always in a releasable state; no direct commits to `main`.
+- `master` is always in a releasable state; no direct commits to `master`. Each merge to it redeploys the live backend.
 - All work happens on feature branches, named `feature/<module>-<short-description>` (e.g., `feature/travel-itinerary-editor`), matching the module names in [01-project-overview.md](01-project-overview.md#core-modules).
 - Bug fixes use `fix/<short-description>`; documentation-only changes use `docs/<short-description>`.
-- Branches are merged into `main` via pull request only, per [Code Review Process](#code-review-process).
+- Branches are merged into `master` via pull request only, per [Code Review Process](#code-review-process).
 
 ## Commit Conventions
 
@@ -67,9 +67,11 @@ Commits follow Conventional Commits:
 | Mobile — Presentation | Unit tests | ViewModel state and event handling. |
 | Mobile — UI | Compose UI tests | Critical flows per [04-user-flow.md](04-user-flow.md#core-flows) (sign in, create trip, create task). |
 | Backend — Services | Unit tests | Business logic per module, with repositories mocked behind their interfaces. |
-| Backend — API | End-to-end tests | Endpoint contracts defined in [15-api-design.md](15-api-design.md#endpoints), including auth and validation error cases. |
+| Backend — API | HTTP-level tests (`npm test`) | Endpoint contracts defined in [15-api-design.md](15-api-design.md#endpoints), including auth and validation error cases, with an in-memory database. |
+| Backend — API | End-to-end tests (`npm run test:e2e`) | The main user flows, data separation between users and account deletion on a real PostgreSQL with the real migrations. How to run them: [backend/README.md](../backend/README.md#end-to-end-tests). |
 
 - New functional requirements (see [07-functional-requirements.md](07-functional-requirements.md)) must ship with corresponding tests in the same change set.
+- A new table with a `user_id` column must be filled in `account-deletion.e2e-spec.ts`; the test fails until it is, so account deletion can't miss it.
 - AI-dependent code paths must be tested with the Gemini API call mocked at the AI module boundary, so tests do not depend on external AI availability.
 
 ## Code Review Process

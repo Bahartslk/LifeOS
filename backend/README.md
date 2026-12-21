@@ -126,9 +126,12 @@ and the `/api/v1/ai/...` API contract itself is unchanged since Sprint 18B
   caller's own aggregate context, so `DailyBriefModule` introduces no new
   circular dependency (it imports only `AiModule`). See
   [docs/15-api-design.md](../docs/15-api-design.md#daily-brief-intelligence).
-- `NotificationsModule` remains registered but empty. The `ProfileModule`
-  shell registered since Sprint 13.0 was removed in Sprint 17.5 once its
-  entire reserved purpose was confirmed fulfilled by `UsersModule` instead.
+- `NotificationsModule` — push devices (`PUT/DELETE /api/v1/notifications/devices`),
+  sending through Firebase Cloud Messaging, and the minute-by-minute scheduler
+  for task and meeting reminders and the 08:00 summary. See
+  [docs/15-api-design.md](../docs/15-api-design.md#notifications). The
+  `ProfileModule` shell registered since Sprint 13.0 was removed in Sprint
+  17.5; `UsersModule` covers its purpose.
 - Configuration + env validation, Prisma (`User` — now including Sprint
   17.0's profile/preference fields, `RefreshToken`, `TaskList`, `Task`,
   `Trip`, `ItineraryItem`), global validation, exception filtering,
@@ -151,13 +154,41 @@ and the `/api/v1/ai/...` API contract itself is unchanged since Sprint 18B
 6. `npm run start:dev`
 7. `GET http://localhost:3000/health` for a liveness check; Swagger UI is
    served at `http://localhost:3000/api/docs`.
-8. `npm test` runs the unit test suite (currently: `AiModule`'s
-   `ProviderRouter`, `AiFallbackExecutor`, response-validation logic,
-   `AiCapabilityService`, and `classifyProviderHttpError` — the latter two
-   added in Sprint 21.5, see `src/modules/README.md`'s Sprint 18B.5 and
-   21.5 entries). No database or network access required; every other
-   sprint's own verification has been live-E2E instead (curl against a
-   running server) — see each sprint's own deliverables for that history.
+8. `npm test` runs the unit and HTTP-level tests. They use in-memory fakes and
+   need no database or network. The end-to-end tests are separate, see below.
+
+## End-to-End Tests
+
+`npm run test:e2e` runs the real application (`AppModule` behind the real HTTP
+pipeline) on a real PostgreSQL built with the real migrations. The tests are
+in `test/e2e/` and cover:
+
+- sign-up, sign-in, token refresh, sign-out, and refusing an old refresh token
+- tasks, Turkish search and filters, and the weekly report
+- trips and their program
+- one user being unable to see, change or delete another user's data
+- `403` for a normal user on every admin endpoint
+- account deletion removing the user's rows from every table
+
+Start the throwaway database, run the tests, then remove it:
+
+```
+docker compose -f ../docker/docker-compose.yml --profile test up postgres-test -d --wait
+npm run test:e2e
+docker compose -f ../docker/docker-compose.yml --profile test rm -sf postgres-test
+```
+
+`postgres-test` listens on `localhost:5433` and keeps its data in memory only.
+It is separate from the development database on port 5432. To use another
+PostgreSQL, set `TEST_DATABASE_URL`.
+
+**Every run erases the test database first**, so the tests refuse to start
+unless the host is `localhost`, `127.0.0.1` or `::1` and the database name has
+the word `test` in it (e.g. `lifeos_test`). They never read `DATABASE_URL`.
+
+Gemini, email and push are replaced by fakes (`test/e2e/support/fakes.ts`),
+their keys are blanked, and any `fetch` to another machine fails. CI runs the
+same command against its own PostgreSQL service.
 
 ## Running via Docker Compose
 

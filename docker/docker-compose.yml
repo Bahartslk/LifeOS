@@ -29,5 +29,25 @@ services:
       postgres:
         condition: service_healthy
 
+  # Throwaway database for the backend's end-to-end tests (npm run test:e2e).
+  # Only started with `--profile test`; its data lives in memory and is gone
+  # when the container stops. The credentials are not secrets.
+  postgres-test:
+    image: postgres:16-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: lifeos_test
+      POSTGRES_PASSWORD: lifeos_test
+      POSTGRES_DB: lifeos_test
+    ports:
+      - "127.0.0.1:5433:5432"
+    tmpfs:
+      - /var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U lifeos_test"]
+      interval: 2s
+      timeout: 5s
+      retries: 15
+
 volumes:
   postgres_data:
