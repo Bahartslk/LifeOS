@@ -26,12 +26,13 @@ This document defines how AI, powered by the Gemini API, is integrated across Li
 
 ## Feature Overview
 
-AI in LifeOS is not confined to a single chat screen. It is a cross-cutting capability surfaced in four places:
+AI in LifeOS is not confined to a single chat screen. It is a cross-cutting capability surfaced in five places:
 
 | Surface | Behavior |
 | --- | --- |
 | AI Assistant (dedicated) | Free-form conversation with the assistant, aware of the user's trips and tasks. |
 | Home Dashboard | A short highlight of what matters today (FR-HOME-03). Computed from the user's tasks and trips, not written by AI, and the app doesn't claim otherwise. |
+| Weekly Report | A short comment and one suggestion on the numbers of the last 7 days, only when the user asks, see [Weekly report comment](#weekly-report-comment). |
 | Travel | The AI trip planner: a whole plan generated from a form before the trip is saved (FR-TRAVEL-05), see [AI trip planner](#ai-trip-planner). |
 | Planner | AI-assisted task suggestions surfaced through the AI Assistant when invoked from the Task List. |
 
@@ -129,11 +130,23 @@ A short, **stateless** chat with the assistant: `POST /api/v1/ai/chat` with `{ m
 - Trip details show the saved summary, program, tips, budget split and packing list. A section without data is hidden: a trip has no weather, flight or hotel information unless the user really has some. Packing ticks last only while the screen is open, which the list says.
 - The cover photo is a decorative stock image.
 
+### Weekly report comment
+
+The weekly report (`GET /api/v1/reports/weekly`) is counted by code; AI has no part in it. On the user's tap, `POST /api/v1/reports/weekly/comment` returns a comment of at most 3 sentences and one suggestion about those numbers (see [15-api-design.md](15-api-design.md#weekly-report)).
+
+- **Input:** the report's numbers only: finished per day, total, difference from the 7 days before, due/finished/overdue counts, and counts by category. Task titles, descriptions and trips are not sent.
+- **Prompt:** Turkish, addressing the user with "sen", based only on the given numbers. The server also cuts a comment longer than 3 sentences.
+- **Too little data:** with fewer than 3 different tasks finished or due in the 7 days, the AI is not called and nothing is used up; the report says so with `canComment: false`.
+- **Daily limit:** `AI_WEEKLY_COMMENT_DAILY_LIMIT` comments per user per day (default 3), counted in the user's time zone in `ai_weekly_comment_usage`. A comment is reserved before the AI call and given back when the call fails. When used up: `429` with `code: "WEEKLY_COMMENT_DAILY_LIMIT_REACHED"`.
+
+**On mobile** (`features/weeklyreport`): opening the screen never calls the AI. A failed comment shows its reason, with "Tekrar dene" unless the daily limit is reached, and leaves the numbers and the chart in place. A comment is removed when a refresh brings different numbers, because it is about the old ones.
+
 ## Data Requirements
 
 - The AI module reads only the requesting user's own trips, itinerary items, and tasks — no cross-user data is ever included in a prompt.
 - Data passed to Gemini is limited to what is relevant to the specific request (e.g., a single trip's destination and dates for itinerary suggestions), not the user's entire history.
 - A trip plan request sends only the form's fields. A preview isn't stored; only its daily count is (`ai_trip_plan_usage`).
+- A weekly report comment sends only counts, no task content. The comment isn't stored; only its daily count is (`ai_weekly_comment_usage`).
 - AI chat stores no conversation content, only a per-user daily message count (`ai_chat_usage`). Persisting conversations and messages for AI Conversation History (FR-AI-03, see [14-database-design.md](14-database-design.md#entities)) is planned for after the presentation.
 
 ## Model Considerations
