@@ -135,6 +135,126 @@ describe('Tasks and trips (e2e)', () => {
     expect(JSON.stringify(itinerary.body.data[0])).toContain('Balon turu');
   });
 
+  describe('editing and deleting a trip', () => {
+    /** A three-day trip with one item a day; the second day's item has a Planner task. */
+    const createTripWithTask = async (account: TestAccount) => {
+      const trip = await createTrip(account, {
+        itinerary: [
+          { date: daysFromToday(10), period: 'MORNING', text: 'Birinci gün' },
+          { date: daysFromToday(12), period: 'EVENING', text: 'Üçüncü gün' },
+        ],
+      });
+      const item = await app.http.post(`/api/v1/travel/trips/${trip.id}/itinerary`, {
+        token: account.token,
+        body: {
+          title: 'Balon bileti',
+          date: daysFromToday(11),
+          type: 'ACTIVITY',
+          createTask: true,
+        },
+      });
+      expect(item.status).toBe(201);
+      return { path: `/api/v1/travel/trips/${trip.id}`, taskId: item.body.data.taskId as string };
+    };
+    const program = async (account: TestAccount, path: string): Promise<[string, string][]> => {
+      const result = await app.http.get(`${path}/itinerary`, { token: account.token });
+      return result.body.data.map((item: { title: string; date: string }) => [
+        item.title,
+        item.date,
+      ]);
+    };
+    const taskDate = async (account: TestAccount, taskId: string): Promise<string> =>
+      (await app.http.get(`/api/v1/planner/tasks/${taskId}`, { token: account.token })).body.data
+        .dueDate;
+
+    it('moves the program and its linked task with the start date', async () => {
+      const account = await app.createAccount('tarih');
+      const { path, taskId } = await createTripWithTask(account);
+
+      const updated = await app.http.patch(path, {
+        token: account.token,
+        body: {
+          title: 'Yeni ad',
+          destination: 'Ürgüp',
+          startDate: daysFromToday(20),
+          endDate: daysFromToday(22),
+        },
+      });
+
+      expect(updated.status).toBe(200);
+      expect(updated.body.data).toEqual(
+        expect.objectContaining({
+          title: 'Yeni ad',
+          destination: 'Ürgüp',
+          country: 'Türkiye',
+          startDate: daysFromToday(20),
+          endDate: daysFromToday(22),
+        }),
+      );
+      expect(await program(account, path)).toEqual([
+        ['Birinci gün', daysFromToday(20)],
+        ['Balon bileti', daysFromToday(21)],
+        ['Üçüncü gün', daysFromToday(22)],
+      ]);
+      expect(await taskDate(account, taskId)).toBe(daysFromToday(21));
+    });
+
+    it('still moves the program when the linked task was deleted', async () => {
+      const account = await app.createAccount('silinen-gorev');
+      const { path, taskId } = await createTripWithTask(account);
+      await app.http.delete(`/api/v1/planner/tasks/${taskId}`, { token: account.token });
+
+      const updated = await app.http.patch(path, {
+        token: account.token,
+        body: { startDate: daysFromToday(9), endDate: daysFromToday(11) },
+      });
+
+      expect(updated.status).toBe(200);
+      expect((await program(account, path)).map(([, date]) => date)).toEqual([
+        daysFromToday(9),
+        daysFromToday(10),
+        daysFromToday(11),
+      ]);
+    });
+
+    it('refuses to cut the program unless asked, then deletes only the days that no longer fit', async () => {
+      const account = await app.createAccount('kisalan');
+      const { path, taskId } = await createTripWithTask(account);
+      const before = await program(account, path);
+      const shorter = { title: 'Kısa gezi', endDate: daysFromToday(10) };
+
+      const refused = await app.http.patch(path, { token: account.token, body: shorter });
+      expect(refused.status).toBe(409);
+      expect(refused.body.code).toBe('TRIP_ITINERARY_OUTSIDE_DATES');
+      expect(await program(account, path)).toEqual(before);
+      const unchanged = await app.http.get(path, { token: account.token });
+      expect(unchanged.body.data).toEqual(
+        expect.objectContaining({ title: 'Kapadokya gezisi', endDate: daysFromToday(12) }),
+      );
+
+      const accepted = await app.http.patch(path, {
+        token: account.token,
+        body: { ...shorter, removeItineraryOutsideDates: true },
+      });
+      expect(accepted.status).toBe(200);
+      expect(await program(account, path)).toEqual([['Birinci gün', daysFromToday(10)]]);
+      // The task made from a removed item stays in the Planner.
+      expect(await taskDate(account, taskId)).toBe(daysFromToday(11));
+    });
+
+    it('deletes the trip but keeps its linked task', async () => {
+      const account = await app.createAccount('silinen-gezi');
+      const { path } = await createTripWithTask(account);
+
+      expect((await app.http.delete(path, { token: account.token })).status).toBe(204);
+
+      expect((await app.http.get(path, { token: account.token })).status).toBe(404);
+      const list = await app.http.get('/api/v1/travel/trips', { token: account.token });
+      expect(list.body.data).toEqual([]);
+      expect(await taskTitles(account)).toEqual(['Balon bileti']);
+    });
+  });
+
   it("hides one user's tasks and trips from another, and refuses to change or delete them", async () => {
     const owner = await app.createAccount('sahip');
     const { token, ...stranger } = await app.createAccount('yabanci');

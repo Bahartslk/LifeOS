@@ -7,7 +7,9 @@ import {
   TripCategory,
   TripStatus,
 } from '@prisma/client';
+import { toDbDate } from '../../../common/utils/date-time.util';
 import { PrismaService } from '../../../prisma/prisma.service';
+import { ItineraryDateShift } from '../utils/itinerary-date-shift.util';
 
 /** One entry of a trip's program saved together with the trip; `orderIndex` follows the array order. */
 export interface TripItineraryEntryData {
@@ -103,13 +105,34 @@ export class TripsRepository {
     return this.prisma.trip.findFirst({ where: { id, userId, deletedAt: null } });
   }
 
-  async update(id: string, userId: string, data: UpdateTripData): Promise<Trip | null> {
-    const result = await this.prisma.trip.updateMany({
-      where: { id, userId, deletedAt: null },
-      data,
+  /** Writes the trip and what its new dates do to its program together, so no item is ever left outside the trip. */
+  async update(
+    id: string,
+    userId: string,
+    data: UpdateTripData,
+    program: ItineraryDateShift = { moved: [], outsideIds: [] },
+  ): Promise<Trip | null> {
+    const idsByDate = new Map<string, string[]>();
+    for (const item of program.moved) {
+      idsByDate.set(item.date, [...(idsByDate.get(item.date) ?? []), item.id]);
+    }
+
+    return this.prisma.$transaction(async (tx) => {
+      const result = await tx.trip.updateMany({ where: { id, userId, deletedAt: null }, data });
+      if (result.count === 0) return null;
+      if (program.outsideIds.length > 0) {
+        await tx.itineraryItem.deleteMany({
+          where: { tripId: id, id: { in: program.outsideIds } },
+        });
+      }
+      for (const [date, ids] of idsByDate) {
+        await tx.itineraryItem.updateMany({
+          where: { tripId: id, id: { in: ids } },
+          data: { date: toDbDate(date) },
+        });
+      }
+      return tx.trip.findFirst({ where: { id, userId, deletedAt: null } });
     });
-    if (result.count === 0) return null;
-    return this.findById(id, userId);
   }
 
   async softDelete(id: string, userId: string): Promise<boolean> {

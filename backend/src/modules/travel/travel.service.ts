@@ -1,7 +1,9 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { Prisma, Trip, TripCategory, TripStatus } from '@prisma/client';
 import { fromDbDate, toDbDate } from '../../common/utils/date-time.util';
-import { TripsRepository } from './repositories/trips.repository';
+import { PlannerService } from '../planner/planner.service';
+import { ItineraryOutsideDatesException } from './exceptions/itinerary-outside-dates.exception';
+import { TripsRepository, UpdateTripData } from './repositories/trips.repository';
 import { ItineraryItemsRepository } from './repositories/itinerary-items.repository';
 import { CreateTripDto } from './dto/create-trip.dto';
 import { TripAiPlanDto } from './dto/trip-ai-plan.dto';
@@ -10,6 +12,11 @@ import { TripQueryDto } from './dto/trip-query.dto';
 import { TripResponseDto } from './dto/trip-response.dto';
 import { PaginatedTripsResponseDto } from './dto/paginated-trips-response.dto';
 import { TravelDashboardResponseDto } from './dto/dashboard-response.dto';
+import {
+  ItineraryDateShift,
+  MovedItineraryItem,
+  shiftItinerary,
+} from './utils/itinerary-date-shift.util';
 import { toItineraryItemResponse } from './utils/itinerary-item-mapper.util';
 
 type SortField = 'startDate' | 'createdAt';
@@ -41,6 +48,7 @@ export class TravelService {
   constructor(
     private readonly tripsRepository: TripsRepository,
     private readonly itineraryItemsRepository: ItineraryItemsRepository,
+    private readonly plannerService: PlannerService,
   ) {}
 
   async createTrip(userId: string, dto: CreateTripDto): Promise<TripResponseDto> {
@@ -70,6 +78,12 @@ export class TravelService {
     return this.toResponse(trip);
   }
 
+  /**
+   * When the dates change, the program moves with the start date (see
+   * `shiftItinerary`). Days that no longer fit are deleted only if the client
+   * asked for it, otherwise the update is refused; Planner tasks made from
+   * deleted items stay in the Planner, as they do when the trip is deleted.
+   */
   async updateTrip(userId: string, id: string, dto: UpdateTripDto): Promise<TripResponseDto> {
     const existing = await this.tripsRepository.findById(id, userId);
     if (!existing) {
@@ -79,8 +93,12 @@ export class TravelService {
     const nextStartDate = dto.startDate ?? fromDbDate(existing.startDate);
     const nextEndDate = dto.endDate ?? fromDbDate(existing.endDate);
     this.assertDateRange(nextStartDate, nextEndDate);
+    const program = await this.programForNewDates(userId, existing, nextStartDate, nextEndDate);
+    if (program.outsideIds.length > 0 && !dto.removeItineraryOutsideDates) {
+      throw new ItineraryOutsideDatesException(program.outsideIds.length);
+    }
 
-    const trip = await this.tripsRepository.update(id, userId, {
+    const data: UpdateTripData = {
       ...(dto.title !== undefined && { title: dto.title }),
       ...(dto.description !== undefined && { description: dto.description }),
       ...(dto.destination !== undefined && { destination: dto.destination }),
@@ -94,12 +112,41 @@ export class TravelService {
         weatherTemperatureCelsius: dto.weatherTemperatureCelsius,
       }),
       ...(dto.windSpeedKmh !== undefined && { windSpeedKmh: dto.windSpeedKmh }),
-    });
+    };
+    const trip = await this.tripsRepository.update(id, userId, data, program);
 
     if (!trip) {
       throw new NotFoundException('Trip not found.');
     }
+    await this.moveLinkedTasks(userId, program.moved);
     return this.toResponse(trip);
+  }
+
+  /** What the new dates do to the trip's program; nothing when the dates stay the same. */
+  private async programForNewDates(
+    userId: string,
+    trip: Trip,
+    startDate: string,
+    endDate: string,
+  ): Promise<ItineraryDateShift> {
+    const previousStartDate = fromDbDate(trip.startDate);
+    if (startDate === previousStartDate && endDate === fromDbDate(trip.endDate)) {
+      return { moved: [], outsideIds: [] };
+    }
+    const items = await this.itineraryItemsRepository.findByTripId(trip.id, userId);
+    return shiftItinerary(items, previousStartDate, startDate, endDate);
+  }
+
+  /** Same rule as moving one itinerary item: its Planner task follows. A task the user already deleted is skipped. */
+  private async moveLinkedTasks(userId: string, moved: MovedItineraryItem[]): Promise<void> {
+    for (const { taskId, date } of moved) {
+      if (!taskId) continue;
+      try {
+        await this.plannerService.updateTask(userId, taskId, { dueDate: date });
+      } catch (error) {
+        if (!(error instanceof NotFoundException)) throw error;
+      }
+    }
   }
 
   /**
