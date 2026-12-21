@@ -22,7 +22,7 @@ internal object PlannerStrings {
     const val STAT_COMPLETION_RATE = "TAMAMLAMA ORANI"
 
     // Today's Productivity (TaskProgressIndicator)
-    const val PROGRESS_LABEL = "Bugünkü İlerleme"
+    const val PROGRESS_LABEL = "Genel İlerleme"
     fun progressCountLabel(completed: Int, total: Int): String = "$completed / $total"
 
     // Calendar Section
