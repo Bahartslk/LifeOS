@@ -206,6 +206,22 @@ fun NavHostController.navigateToMainTab(route: String) {
 }
 
 /**
+ * A tap on the bottom bar. Tapping the tab that is already selected goes back
+ * from a sub-screen (e.g. Task Detail) to the tab's own screen; a plain
+ * [navigateToMainTab] would save the sub-screen and restore it right away.
+ * Home is always the bottom of the back stack, so it is popped to for the same
+ * reason. The tab being left keeps its state either way.
+ */
+fun NavHostController.selectMainTab(tab: Destination, currentTab: Destination?) {
+    when {
+        tab.route == graph.findStartDestination().route ->
+            popBackStack(tab.route, inclusive = false, saveState = true)
+        tab == currentTab && popBackStack(tab.route, inclusive = false) -> Unit
+        else -> navigateToMainTab(tab.route)
+    }
+}
+
+/**
  * Opens a tapped notification's destination. A task opens its Task Detail
  * on top of the Planner tab, so back stays in the app (Planner, then Home).
  * A task that was deleted meanwhile shows Task Detail's "not found" state.

@@ -87,7 +87,7 @@ fun MainScreen(
                         label = tab.label,
                         icon = tab.icon,
                         selected = currentTab == tab.destination,
-                        onClick = { navController.navigateToMainTab(tab.destination.route) },
+                        onClick = { navController.selectMainTab(tab.destination, currentTab) },
                     )
                 },
             )

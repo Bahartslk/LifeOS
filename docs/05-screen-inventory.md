@@ -77,7 +77,7 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 
 Built so far: name editing is a dialog inside Profile Overview (not a separate Edit Profile screen), the theme selector sits on the same screen, and password change is its own screen opened from the "Şifre Değiştir" row (active session management is not built). Rows with nothing behind them (security, language, AI and travel preferences, privacy policy, terms) are hidden until they are built. The Session section has "Çıkış Yap" and "Hesabı Sil" (password-confirmed, permanent account deletion; see [15-api-design.md](15-api-design.md#users--profile)).
 
-The bottom bar keeps the tab a screen belongs to selected on its sub-screens too (`mainTabFor` in `MainScreen.kt`): Task Details, Create / Edit Task and Calendar select "Ajanda" wherever they were opened from.
+The bottom bar keeps the tab a screen belongs to selected on its sub-screens too (`mainTabFor` in `MainScreen.kt`): Task Details, Create / Edit Task and Calendar select "Ajanda" wherever they were opened from. Tapping the selected tab on a sub-screen returns to the tab's own screen, and "Ana Sayfa" always returns to Home (`selectMainTab`). Switching to another tab keeps the sub-screen for later.
 
 ## Screen Details
 
