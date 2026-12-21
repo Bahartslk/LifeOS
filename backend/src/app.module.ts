@@ -16,6 +16,7 @@ import { AiModule } from './modules/ai/ai.module';
 import { DailyBriefModule } from './modules/daily-brief/daily-brief.module';
 import { ProactiveAssistantModule } from './modules/proactive-assistant/proactive-assistant.module';
 import { AssistantChatModule } from './modules/assistant-chat/assistant-chat.module';
+import { WeeklyReportModule } from './modules/weekly-report/weekly-report.module';
 import { NotificationsModule } from './modules/notifications/notifications.module';
 import { AllExceptionsFilter } from './common/filters/all-exceptions.filter';
 import { LoggingInterceptor } from './common/interceptors/logging.interceptor';
@@ -67,6 +68,7 @@ import { TransformResponseInterceptor } from './common/interceptors/transform-re
     DailyBriefModule,
     ProactiveAssistantModule,
     AssistantChatModule,
+    WeeklyReportModule,
     NotificationsModule,
   ],
   providers: [

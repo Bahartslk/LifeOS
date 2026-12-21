@@ -110,6 +110,7 @@ export const envValidationSchema = Joi.object({
   AI_RETRY_COUNT: Joi.number().integer().min(0).max(5).default(2),
   AI_CHAT_DAILY_LIMIT: Joi.number().integer().min(1).max(1000).default(5),
   AI_TRIP_PLAN_DAILY_LIMIT: Joi.number().integer().min(1).max(1000).default(3),
+  AI_WEEKLY_COMMENT_DAILY_LIMIT: Joi.number().integer().min(1).max(1000).default(3),
   // "feature=providerId,feature2=providerId2" — see ProviderRouter.resolveChain.
   AI_FEATURE_PROVIDER_OVERRIDES: Joi.string().optional().allow(''),
 });
