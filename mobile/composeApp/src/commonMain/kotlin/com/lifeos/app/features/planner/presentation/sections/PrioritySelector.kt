@@ -40,7 +40,8 @@ fun PrioritySelector(
     }
 }
 
-private fun TaskPriority.toLabel(): String = when (this) {
+/** `internal` (not `private`): Task Search's priority filter needs this exact same mapping. */
+internal fun TaskPriority.toLabel(): String = when (this) {
     TaskPriority.LOW -> PlannerStrings.TASK_PRIORITY_LOW_LABEL
     TaskPriority.MEDIUM -> PlannerStrings.TASK_PRIORITY_MEDIUM_LABEL
     TaskPriority.HIGH -> PlannerStrings.TASK_PRIORITY_HIGH_LABEL

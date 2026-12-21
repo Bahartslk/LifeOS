@@ -15,6 +15,7 @@ import com.lifeos.app.features.planner.domain.model.PlannerOverview
 import com.lifeos.app.features.planner.domain.model.Task
 import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskDetail
+import com.lifeos.app.features.planner.domain.model.TaskSearchFilter
 import com.lifeos.app.features.planner.domain.model.TaskSource
 import com.lifeos.app.features.planner.domain.model.TaskStatus
 import com.lifeos.app.features.planner.domain.repository.PlannerRepository
@@ -258,6 +259,7 @@ class AiAssistantViewModelTest {
         )
 
         override suspend fun getCalendarMonth(year: Int, month: Int): Result<PlannerCalendarMonth> = error("unused")
+        override suspend fun searchTasks(filter: TaskSearchFilter): Result<List<Task>> = error("unused")
         override suspend fun getTasksForDay(date: LocalDate): Result<List<Task>> = error("unused")
     }
 

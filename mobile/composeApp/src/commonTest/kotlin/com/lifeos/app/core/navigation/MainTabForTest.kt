@@ -20,6 +20,7 @@ class MainTabForTest {
             Destination.CreateTaskFromDraft to Destination.Planner,
             Destination.EditTask to Destination.Planner,
             Destination.Calendar to Destination.Planner,
+            Destination.TaskSearch to Destination.Planner,
             Destination.AiChat to Destination.AiChat,
             Destination.AiConversation to Destination.AiChat,
             Destination.Profile to Destination.Profile,

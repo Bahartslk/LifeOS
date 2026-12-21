@@ -132,6 +132,11 @@ sealed interface Destination {
         fun createRoute(taskId: String): String = "planner/edit/$taskId"
     }
 
+    /** Task Search, opened from the agenda's header. */
+    data object TaskSearch : Destination {
+        override val route: String = "planner/search"
+    }
+
     /** Planner Calendar — pushed onto the Planner tab's back stack, same as [CreateTask]. */
     data object Calendar : Destination {
         override val route: String = "planner/calendar"

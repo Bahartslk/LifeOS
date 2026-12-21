@@ -14,6 +14,7 @@ import com.lifeos.app.features.planner.presentation.CalendarRoute
 import com.lifeos.app.features.planner.presentation.CreateTaskRoute
 import com.lifeos.app.features.planner.presentation.PlannerRoute
 import com.lifeos.app.features.planner.presentation.TaskDetailRoute
+import com.lifeos.app.features.planner.presentation.TaskSearchRoute
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import com.lifeos.app.features.profile.presentation.ProfileRoute
@@ -99,6 +100,15 @@ fun NavGraphBuilder.mainGraph(
             },
             onNavigateToCreateTask = { navController.navigate(Destination.CreateTask.route) },
             onNavigateToCalendar = { navController.navigate(Destination.Calendar.route) },
+            onNavigateToSearch = { navController.navigate(Destination.TaskSearch.route) },
+        )
+    }
+    composable(Destination.TaskSearch.route) {
+        TaskSearchRoute(
+            onNavigateBack = { navController.popBackStack() },
+            onNavigateToTaskDetail = { taskId ->
+                navController.navigate(Destination.TaskDetail.createRoute(taskId))
+            },
         )
     }
     composable(

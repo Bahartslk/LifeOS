@@ -2,6 +2,7 @@ package com.lifeos.app.features.planner.data.repository
 
 import com.lifeos.app.core.date.AppToday
 import com.lifeos.app.core.network.ApiException
+import com.lifeos.app.features.planner.data.dto.PaginatedTasksDto
 import com.lifeos.app.features.planner.data.dto.TaskDto
 import com.lifeos.app.features.planner.data.mapper.toDomain
 import com.lifeos.app.features.planner.data.mapper.toDto
@@ -14,7 +15,9 @@ import com.lifeos.app.features.planner.domain.model.Task
 import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskDetail
 import com.lifeos.app.features.planner.domain.model.TaskNotFoundException
+import com.lifeos.app.features.planner.domain.model.TaskSearchFilter
 import com.lifeos.app.features.planner.domain.model.TaskStatus
+import com.lifeos.app.features.planner.domain.model.TaskStatusFilter
 import com.lifeos.app.features.planner.domain.repository.PlannerRepository
 import com.lifeos.app.features.planner.domain.util.CalendarMonthBuilder
 import io.ktor.http.HttpStatusCode
@@ -143,6 +146,28 @@ class PlannerRepositoryImpl(
         Result.failure(e)
     }
 
+    override suspend fun searchTasks(filter: TaskSearchFilter): Result<List<Task>> = try {
+        val yesterday = today().minus(1, DateTimeUnit.DAY)
+        val tasks = fetchAllPages { cursor ->
+            remoteDataSource.getTasks(
+                dueAfter = null,
+                dueBefore = yesterday.takeIf { filter.status == TaskStatusFilter.OVERDUE },
+                cursor = cursor,
+                limit = PAGE_SIZE,
+                search = filter.query.trim().ifEmpty { null },
+                completed = filter.status?.let { it == TaskStatusFilter.COMPLETED },
+                category = filter.category?.name,
+                priority = filter.priority?.name,
+                sort = LATEST_DUE_DATE_FIRST,
+            )
+        }
+        Result.success(tasks.map { it.toDomain() })
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        Result.failure(e)
+    }
+
     private suspend fun fetchMonthTasks(year: Int, month: Int): List<Task> {
         val firstOfMonth = LocalDate(year, month, 1)
         val lastOfMonth = firstOfMonth.plus(1, DateTimeUnit.MONTH).minus(1, DateTimeUnit.DAY)
@@ -158,24 +183,29 @@ class PlannerRepositoryImpl(
         null
     }
 
-    /**
-     * Every task due within [dueAfter]..[dueBefore] (both inclusive), following
-     * `meta.nextCursor` until `hasMore` is false. Stops early — keeping what
-     * it already has — if the backend repeats a cursor, reports `hasMore`
-     * without a cursor, or [MAX_PAGES] is reached, so a misbehaving response
-     * can never loop forever. Throws on the first failed page.
-     */
-    private suspend fun fetchTasksInRange(dueAfter: LocalDate, dueBefore: LocalDate): List<TaskDto> {
-        val tasks = mutableListOf<TaskDto>()
-        val seenCursors = mutableSetOf<String>()
-        var cursor: String? = null
-        for (pageIndex in 0 until MAX_PAGES) {
-            val page = remoteDataSource.getTasks(
+    /** Every task due within [dueAfter]..[dueBefore] (both inclusive). */
+    private suspend fun fetchTasksInRange(dueAfter: LocalDate, dueBefore: LocalDate): List<TaskDto> =
+        fetchAllPages { cursor ->
+            remoteDataSource.getTasks(
                 dueAfter = dueAfter,
                 dueBefore = dueBefore,
                 cursor = cursor,
                 limit = PAGE_SIZE,
-            ).getOrThrow()
+            )
+        }
+
+    /**
+     * The tasks of every page, following `meta.nextCursor` until `hasMore` is false. Stops early — keeping what
+     * it already has — if the backend repeats a cursor, reports `hasMore`
+     * without a cursor, or [MAX_PAGES] is reached, so a misbehaving response
+     * can never loop forever. Throws on the first failed page.
+     */
+    private suspend fun fetchAllPages(fetchPage: suspend (cursor: String?) -> Result<PaginatedTasksDto>): List<TaskDto> {
+        val tasks = mutableListOf<TaskDto>()
+        val seenCursors = mutableSetOf<String>()
+        var cursor: String? = null
+        for (pageIndex in 0 until MAX_PAGES) {
+            val page = fetchPage(cursor).getOrThrow()
             tasks += page.data
             val nextCursor = page.meta.nextCursor
             if (!page.meta.hasMore || nextCursor == null || !seenCursors.add(nextCursor)) break
@@ -191,8 +221,9 @@ class PlannerRepositoryImpl(
     private companion object {
         /** The backend's maximum `limit` for `GET /planner/tasks`. */
         const val PAGE_SIZE = 100
+        const val LATEST_DUE_DATE_FIRST = "-dueDate"
 
-        /** Safety cap: 10 pages of [PAGE_SIZE] is far beyond any real month. */
+        /** Safety cap: 10 pages of [PAGE_SIZE] is far beyond any real month or useful search. */
         const val MAX_PAGES = 10
     }
 }

@@ -48,7 +48,8 @@ class PlannerRemoteDataSource(private val httpClient: HttpClient) {
         }.dataOrThrow()
 
     /**
-     * One page of `GET /planner/tasks`, sorted by due date. Both date bounds
+     * One page of `GET /planner/tasks`, sorted by due date unless [sort] says
+     * otherwise. Both date bounds
      * are inclusive `YYYY-MM-DD` values; a `null` argument is simply not
      * sent (Ktor's [parameter] skips nulls). Paging through every page is
      * the repository's job — this returns exactly one response.
@@ -58,13 +59,22 @@ class PlannerRemoteDataSource(private val httpClient: HttpClient) {
         dueBefore: LocalDate?,
         cursor: String?,
         limit: Int,
+        search: String? = null,
+        completed: Boolean? = null,
+        category: String? = null,
+        priority: String? = null,
+        sort: String = "dueDate",
     ): Result<PaginatedTasksDto> = try {
         val response = httpClient.get(endpoint("planner/tasks")) {
             parameter("dueAfter", dueAfter?.toString())
             parameter("dueBefore", dueBefore?.toString())
             parameter("cursor", cursor)
             parameter("limit", limit)
-            parameter("sort", "dueDate")
+            parameter("search", search)
+            parameter("completed", completed)
+            parameter("category", category)
+            parameter("priority", priority)
+            parameter("sort", sort)
         }
         response.throwIfError()
         Result.success(response.body<PaginatedTasksDto>())

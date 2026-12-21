@@ -43,12 +43,18 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
  * be a control that visibly does nothing — a real accessibility/UX defect,
  * not a shortcut. This card is tap-to-detail only, reusing the same
  * icon-bubble shape [TaskCategorySection] already established.
+ *
+ * Task Search's results are the same card, but out of any day's context:
+ * [alwaysShowDay] adds the day for today's tasks, and [isOverdue] marks a late
+ * one as [TaskCard] does.
  */
 @Composable
 fun AgendaTaskCard(
     task: Task,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
+    isOverdue: Boolean = false,
+    alwaysShowDay: Boolean = false,
 ) {
     val isCompleted = task.status == TaskStatus.DONE
 
@@ -76,9 +82,9 @@ fun AgendaTaskCard(
                     textDecoration = if (isCompleted) TextDecoration.LineThrough else null,
                 )
                 Text(
-                    text = task.dueDateDisplayLabel(),
+                    text = if (isOverdue) task.overdueDueDateLabel() else task.dueDateDisplayLabel(alwaysShowDay),
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    color = if (isOverdue) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 if (task.isMeeting) {
                     MeetingInfoLine(task = task)

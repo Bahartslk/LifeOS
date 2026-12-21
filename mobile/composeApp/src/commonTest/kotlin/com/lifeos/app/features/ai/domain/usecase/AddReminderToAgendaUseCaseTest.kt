@@ -9,6 +9,7 @@ import com.lifeos.app.features.planner.domain.model.Task
 import com.lifeos.app.features.planner.domain.model.TaskChanges
 import com.lifeos.app.features.planner.domain.model.TaskCategory
 import com.lifeos.app.features.planner.domain.model.TaskDetail
+import com.lifeos.app.features.planner.domain.model.TaskSearchFilter
 import com.lifeos.app.features.planner.domain.model.TaskPriority
 import com.lifeos.app.features.planner.domain.model.TaskType
 import com.lifeos.app.features.planner.domain.repository.PlannerRepository
@@ -90,6 +91,7 @@ class AddReminderToAgendaUseCaseTest {
         override suspend fun getTaskDetail(taskId: String): Result<TaskDetail> = error("unused")
         override suspend fun deleteTask(taskId: String): Result<Unit> = error("unused")
         override suspend fun getCalendarMonth(year: Int, month: Int): Result<PlannerCalendarMonth> = error("unused")
+        override suspend fun searchTasks(filter: TaskSearchFilter): Result<List<Task>> = error("unused")
         override suspend fun getTasksForDay(date: LocalDate): Result<List<Task>> = error("unused")
     }
 

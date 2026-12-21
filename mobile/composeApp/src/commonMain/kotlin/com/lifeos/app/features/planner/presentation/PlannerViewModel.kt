@@ -53,6 +53,7 @@ class PlannerViewModel(
             // skeleton over data the user has already seen).
             PlannerEvent.ScreenResumed -> loadDashboard(showLoading = false)
             PlannerEvent.SettingsClicked -> sendAction(PlannerAction.NavigateToProfile)
+            PlannerEvent.SearchClicked -> sendAction(PlannerAction.NavigateToSearch)
             is PlannerEvent.TaskToggled -> toggleTask(event.taskId)
             is PlannerEvent.TaskClicked -> sendAction(PlannerAction.NavigateToTaskDetail(event.taskId))
             is PlannerEvent.CategorySelected -> {
