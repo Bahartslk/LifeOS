@@ -30,6 +30,12 @@ class PreferencesStorage(private val dataStore: DataStore<Preferences>) {
         dataStore.edit { preferences -> preferences[prefKey] = value }
     }
 
+    /** Writes [value] only if [key] still holds [expected], so a value saved meanwhile is never overwritten. */
+    suspend fun replaceString(key: String, expected: String, value: String) {
+        val prefKey = stringPreferencesKey(key)
+        dataStore.edit { preferences -> if (preferences[prefKey] == expected) preferences[prefKey] = value }
+    }
+
     suspend fun remove(key: String) {
         val prefKey = stringPreferencesKey(key)
         dataStore.edit { preferences -> preferences.remove(prefKey) }

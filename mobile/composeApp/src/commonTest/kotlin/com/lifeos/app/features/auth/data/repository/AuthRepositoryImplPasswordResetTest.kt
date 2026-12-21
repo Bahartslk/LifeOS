@@ -4,6 +4,7 @@ import com.lifeos.app.core.network.ApiException
 import com.lifeos.app.core.network.AuthTokenProvider
 import com.lifeos.app.core.network.BearerTokenCache
 import com.lifeos.app.core.network.HttpClientFactory
+import com.lifeos.app.core.storage.PlainSecretCipher
 import com.lifeos.app.core.storage.PreferencesStorage
 import com.lifeos.app.features.auth.data.local.AuthTokenLocalDataSource
 import com.lifeos.app.features.auth.data.remote.AuthRemoteDataSource
@@ -37,7 +38,7 @@ class AuthRepositoryImplPasswordResetTest {
 
     private val repository = AuthRepositoryImpl(
         remoteDataSource = AuthRemoteDataSource(HttpClientFactory.createUnauthenticated(engine)),
-        tokenLocalDataSource = AuthTokenLocalDataSource(PreferencesStorage(InMemoryPreferencesDataStore())),
+        tokenLocalDataSource = AuthTokenLocalDataSource(PreferencesStorage(InMemoryPreferencesDataStore()), PlainSecretCipher()),
         bearerTokenCache = BearerTokenCache(
             HttpClientFactory.create(
                 engine = engine,
