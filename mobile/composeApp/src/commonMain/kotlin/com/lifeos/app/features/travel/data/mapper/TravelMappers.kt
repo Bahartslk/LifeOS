@@ -154,7 +154,7 @@ fun TravelDashboardDto.toTravelListData(cancelledTrips: List<TripDto>, today: Lo
                 .map { it.country.trim().lowercase() }
                 .distinct()
                 .size,
-            upcomingTripCount = upcoming.size,
+            upcomingTripCount = upcoming.count { (_, trip) -> trip.status == TripStatus.PLANNED },
         ),
     )
 }

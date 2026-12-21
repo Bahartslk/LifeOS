@@ -235,7 +235,8 @@ class TravelRepositoriesTest {
             ),
             list.pastTrips.map { it.id to it.status },
         )
-        assertEquals(2, list.statistics.upcomingTripCount)
+        // The ongoing trip is listed, but it isn't upcoming any more.
+        assertEquals(1, list.statistics.upcomingTripCount)
     }
 
     @Test
