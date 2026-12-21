@@ -10,7 +10,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
-import com.lifeos.app.core.designsystem.theme.LifeOSVioletBase
 import com.lifeos.app.features.auth.presentation.AuthStrings
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
@@ -26,7 +25,7 @@ fun AuthWordmark(modifier: Modifier = Modifier) {
     Text(
         text = AuthStrings.APP_NAME,
         style = MaterialTheme.typography.headlineSmall,
-        color = LifeOSVioletBase,
+        color = MaterialTheme.colorScheme.primary,
         modifier = modifier,
     )
 }

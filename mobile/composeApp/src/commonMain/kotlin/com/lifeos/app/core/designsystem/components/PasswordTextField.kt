@@ -18,7 +18,6 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.text.input.VisualTransformation
 import com.lifeos.app.core.designsystem.DesignSystemStrings
-import com.lifeos.app.core.designsystem.theme.LifeOSVioletBase
 
 /**
  * Password input matching login.png: a lock leading icon, an eye/eye-off
@@ -63,7 +62,7 @@ fun PasswordTextField(
             {
                 Text(
                     text = forgotPasswordLabel,
-                    color = LifeOSVioletBase,
+                    color = MaterialTheme.colorScheme.primary,
                     style = MaterialTheme.typography.titleSmall,
                     modifier = Modifier.clickable(onClick = onForgotPasswordClick),
                 )

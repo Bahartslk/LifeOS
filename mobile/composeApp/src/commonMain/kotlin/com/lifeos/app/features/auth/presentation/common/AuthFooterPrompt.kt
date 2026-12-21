@@ -12,7 +12,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
-import com.lifeos.app.core.designsystem.theme.LifeOSVioletBase
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
@@ -37,7 +36,7 @@ fun AuthFooterPrompt(
         Text(
             text = actionText,
             style = MaterialTheme.typography.labelLarge,
-            color = LifeOSVioletBase,
+            color = MaterialTheme.colorScheme.primary,
             modifier = Modifier.clickable(onClick = onActionClick),
         )
     }

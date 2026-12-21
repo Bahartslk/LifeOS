@@ -21,7 +21,6 @@ import com.lifeos.app.core.designsystem.components.AppIcon
 import com.lifeos.app.core.designsystem.theme.LifeOSSize
 import com.lifeos.app.core.designsystem.theme.LifeOSSpacing
 import com.lifeos.app.core.designsystem.theme.LifeOSTheme
-import com.lifeos.app.core.designsystem.theme.LifeOSVioletBase
 import com.lifeos.app.features.planner.presentation.PlannerStrings
 import org.jetbrains.compose.ui.tooling.preview.Preview
 
@@ -49,7 +48,7 @@ fun PlannerHeader(
                 AppIcon(
                     imageVector = Icons.Filled.GridView,
                     contentDescription = null,
-                    tint = LifeOSVioletBase,
+                    tint = MaterialTheme.colorScheme.primary,
                     size = LifeOSSize.iconSmall,
                 )
                 Spacer(modifier = Modifier.width(LifeOSSpacing.xs))
