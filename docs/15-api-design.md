@@ -374,6 +374,21 @@ Rules:
 - A failed save keeps everything typed and shows "Değişiklikler kaydedilemedi. Lütfen tekrar dene." On success the form closes; Task Detail, the agenda and Home reload when they come back on screen.
 - Reminders follow the edit with no extra work: a push is claimed under its task id and fire time (`TASK_REMINDER:<id>:<fireAt>`), so a new time or lead gives a new fire time and a new push, even if the old one was already sent.
 
+**Searching and filtering (`GET /api/v1/planner/tasks`).** All parameters are optional and combine with AND; without the new ones the endpoint behaves as before.
+
+- `search`: up to 100 characters, found anywhere in the title or description of any of the caller's tasks. Case is ignored by Turkish rules: "istanbul" finds "İSTANBUL" and "ışık" finds "IŞIK". Because an upper-case "I" may also be an English one, "wifi" finds "WIFI" too. Lower-case "ı" and "i" are different letters. The comparison (`containsTurkish`) runs in the backend, not in SQL, so it doesn't depend on the database's locale; it reads the title and description of the caller's own tasks that pass the other filters.
+  The text is masked in the request log (`search=***`).
+- `category`: one of the task categories.
+- `completed`: `true` for `DONE` tasks, `false` for the rest (`TODO` and `IN_PROGRESS`). Overdue tasks are `completed=false` with `dueBefore` set to yesterday.
+
+**Mobile client (Task Search):**
+
+- Opened from the search button in the agenda's header. Nothing is requested until there is a text or a filter.
+- Filters: status ("Tümü", "Yapılacak", "Tamamlanan", "Geciken"), category and priority. "Yapılacak" means unfinished, so overdue tasks are in it as well. "Filtreleri temizle" resets all three and keeps the text.
+- Typing waits 400 ms before a request; a filter applies at once. A new search cancels the one before it, so a late answer can't replace a newer one.
+- Results are sorted by due date, latest first. Pages are followed until the end (at most 1,000 results).
+- Coming back from a task keeps the text and filters and refreshes the list quietly; if that fails the earlier list stays.
+
 **`GET /api/v1/planner/dashboard?date=YYYY-MM-DD`.** `date` is optional: the caller's own local "today" (the mobile client sends its device date). If it is omitted, the server uses today in the caller's `User.timezone`, never its own UTC date, which in Turkey is still "yesterday" between 00:00 and 03:00. An invalid format or impossible calendar date returns `400`. Response lists, all relative to that "today":
 
 - `overdueTasks`: unfinished (`TODO`/`IN_PROGRESS`) tasks due before today, ordered by due date, due time and creation time. This is date-based only: a task due today is never overdue, even after its due time.
@@ -774,7 +789,7 @@ All list endpoints (`GET /travel/trips`, `GET /planner/tasks`, `GET /task-lists`
 | Resource | Supported Filters | Supported Sort Fields |
 | --- | --- | --- |
 | `GET /travel/trips` | `status` (`PLANNED`, `ONGOING`, `COMPLETED`, `CANCELLED`) | `startDate`, `createdAt` (prefix with `-` for descending) |
-| `GET /planner/tasks` | `status`, `priority`, `taskListId`, `dueBefore`, `dueAfter` | `dueDate`, `createdAt`, `priority` |
+| `GET /planner/tasks` | `search`, `status`, `completed`, `category`, `priority`, `taskListId`, `dueBefore`, `dueAfter` | `dueDate`, `createdAt`, `priority` |
 | `GET /ai/conversations` | `moduleContext` | `updatedAt` |
 
 Enum-valued filters (`status`, `priority`) are uppercase, matching the Postgres native enum tokens `TravelModule`/`PlannerModule` use — see docs/14-database-design.md#schema.

@@ -64,6 +64,7 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 | --- | --- |
 | Task List | List of tasks, filterable by list/status. Quick actions: "Yeni Görev", "Takvim". |
 | Calendar View | Calendar-based view of tasks with due dates/times. |
+| Task Search | Search in the title and description of all the user's tasks, opened from the search button in Task List's header. Filters: status, category, priority; one tap clears them. Has start, loading, error and "no result" states. |
 | Task Details | Details for a single task, with "Düzenle" (opens Edit Task), complete and delete. It refreshes quietly when it comes back on screen, so an edit shows up at once. The due date always names the day ("Bugün, 15:50"). Subtasks, notes, attachments, tags and activity are hidden: the backend doesn't store them. |
 | Create / Edit Task | Form to create a new task or edit an existing one. Built for both, including meetings (type, time picker, duration, place, reminder). Editing reuses the same form, filled from the task and opened from Task Details; see [15-api-design.md](15-api-design.md#planner). |
 
@@ -100,7 +101,8 @@ The bottom bar keeps the tab a screen belongs to selected on its sub-screens too
 | Itinerary Item Editor | Travel | Trip Details | Save itinerary item |
 | Task List | Planner | Dashboard, bottom navigation | Open task, create task, switch to calendar |
 | Calendar View | Planner | Task List | Open task, create task |
-| Task Details | Planner | Task List, Calendar View | Edit task, mark complete |
+| Task Search | Planner | Task List | Search, filter, open task |
+| Task Details | Planner | Task List, Calendar View, Task Search | Edit task, mark complete |
 | Create / Edit Task | Planner | Task List, Calendar View | Save task |
 | Profile Overview | Profile | Bottom navigation | Navigate to Edit Profile, Settings, Security |
 | Edit Profile | Profile | Profile Overview | Save profile changes |
@@ -133,6 +135,7 @@ flowchart LR
     Travel --> TripDetails[Trip Details] --> ItineraryEditor[Itinerary Item Editor]
     Planner --> TaskDetails[Task Details]
     Planner --> Calendar[Calendar View]
+    Planner --> TaskSearch[Task Search] --> TaskDetails
     Profile --> EditProfile[Edit Profile]
     Profile --> Settings
     Profile --> Security[Account & Security]
