@@ -28,6 +28,8 @@ const SUGGESTION_RULE =
   'one): then take the missing details from the history. Otherwise, e.g. for a question or for advice, "suggestion" is null and you do not ' +
   'offer a card. A task you only read about in the context is never a reason to fill it. ' +
   'Work out the date with the calendar given in the Input: a weekday such as "cuma" is its next occurrence. "akşam 8" is 20:00. ' +
+  'An hour from 1 to 6 said without a part of the day is in the afternoon ("3\'te" is 15:00, "5 buçukta" is 17:30) and counts as a clear ' +
+  'time. With a part of the day ("sabah 6" is 06:00, "gece 2" is 02:00) or a leading zero ("03:00"), take it as said. ' +
   'Never guess: if it is unclear what to add or on which day, or a meeting has no clear time, or a reminder is wanted without a clear time, ' +
   '"suggestion" is null and your reply is one short question about just that. A plain task without a time is fine: "time" is null. ' +
   'Use "MEETING" when people meet (toplantı, görüşme), otherwise "TASK" (randevu, spor, alışveriş...). "title" is short, in Turkish, without ' +
