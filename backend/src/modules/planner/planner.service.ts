@@ -53,6 +53,19 @@ export interface ScheduledTaskInfo {
   reminderMinutesBefore: number | null;
 }
 
+/** What the weekly report counts: a finished task and when it was finished. */
+export interface CompletedTaskInfo {
+  id: string;
+  category: TaskCategory;
+  completedAt: Date;
+}
+
+export interface DueTaskInfo {
+  id: string;
+  dueDate: string;
+  isDone: boolean;
+}
+
 export interface CreateIntegrationTaskData {
   title: string;
   description?: string | null;
@@ -317,6 +330,24 @@ export class PlannerService {
   async findUnfinishedDueOn(userId: string, date: string): Promise<ScheduledTaskInfo[]> {
     const tasks = await this.tasksRepository.findUnfinishedDueOn(userId, toDbDate(date));
     return tasks.map((task) => this.toScheduledInfo(task));
+  }
+
+  /** The user's tasks finished at or after `since`, for the weekly report. */
+  async findCompletedSince(userId: string, since: Date): Promise<CompletedTaskInfo[]> {
+    const tasks = await this.tasksRepository.findCompletedSince(userId, since);
+    return tasks.flatMap(({ id, category, completedAt }) =>
+      completedAt ? [{ id, category, completedAt }] : [],
+    );
+  }
+
+  /** The user's tasks due from `from` to `to` ("YYYY-MM-DD", inclusive), for the weekly report. */
+  async findDueBetween(userId: string, from: string, to: string): Promise<DueTaskInfo[]> {
+    const tasks = await this.tasksRepository.findDueBetween(userId, toDbDate(from), toDbDate(to));
+    return tasks.map((task) => ({
+      id: task.id,
+      dueDate: fromDbDate(task.dueDate),
+      isDone: task.status === TaskStatus.DONE,
+    }));
   }
 
   private toScheduledInfo(task: Task): ScheduledTaskInfo {

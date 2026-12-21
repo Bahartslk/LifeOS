@@ -118,6 +118,7 @@ model User {
   trips                   Trip[]
   aiChatUsage             AiChatUsage[]
   aiTripPlanUsage         AiTripPlanUsage[]
+  aiWeeklyCommentUsage    AiWeeklyCommentUsage[]
   passwordResetCodes      PasswordResetCode[]
   deviceTokens            DeviceToken[]
   notificationDeliveries  NotificationDelivery[]
@@ -162,6 +163,23 @@ model AiTripPlanUsage {
   // Also serves the (user, day) lookup; no separate index needed.
   @@unique([userId, usageDate])
   @@map("ai_trip_plan_usage")
+}
+
+/// How many AI comments on the weekly report a user got on one day
+/// (docs/09-ai-features.md#weekly-report-comment), for the per-user daily limit
+/// (`AI_WEEKLY_COMMENT_DAILY_LIMIT`). Same rules as `AiChatUsage`.
+model AiWeeklyCommentUsage {
+  id           String   @id @default(uuid()) @db.Uuid
+  userId       String   @map("user_id") @db.Uuid
+  usageDate    DateTime @map("usage_date") @db.Date
+  commentCount Int      @default(0) @map("comment_count")
+  createdAt    DateTime @default(now()) @map("created_at") @db.Timestamptz
+  updatedAt    DateTime @updatedAt @map("updated_at") @db.Timestamptz
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  // Also serves the (user, day) lookup; no separate index needed.
+  @@unique([userId, usageDate])
+  @@map("ai_weekly_comment_usage")
 }
 
 /// A one-time 6-digit code for resetting a forgotten password
@@ -413,6 +431,10 @@ model Task {
   durationMinutes       Int?   @map("duration_minutes")
   location      String?
   reminderMinutesBefore Int?   @map("reminder_minutes_before")
+  /// When the task last became `DONE`; null while it isn't, and for tasks
+  /// finished before this column existed (their real time is unknown).
+  /// Written only by `TasksRepository.update`.
+  completedAt   DateTime?      @map("completed_at") @db.Timestamptz
   createdAt     DateTime       @default(now()) @map("created_at") @db.Timestamptz
   updatedAt     DateTime       @updatedAt @map("updated_at") @db.Timestamptz
   deletedAt     DateTime?      @map("deleted_at") @db.Timestamptz
