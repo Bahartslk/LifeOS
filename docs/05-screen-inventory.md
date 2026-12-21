@@ -45,7 +45,7 @@ This document catalogues every screen in LifeOS, grouped by module, and defines 
 
 | Screen | Description |
 | --- | --- |
-| AI Chat | Conversational interface with the Gemini-powered assistant. A task or meeting the user asks for appears as a card to approve ("Ajandaya ekle") or change ("Düzenle", the filled Create Task form). The messages left today show from the start. |
+| AI Chat | Conversational interface with the Gemini-powered assistant. A task or meeting the user asks for appears as a card to approve ("Ajandaya ekle") or change ("Düzenle", the filled Create Task form). The messages left today show from the start. A microphone fills the input by voice, on phones with speech recognition. |
 | AI Conversation History | List of past AI conversations. |
 
 ### Travel

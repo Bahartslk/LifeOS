@@ -74,6 +74,7 @@ This document defines the quality attributes LifeOS must satisfy, complementing 
 
 - User personal data (profile information, trip and task content) is treated as private data and is only accessible to its owning user via authenticated requests.
 - Data sent to the Gemini API is limited to what is necessary to fulfill the specific AI request, consistent with data minimization principles.
+- Voice input in the AI chat is processed by the phone's own speech recognition service. LifeOS does not record, receive or store audio; it only gets the recognized text (see [09-ai-features.md](09-ai-features.md#ai-chat)).
 - Soft-deleted records (see [14-database-design.md](14-database-design.md#entities)) remain subject to the same access controls as active records.
 
 ## Notes
