@@ -19,7 +19,7 @@ Runtime dependencies are `react`, `react-dom` and `react-router-dom` only.
 
 ## Local development
 
-Requirements: Node.js 20+ and the backend running locally (see the [root README](../README.md#installation)).
+Requirements: Node.js 22.22+ or 24.15+ and the backend running locally (see the [root README](../README.md#kurulum)).
 
 ```bash
 cd admin
@@ -175,16 +175,16 @@ Verification at the time of the first release of the panel:
 
 ## Deployment
 
-**The panel is not deployed to production yet.** It has only been run locally against a local backend and database.
+The panel is used with the live backend. No hosting configuration is kept in this repository, and the panel's address is deliberately not written here.
 
-Deploying it later involves, at minimum:
+A deployment needs:
 
 - Hosting the static build (`npm run build` → `dist/`) with a single-page-application fallback to `index.html`.
 - Building with `VITE_API_BASE_URL` set to the production backend origin.
-- Adding the panel's public origin to the backend's `CORS_ALLOWED_ORIGINS` variable. In production the backend allows no cross-origin browser requests until this is set (see [docs/15-api-design.md](../docs/15-api-design.md#cors)).
-- Granting the `ADMIN` role to a production account with `admin:promote`.
+- The panel's origin in the backend's `CORS_ALLOWED_ORIGINS` variable. In production the backend allows no cross-origin browser requests until this is set (see [docs/15-api-design.md](../docs/15-api-design.md#cors)).
+- An account with the `ADMIN` role, granted with `admin:promote`.
 
-Each of these is a deliberate, separate step; see [docs/17-deployment-guide.md](../docs/17-deployment-guide.md#8-admin-web-panel-not-deployed-yet).
+Each of these is a deliberate, separate step; see [docs/17-deployment-guide.md](../docs/17-deployment-guide.md#8-admin-web-panel).
 
 ## Known limitations
 

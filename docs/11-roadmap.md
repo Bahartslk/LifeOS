@@ -6,13 +6,14 @@
 | --- | --- |
 | Document | Roadmap |
 | Status | Draft |
-| Version | 1.0.0 |
-| Last Updated | 2026-07-16 |
+| Version | 1.1.0 |
+| Last Updated | 2026-12-21 |
 | Owner | Product & Engineering |
 
 ## Table of Contents
 
 - [Purpose](#purpose)
+- [Current Status](#current-status)
 - [Roadmap Overview](#roadmap-overview)
 - [Phases](#phases)
 - [Milestones](#milestones)
@@ -22,6 +23,24 @@
 ## Purpose
 
 This document sequences LifeOS's development beyond the MVP defined in [10-mvp.md](10-mvp.md), showing how the product grows from core functionality toward the full vision in [02-product-vision.md](02-product-vision.md).
+
+## Current Status
+
+As of 2026-12-21:
+
+| Phase | Status | Still open |
+| --- | --- | --- |
+| Phase 0 — Foundation | Done | — |
+| Phase 1 — MVP | Mostly done | Task lists (FR-PLANNER-02): the table exists, but there is no endpoint or screen. Editing and deleting a trip and its itinerary items (FR-TRAVEL-03, FR-TRAVEL-04) and changing the avatar (FR-PROFILE-02): the API supports them, the app has no screen. |
+| Phase 2 — AI Depth | Mostly done | AI conversation history (FR-AI-03). |
+| Phase 3 — Planning Intelligence | Mostly done | Viewing and ending single sessions (FR-PROFILE-05). |
+| Phase 4 — Polish & Scale | Started | Performance measurements, wider accessibility checks and other languages. |
+
+Built beyond the original phases: meetings and their reminders, the 08:00 morning summary, voice input in the chat, the weekly report, task search and filters, password reset by email, in-app account deletion, the admin web panel, and end-to-end tests on a real database.
+
+The backend runs on Render and the Android app uses it. The iOS source sets exist but have not been built or tested.
+
+**Next, in this order:** tests on real Android phones and with a screen reader; an iOS build; encrypted storage for the session tokens on the phone; editing and deleting trips in the app; conversation history, repeating tasks and task lists; trip reminders.
 
 ## Roadmap Overview
 
@@ -77,7 +96,7 @@ flowchart LR
 
 ## Timeline
 
-Phases are sequenced by dependency, not fixed calendar dates: each phase builds on the module depth delivered in the previous one, and a phase does not begin until its predecessor's milestone is met. Calendar-specific target dates should be added to this section once Phase 0 is underway and a realistic velocity baseline exists.
+Phases are sequenced by dependency, not fixed calendar dates. The work up to the internship presentation on 28 December 2026 is described in [Current Status](#current-status); what follows has no dates yet.
 
 ## Notes
 

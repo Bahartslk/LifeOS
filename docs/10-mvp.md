@@ -62,6 +62,8 @@ flowchart LR
 
 ## Out of Scope
 
+> **Status (2026-12-21):** this list describes the original MVP. Trip plans from AI, the calendar, task priority, app preferences, adding a task from the chat after approval, and push notifications have been built since. See [11-roadmap.md](11-roadmap.md#current-status).
+
 The following are explicitly **not** part of the MVP and are tracked in [11-roadmap.md](11-roadmap.md):
 
 - AI-generated trip itinerary suggestions (FR-TRAVEL-05) and AI conversation history (FR-AI-03) — **Should**-priority items deferred past the initial release.

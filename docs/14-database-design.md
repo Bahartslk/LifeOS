@@ -30,6 +30,8 @@ This document defines the PostgreSQL data model backing LifeOS, implementing the
 
 The data model is organized around the five modules: `users` and `refresh_tokens` (Authentication/Profile), `trips` and `itinerary_items` (Travel), `task_lists` and `tasks` (Planner), and `ai_conversations`/`ai_messages` (AI Assistant). Home Dashboard has no dedicated tables — it reads from Trips and Tasks. Profile's preferences (theme, language, timezone, notification preferences) are NOT a separate `user_preferences` table as originally planned here — Sprint 17.0 (Users / Profile Backend) added them directly as columns on `users` instead, per that sprint's explicit "extend the existing User model only if required... Do NOT introduce unnecessary tables" scope. `users.notification_preferences` is `Json`, not fixed boolean columns, so new preference keys don't need a schema migration — see `User`'s doc comment in `prisma/schema.prisma`.
 
+> **Not built yet:** `ai_conversations` and `ai_messages` are a design for conversation history (FR-AI-03) and are not in the database. The diagram shows the core tables only; the [Entities](#entities) table lists the rest. The root [README](../README.md#veritabanı) has a diagram of the tables that exist today.
+
 ```mermaid
 erDiagram
     USERS ||--o{ REFRESH_TOKENS : "has (cascade)"
