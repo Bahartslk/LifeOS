@@ -36,7 +36,7 @@ As of 2026-12-21:
 | Phase 3 — Planning Intelligence | Mostly done | Viewing and ending single sessions (FR-PROFILE-05). |
 | Phase 4 — Polish & Scale | Started | Performance measurements, wider accessibility checks and other languages. |
 
-Built beyond the original phases: meetings and their reminders, the 08:00 morning summary, voice input in the chat, the weekly report, task search and filters, password reset by email, in-app account deletion, the admin web panel, and end-to-end tests on a real database.
+Built beyond the original phases: meetings and their reminders, the 08:00 morning summary, voice input in the chat, moving and completing tasks from the chat, the weekly report, task search and filters, password reset by email, in-app account deletion, the admin web panel, and end-to-end tests on a real database.
 
 The backend runs on Render and the Android app uses it. The iOS source sets exist but have not been built or tested.
 

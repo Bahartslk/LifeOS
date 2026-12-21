@@ -166,6 +166,7 @@ docs/
   15-api-design.md
   16-development-guidelines.md
   17-deployment-guide.md
+  18-chat-evaluation.md
   images/                 # Screenshots shown in the root README (invented demo data only)
 ```
 

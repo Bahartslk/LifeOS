@@ -38,7 +38,7 @@ Projede iki ilke korunur:
 | **Ajanda** | Görev ve toplantı ekleme, düzenleme, tamamlama, silme; takvim; öncelik ve kategori |
 | **Arama** | Bütün görevlerin başlık ve açıklamasında Türkçe harflere duyarlı arama; durum, kategori ve öncelik filtreleri |
 | **Seyahat** | Seyahat listesi ve detayları; ad, yer ve tarih düzenleme, silme; formdan yapay zekâ ile günlük program, ipuçları, bütçe dağılımı ve valiz listesi |
-| **AI Asistan** | Günün özeti ve önerilen sıra; sohbet; sohbetten onaylı görev ekleme; mesajı sesle yazma |
+| **AI Asistan** | Günün özeti ve önerilen sıra; sohbet; sohbetten onaylı görev ekleme, erteleme ve tamamlama; mesajı sesle yazma |
 | **Haftalık rapor** | Son 7 günün sayıları ve grafiği; istenirse kısa bir yapay zekâ yorumu |
 | **Bildirimler** | Görev ve toplantı hatırlatmaları, saat 08.00'de sabah özeti |
 | **Profil** | Ad, tema (açık, koyu, sistem) ve bildirim tercihleri |
@@ -179,7 +179,7 @@ erDiagram
 | Seyahat planı | Yalnızca formdaki bilgiler | 3 plan |
 | Haftalık rapor yorumu | Yalnızca sayılar, görev başlığı gitmez | 3 yorum |
 
-**Onaysız kayıt yok.** Asistan "Cuma 18.00 spor ekle" gibi bir istekte görevi bir kart olarak hazırlar. Görev ancak "Ajandaya ekle" düğmesine dokununca kaydedilir. Seyahat planı da önce önizleme olarak gelir. Gemini'nin veritabanına erişimi yoktur.
+**Onaysız kayıt yok.** Asistan "Cuma 18.00 spor ekle" gibi bir istekte görevi bir kart olarak hazırlar. Görev ancak "Ajandaya ekle" düğmesine dokununca kaydedilir. "Dişçi randevumu yarına ertele" veya "Kitap okuma görevini tamamladım" gibi isteklerde de değişikliği gösteren bir kart gelir ve "Onayla" denmeden hiçbir şey değişmez. Gemini görev kimliğini görmez, yalnızca geçici bir numara seçer; numarayı sunucu gerçek göreve çevirir. Sohbetten görev silinemez. Seyahat planı da önce önizleme olarak gelir. Gemini'nin veritabanına erişimi yoktur.
 
 **Cevaplar denetlenir.** Her cevap sunucuda bir şemaya göre kontrol edilir; eksik veya bozuk cevap gösterilmez. Raporun sayılarını, plan tarihlerini ve bütçenin toplamını yapay zekâ değil kod hesaplar.
 
@@ -187,7 +187,7 @@ erDiagram
 
 **Veri gizliliği**
 
-- İstek yalnızca o kullanıcının verisiyle hazırlanır. "Görev ve seyahat özeti"; görünen adı, saat dilimini, sınırlı sayıda görevin başlık, tarih, öncelik ve yerini, seyahatlerin temel bilgilerini içerir. E-posta adresi ve görev açıklamaları gönderilmez.
+- İstek yalnızca o kullanıcının verisiyle hazırlanır. "Görev ve seyahat özeti"; görünen adı, saat dilimini, sınırlı sayıda görevin başlık, tarih, öncelik ve yerini, sohbette ayrıca en fazla 40 açık görevin başlık ve tarihini, seyahatlerin temel bilgilerini içerir. E-posta adresi ve görev açıklamaları gönderilmez.
 - Sohbet metni sunucuda saklanmaz, yalnızca günlük mesaj sayısı tutulur.
 - Sesle yazmada konuşmayı telefonun kendi konuşma tanıma servisi yazıya çevirir. LifeOS sesi almaz, kaydetmez ve mikrofon izni istemez.
 - Gönderilen bilgiler Google'ın Gemini API koşullarına tabidir.
@@ -212,12 +212,14 @@ Ayrıntılar: [docs/09-ai-features.md](docs/09-ai-features.md)
 
 | Bölüm | Test sayısı | Komut |
 | --- | ---: | --- |
-| Backend, birim ve HTTP testleri | 754 | `npm test` |
-| Backend, uçtan uca testler | 26 | `npm run test:e2e` |
+| Backend, birim ve HTTP testleri | 786 | `npm test` |
+| Backend, uçtan uca testler | 30 | `npm run test:e2e` |
 | Yönetim paneli | 117 | `npm test` |
-| Mobil, birim testleri | 400 | `./gradlew :composeApp:testDebugUnitTest` |
+| Mobil, birim testleri | 412 | `./gradlew :composeApp:testDebugUnitTest` |
 
-Uçtan uca testler, API'yi gerçek bir PostgreSQL ve gerçek migration'larla çalıştırır. Kayıt, oturum yenileme, görev, Türkçe arama, haftalık rapor, seyahat, kullanıcılar arası veri ayrımı, yönetici yetkisi ve hesap silme akışlarını denetler. Gemini, e-posta ve bildirim servislerinin yerinde sahteleri vardır.
+Uçtan uca testler, API'yi gerçek bir PostgreSQL ve gerçek migration'larla çalıştırır. Kayıt, oturum yenileme, görev, Türkçe arama, haftalık rapor, sohbetten onaylı görev değişikliği, seyahat, kullanıcılar arası veri ayrımı, yönetici yetkisi ve hesap silme akışlarını denetler. Gemini, e-posta ve bildirim servislerinin yerinde sahteleri vardır.
+
+Sohbetin 20 Türkçe cümleyle yapılan doğruluk ölçümü ayrı bir komuttur (`npm run eval:chat`), CI'da çalışmaz. Sonuç ve sınırları: [docs/18-chat-evaluation.md](docs/18-chat-evaluation.md)
 
 GitHub Actions her pull request'te ve `master`'a her aktarımda üç işi çalıştırır:
 
@@ -306,5 +308,6 @@ Yol haritasının tamamı: [docs/11-roadmap.md](docs/11-roadmap.md)
 | [Mimari](docs/12-project-architecture.md) | Katmanlar ve teknik kararlar |
 | [Veritabanı tasarımı](docs/14-database-design.md) | Tablolar ve ilişkiler |
 | [API tasarımı](docs/15-api-design.md) | Endpoint'ler ve hata biçimi |
+| [Sohbet ölçümü](docs/18-chat-evaluation.md) | 20 Türkçe cümleyle yapılan doğruluk ölçümü ve sınırları |
 | [Dağıtım rehberi](docs/17-deployment-guide.md) | Render kurulumu ve release APK |
 | [Geliştirme kuralları](CLAUDE.md) | Kod ve mimari kuralları |
