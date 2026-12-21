@@ -47,6 +47,11 @@ sealed interface Destination {
     data object Dashboard : Destination {
         override val route: String = "home/dashboard"
     }
+
+    /** The weekly report, pushed onto Home's back stack. */
+    data object WeeklyReport : Destination {
+        override val route: String = "home/weekly-report"
+    }
     data object Travel : Destination {
         override val route: String = "travel/my-trips"
     }

@@ -66,6 +66,7 @@ fun HomeRoute(
     onNavigateToProfile: () -> Unit,
     onNavigateToTaskDetail: (String) -> Unit,
     onNavigateToCreateTask: () -> Unit,
+    onNavigateToWeeklyReport: () -> Unit,
     viewModel: HomeViewModel = koinViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsState()
@@ -78,6 +79,7 @@ fun HomeRoute(
             HomeAction.NavigateToAiChat -> onNavigateToAiChat()
             HomeAction.NavigateToProfile -> onNavigateToProfile()
             HomeAction.NavigateToCreateTask -> onNavigateToCreateTask()
+            HomeAction.NavigateToWeeklyReport -> onNavigateToWeeklyReport()
             is HomeAction.NavigateToTaskDetail -> onNavigateToTaskDetail(action.taskId)
             is HomeAction.ShowMessage -> snackbarHostState.showSnackbar(action.message)
         }

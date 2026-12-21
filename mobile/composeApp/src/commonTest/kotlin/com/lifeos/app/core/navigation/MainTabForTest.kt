@@ -10,6 +10,7 @@ class MainTabForTest {
     fun everyScreen_selectsItsOwnTab() {
         val expected = mapOf(
             Destination.Dashboard to Destination.Dashboard,
+            Destination.WeeklyReport to Destination.Dashboard,
             Destination.Travel to Destination.Travel,
             Destination.TripDetail to Destination.Travel,
             Destination.CreateTravel to Destination.Travel,

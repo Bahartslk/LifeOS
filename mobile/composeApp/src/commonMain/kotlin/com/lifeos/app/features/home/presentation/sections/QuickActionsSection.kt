@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.AddTask
 import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.filled.BarChart
 import androidx.compose.material.icons.filled.FlightTakeoff
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -23,7 +24,7 @@ import org.jetbrains.compose.ui.tooling.preview.Preview
 
 /**
  * The shortcut tiles: "New Task" and "Create Trip" side by side, "Ask AI"
- * across the row below. home.png also shows "Notes", which is hidden until
+ * and "Weekly Report" across the rows below. home.png also shows "Notes", which is hidden until
  * a notes feature exists (no screen for it is defined in
  * docs/05-screen-inventory.md), rather than a tile that does nothing.
  */
@@ -63,6 +64,13 @@ fun QuickActionsSection(
                 modifier = Modifier.weight(1f),
             )
         }
+        Spacer(modifier = Modifier.height(LifeOSSpacing.md))
+        QuickActionTile(
+            label = HomeStrings.QUICK_ACTION_WEEKLY_REPORT,
+            icon = Icons.Filled.BarChart,
+            onClick = { onActionClick(HomeQuickAction.WEEKLY_REPORT) },
+            modifier = Modifier.fillMaxWidth(),
+        )
     }
 }
 

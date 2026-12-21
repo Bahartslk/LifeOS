@@ -38,6 +38,7 @@ private val mainTabs = listOf(
  * screen, not on where it was opened from. Null for an unknown route.
  */
 internal fun mainTabFor(route: String?): Destination? = when (route) {
+    Destination.WeeklyReport.route -> Destination.Dashboard
     Destination.TripDetail.route,
     Destination.CreateTravel.route,
     -> Destination.Travel

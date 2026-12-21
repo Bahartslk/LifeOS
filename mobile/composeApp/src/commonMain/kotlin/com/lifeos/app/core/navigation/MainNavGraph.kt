@@ -21,6 +21,7 @@ import com.lifeos.app.features.profile.presentation.changepassword.ChangePasswor
 import com.lifeos.app.features.travel.presentation.CreateTripRoute
 import com.lifeos.app.features.travel.presentation.TravelDetailRoute
 import com.lifeos.app.features.travel.presentation.TravelRoute
+import com.lifeos.app.features.weeklyreport.presentation.WeeklyReportRoute
 
 /**
  * Registers the five main-navigation destinations plus Travel Detail and
@@ -53,7 +54,11 @@ fun NavGraphBuilder.mainGraph(
                 navController.navigate(Destination.TaskDetail.createRoute(taskId))
             },
             onNavigateToCreateTask = { navController.navigate(Destination.CreateTask.route) },
+            onNavigateToWeeklyReport = { navController.navigate(Destination.WeeklyReport.route) },
         )
+    }
+    composable(Destination.WeeklyReport.route) {
+        WeeklyReportRoute(onNavigateBack = { navController.popBackStack() })
     }
     composable(Destination.Travel.route) {
         TravelRoute(

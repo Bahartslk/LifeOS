@@ -43,6 +43,7 @@ sealed interface HomeAction {
     data object NavigateToAiChat : HomeAction
     data object NavigateToProfile : HomeAction
     data object NavigateToCreateTask : HomeAction
+    data object NavigateToWeeklyReport : HomeAction
     data class NavigateToTaskDetail(val taskId: String) : HomeAction
     data class ShowMessage(val message: String) : HomeAction
 }
@@ -52,4 +53,5 @@ enum class HomeQuickAction {
     NEW_TASK,
     CREATE_TRIP,
     ASK_AI,
+    WEEKLY_REPORT,
 }
